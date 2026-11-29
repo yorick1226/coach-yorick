@@ -6,110 +6,118 @@ METHOD:PUBLISH
 X-WR-CALNAME:Training 2026-W49
 BEGIN:VEVENT
 UID:2026-12-01-a@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261201
 DTEND;VALUE=DATE:20261202
-SUMMARY:[concept] Lopen: Easy 6 km (herstel)
-DESCRIPTION:HF ≤ 140 · 5:50–6:15/km · RPE 2. Nog flinke spierpijn? D
- an 45 min fietsen Z1–Z2 i.p.v. lopen.
+SUMMARY:Kracht: Upper A (ochtend\, met Eva)
+DESCRIPTION:Bovenlijf normaal zwaar (RIR 2). Benen hebben rust: geen beeno
+ efeningen erbij\, want ’s avonds staat Hyrox.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-01-b@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261201
 DTEND;VALUE=DATE:20261202
-SUMMARY:[concept] Kracht: Upper A
-DESCRIPTION:Bovenlijf normaal zwaar\, benen hebben rust.
+SUMMARY:Hyrox: Hyrox met vriend (avond)\, gecontroleerd
+DESCRIPTION:Drie dagen na Ibiza: meedoen mag\, racen niet.\nLopen tussen d
+ e stations @ 5:00–5:20/km · stations op techniek · RPE max 7.\nBeperk 
+ wat je quads sloopt: max 2 rondes lunges en geen zware sled push. SkiErg\,
+  RowErg\, carries en wall balls zijn prima.\nVoelt trap aflopen nog zwaar:
+  lopen vervangen door SkiErg/RowErg.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-02-a@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261202
 DTEND;VALUE=DATE:20261203
-SUMMARY:[concept] Fiets: KICKR Z2 75 min
-DESCRIPTION:60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 
- · RPE 3. Spoelt de benen door zonder impact.
+SUMMARY:Lopen: Easy 6 km (ochtend)
+DESCRIPTION:HF ≤ 140 · 5:50–6:15/km · RPE 2 · geen strides (dag na 
+ Hyrox).\nZware benen: 45 min KICKR Z1–Z2 in plaats van lopen.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-02-b@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261202
 DTEND;VALUE=DATE:20261203
-SUMMARY:[concept] Kracht: Lower A licht (RIR 3)
-DESCRIPTION:Eerste benensessie na de race: alles RIR 3\, geen nordics. Doe
- t trap aflopen nog pijn: alleen kuiten\, scheen en adductoren.
+SUMMARY:Sport: Padel met vriend (avond)
+DESCRIPTION:Ontspannen spelen. Let op: padel is laag in impact maar wel ve
+ el zijwaartse stops en draaien. Goed opwarmen (5 min enkels/heupen) en nie
+ t doorgaan op een zere kuit.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-03-a@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261203
 DTEND;VALUE=DATE:20261204
-SUMMARY:[concept] Lopen: 3 × 10 min @ 4:33–4:40
-DESCRIPTION:WU 2\,5 km + 4 strides\n3 × 10 min @ 4:33–4:40/km (drempel\
- , HF rond 168–172) · 2 min jog (niet stilstaan)\nCD 2 km · totaal ~12 
- km · RPE 7\nBenen nog zwaar van Ibiza: 2 × 10 min.
+SUMMARY:Lopen: 3 × 8 min @ 4:33–4:40
+DESCRIPTION:WU 2\,5 km + 4 strides\n3 × 8 min @ 4:33–4:40/km (drempel\,
+  HF rond 165–171) · 2 min jog (niet stilstaan)\nCD 2 km · totaal ~10 k
+ m · RPE 6–7\nAlleen als readiness ≥ 70 en trap aflopen geen pijn doet
+ \; anders easy 8 km.\nBlok 1 op 4:40. Dinsdag liep je de vlakke variant op
+  4:07 terwijl 4:35–4:40 het doel was: vandaag écht binnen de range.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-03-b@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261203
 DTEND;VALUE=DATE:20261204
-SUMMARY:[concept] Kracht: Upper B + core
-DESCRIPTION:
+SUMMARY:Kracht: Lower A licht (avond\, RIR 3)
+DESCRIPTION:Eerste benensessie na Ibiza: alles RIR 3\, geen nordics. ’s 
+ Avonds\, minimaal 6 uur na de drempel.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-04-a@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261204
 DTEND;VALUE=DATE:20261205
-SUMMARY:[concept] Hyrox: Hyrox: row–lunge–carry–wall ball + 800s
-DESCRIPTION:WU 10 min\n4 rondes: 800 m lopen @ ~4:45/km · 500 m RowErg ·
-  20 walking lunges · 2 × 25 m farmers carry · 15 wall balls\n2 min rust
-  tussen rondes · RPE 7. Richting Hyrox relay 24 jan.
+SUMMARY:Kracht: Upper B + core
+DESCRIPTION:
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-05-a@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261205
 DTEND;VALUE=DATE:20261206
-SUMMARY:[concept] Lopen: Lange duur 22 km
-DESCRIPTION:Easy @ 5:40–5:55\, HF ≤ 145 · laatste 3 km @ 5:05–5:15\
- nVoeding 70 g/u vanaf 30 min → noteren (oefenen voor Mozart).
+SUMMARY:Lopen: Lange duur 15 km
+DESCRIPTION:Easy @ 5:40–5:55\, HF ≤ 145 · laatste 2 km @ 5:15 als het
+  soepel voelt.\nVoeding: 60–70 g/u vanaf 30 min\, noteer wat je nam (oef
+ enen voor Mozart).\nKorter dan gepland in het concept (22 km): Ibiza + de 
+ trail van zondag hebben deze week al genoeg belasting gegeven.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-06-a@coach
-DTSTAMP:20261122T195957Z
-LAST-MODIFIED:20261122T195957Z
-SEQUENCE:922959
+DTSTAMP:20261129T211530Z
+LAST-MODIFIED:20261129T211530Z
+SEQUENCE:933115
 DTSTART;VALUE=DATE:20261206
 DTEND;VALUE=DATE:20261207
-SUMMARY:[concept] Fiets: Duurrit 2:30
-DESCRIPTION:Z2 · 60–70% FTP · HF < 140 · cadans 85–95 · 60–70 g 
- KH/uur.
+SUMMARY:Fiets: Duurrit 2:00
+DESCRIPTION:Z2 · 60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85
+ –95 · 60–70 g KH/uur.
 TRANSP:TRANSPARENT
 END:VEVENT
 END:VCALENDAR

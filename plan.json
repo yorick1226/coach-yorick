@@ -2145,9 +2145,9 @@
   {
    "id": "2026-W49",
    "start": "2026-11-30",
-   "status": "concept",
-   "phase": "Basis 1 · week 3/3 · herstel na Ibiza",
-   "focus": "Piekweek van blok 1. Daarna deload.",
+   "status": "definitief",
+   "phase": "Herstel na Ibiza · 1 week",
+   "focus": "Ibiza laten zakken. Eén gecontroleerde prikkel (drempel do), Hyrox en padel ontspannen. Benen eerst, dan pas weer volume.",
    "days": [
     {
      "date": "2026-11-30",
@@ -2155,8 +2155,8 @@
       {
        "id": "2026-11-30-a",
        "t": "rest",
-       "title": "Reisdag: rust of wandelen 30–45 min",
-       "detail": "Avond terugvliegen. Overdag wandelen mag, verder niets."
+       "title": "Reisdag: rust",
+       "detail": "Avond terugvliegen. Benen omhoog, goed eten en drinken. Wandelen overdag mag, rennen niet."
       }
      ]
     },
@@ -2165,18 +2165,10 @@
      "s": [
       {
        "id": "2026-12-01-a",
-       "t": "run",
-       "title": "Easy 6 km (herstel)",
-       "km": 6,
-       "min": 38,
-       "detail": "HF ≤ 140 · 5:50–6:15/km · RPE 2. Nog flinke spierpijn? Dan 45 min fietsen Z1–Z2 i.p.v. lopen."
-      },
-      {
-       "id": "2026-12-01-b",
        "t": "strength",
-       "title": "Upper A",
+       "title": "Upper A (ochtend, met Eva)",
        "min": 60,
-       "detail": "Bovenlijf normaal zwaar, benen hebben rust.",
+       "detail": "Bovenlijf normaal zwaar (RIR 2). Benen hebben rust: geen beenoefeningen erbij, want ’s avonds staat Hyrox.",
        "bl": [
         {
          "g": "borst",
@@ -2285,6 +2277,13 @@
          ]
         }
        ]
+      },
+      {
+       "id": "2026-12-01-b",
+       "t": "hyrox",
+       "title": "Hyrox met vriend (avond), gecontroleerd",
+       "min": 60,
+       "detail": "Drie dagen na Ibiza: meedoen mag, racen niet.\nLopen tussen de stations @ 5:00–5:20/km · stations op techniek · RPE max 7.\nBeperk wat je quads sloopt: max 2 rondes lunges en geen zware sled push. SkiErg, RowErg, carries en wall balls zijn prima.\nVoelt trap aflopen nog zwaar: lopen vervangen door SkiErg/RowErg."
       }
      ]
     },
@@ -2293,17 +2292,44 @@
      "s": [
       {
        "id": "2026-12-02-a",
-       "t": "bike",
-       "title": "KICKR Z2 75 min",
-       "min": 75,
-       "detail": "60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · RPE 3. Spoelt de benen door zonder impact."
+       "t": "run",
+       "title": "Easy 6 km (ochtend)",
+       "km": 6,
+       "min": 36,
+       "detail": "HF ≤ 140 · 5:50–6:15/km · RPE 2 · geen strides (dag na Hyrox).\nZware benen: 45 min KICKR Z1–Z2 in plaats van lopen."
       },
       {
        "id": "2026-12-02-b",
+       "t": "sport",
+       "title": "Padel met vriend (avond)",
+       "min": 75,
+       "detail": "Ontspannen spelen. Let op: padel is laag in impact maar wel veel zijwaartse stops en draaien. Goed opwarmen (5 min enkels/heupen) en niet doorgaan op een zere kuit."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "s": [
+      {
+       "id": "2026-12-03-a",
+       "t": "run",
+       "title": "3 × 8 min @ 4:33–4:40",
+       "km": 10,
+       "min": 55,
+       "tgt": {
+        "pace": [
+         273,
+         280
+        ]
+       },
+       "detail": "WU 2,5 km + 4 strides\n3 × 8 min @ 4:33–4:40/km (drempel, HF rond 165–171) · 2 min jog (niet stilstaan)\nCD 2 km · totaal ~10 km · RPE 6–7\nAlleen als readiness ≥ 70 en trap aflopen geen pijn doet; anders easy 8 km.\nBlok 1 op 4:40. Dinsdag liep je de vlakke variant op 4:07 terwijl 4:35–4:40 het doel was: vandaag écht binnen de range."
+      },
+      {
+       "id": "2026-12-03-b",
        "t": "strength",
-       "title": "Lower A licht (RIR 3)",
+       "title": "Lower A licht (avond, RIR 3)",
        "min": 45,
-       "detail": "Eerste benensessie na de race: alles RIR 3, geen nordics. Doet trap aflopen nog pijn: alleen kuiten, scheen en adductoren.",
+       "detail": "Eerste benensessie na Ibiza: alles RIR 3, geen nordics. ’s Avonds, minimaal 6 uur na de drempel.",
        "bl": [
         {
          "g": "quads",
@@ -2394,24 +2420,10 @@
      ]
     },
     {
-     "date": "2026-12-03",
+     "date": "2026-12-04",
      "s": [
       {
-       "id": "2026-12-03-a",
-       "t": "run",
-       "title": "3 × 10 min @ 4:33–4:40",
-       "km": 12,
-       "min": 65,
-       "tgt": {
-        "pace": [
-         273,
-         280
-        ]
-       },
-       "detail": "WU 2,5 km + 4 strides\n3 × 10 min @ 4:33–4:40/km (drempel, HF rond 168–172) · 2 min jog (niet stilstaan)\nCD 2 km · totaal ~12 km · RPE 7\nBenen nog zwaar van Ibiza: 2 × 10 min."
-      },
-      {
-       "id": "2026-12-03-b",
+       "id": "2026-12-04-a",
        "t": "strength",
        "title": "Upper B + core",
        "min": 60,
@@ -2542,27 +2554,15 @@
      ]
     },
     {
-     "date": "2026-12-04",
-     "s": [
-      {
-       "id": "2026-12-04-a",
-       "t": "hyrox",
-       "title": "Hyrox: row–lunge–carry–wall ball + 800s",
-       "min": 60,
-       "detail": "WU 10 min\n4 rondes: 800 m lopen @ ~4:45/km · 500 m RowErg · 20 walking lunges · 2 × 25 m farmers carry · 15 wall balls\n2 min rust tussen rondes · RPE 7. Richting Hyrox relay 24 jan."
-      }
-     ]
-    },
-    {
      "date": "2026-12-05",
      "s": [
       {
        "id": "2026-12-05-a",
        "t": "run",
-       "title": "Lange duur 22 km",
-       "km": 22,
-       "min": 130,
-       "detail": "Easy @ 5:40–5:55, HF ≤ 145 · laatste 3 km @ 5:05–5:15\nVoeding 70 g/u vanaf 30 min → noteren (oefenen voor Mozart)."
+       "title": "Lange duur 15 km",
+       "km": 15,
+       "min": 88,
+       "detail": "Easy @ 5:40–5:55, HF ≤ 145 · laatste 2 km @ 5:15 als het soepel voelt.\nVoeding: 60–70 g/u vanaf 30 min, noteer wat je nam (oefenen voor Mozart).\nKorter dan gepland in het concept (22 km): Ibiza + de trail van zondag hebben deze week al genoeg belasting gegeven."
       }
      ]
     },
@@ -2572,15 +2572,31 @@
       {
        "id": "2026-12-06-a",
        "t": "bike",
-       "title": "Duurrit 2:30",
-       "min": 150,
-       "detail": "Z2 · 60–70% FTP · HF < 140 · cadans 85–95 · 60–70 g KH/uur."
+       "title": "Duurrit 2:00",
+       "min": 120,
+       "detail": "Z2 · 60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · 60–70 g KH/uur."
       }
      ]
     }
    ],
-   "vert": 300,
-   "note": "Absorbeerweek na Ibiza. Ma reisdag (avond terug), eerste 3 dagen alleen rustig; kwaliteit pas donderdag en alleen als de quads geen spierpijn meer geven bij trap aflopen.\nZondag 1 training. FTP-test schuift naar week 50 (benen eerst fris)."
+   "vert": 150,
+   "note": "Definitief na Ibiza. Ma reisdag. Di Upper met Eva (ochtend) + Hyrox met vriend (avond), wo padel (avond).\nLopen ±35 km (fase-band 25–35). Lange duur 15 km i.p.v. 22, rit 2:00 i.p.v. 2:30.\nVanaf ma 7 dec: fase Basis & kracht.",
+   "review": {
+    "changes": [
+     [
+      "Zondag 10 km trail erbij, “heel easy”",
+      "Gemeten HF 151 bij 419 hm: dat was geen herstel maar een extra sessie. Daarom deze week korter."
+     ],
+     [
+      "Di avond Hyrox met vriend",
+      "Ingepland als gecontroleerde sessie (RPE ≤ 7, weinig lunges/sled), Upper in de ochtend."
+     ],
+     [
+      "Wo avond padel",
+      "Ingepland als losse sport; easy run in de ochtend."
+     ]
+    ]
+   }
   },
   {
    "id": "2026-W50",

@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.7.1';
+const APP_VERSION = '4.7.2';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -31,14 +31,14 @@ QSETS[3] = [
   {k:'opm', q:'Opmerkingen voor de coach (optioneel)', t:'area'}
 ];
 const QV_CURRENT = 3;
-const TYPE_LABEL = {run:'Lopen',bike:'Fiets',swim:'Zwem',strength:'Kracht',plyo:'Plyo',hyrox:'Hyrox',mobility:'Mobiliteit',rest:'Rust',race:'Wedstrijd'};
+const TYPE_LABEL = {run:'Lopen',bike:'Fiets',swim:'Zwem',strength:'Kracht',plyo:'Plyo',hyrox:'Hyrox',mobility:'Mobiliteit',rest:'Rust',race:'Wedstrijd',sport:'Sport'};
 const DAYS = ['ma','di','wo','do','vr','za','zo'];
 const SLOTS = ['Niet','1×','2×','Alleen ochtend','Alleen avond','Lang'];
 const SKIPS = ['Ziek','Agenda','Vermoeid','Pijn','Weer','Anders'];
 const ICO = {today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',plan:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h6"/>',progress:'<path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/>',more:'<circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>',run:'<circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 11l3-3h4l3 4 3 1M11 15l2-5"/>',bike:'<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3 7.5h-6.5M14 5h2.5l-1.5 4"/>',swim:'<path d="M2 18c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 14c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/><circle cx="16" cy="6" r="2"/><path d="M5 11l5-4 4 3"/>',strength:'<path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/>',plyo:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',hyrox:'<path d="M12 22c4 0 7-2.7 7-6.5 0-3.5-2.5-5.5-4-8-1 2-2 3-3.5 3.5C11 8 10 5 8 2.5 7.5 6 5 9 5 15.5 5 19.3 8 22 12 22z"/>',mobility:'<circle cx="12" cy="4.5" r="2"/><path d="M4 9l8 2 8-2M12 11v5l-4 5M12 16l4 5"/>',rest:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',race:'<path d="M5 22V4M5 4h11l-2 4 2 4H5"/>'};
 const ic = (k, sz) => '<svg class="ico" viewBox="0 0 24 24" width="'+(sz||18)+'" height="'+(sz||18)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[k]||'')+'</svg>';
 const TYPE_ICON = new Proxy({}, {get: (o, k) => ICO[k] ? ic(k, 15) : ''});
-const TYPE_COLOR = {run:'#4ade80',bike:'#60a5fa',swim:'#22d3ee',strength:'#a78bfa',plyo:'#f472b6',hyrox:'#fb923c',mobility:'#2dd4bf',rest:'#6b7280',race:'#f5b942'};
+const TYPE_COLOR = {run:'#4ade80',bike:'#60a5fa',swim:'#22d3ee',strength:'#a78bfa',plyo:'#f472b6',hyrox:'#fb923c',mobility:'#2dd4bf',rest:'#6b7280',race:'#f5b942',sport:'#94a3b8'};
 const PAIN_LOCS = ['Kuit L','Kuit R','Scheen L','Scheen R','Achilles/hiel L','Achilles/hiel R','Knie L','Knie R','Heup/lies','Onderrug','Voet','Schouder','Anders'];
 const INFO = {
   rpe:'Sessie-RPE (schaal 0–10), ± 30 min na afloop: hoe zwaar was de héle training? 1–2 heel licht · 3–4 rustig, praten gaat · 5–6 stevig · 7–8 zwaar · 9 bijna maximaal · 10 maximaal. RPE × minuten = belasting.',
@@ -457,7 +457,7 @@ function dayStatus(date){
 /* geplande belasting per sessie: minuten × intensiteit (ruwe schatting, alleen voor de vorm van de week) */
 function sessLoad(s){ if(['rest','mobility'].includes(s.t) || s.rt) return 0; const k = typeof sessKind==='function' ? sessKind(s) : s.t;
   const min = s.min || (s.km ? s.km*5.6 : s.t==='strength' ? 60 : 45);
-  const f = {race:2, drempel:1.6, interval:1.7, heuvel:1.6, fietskwal:1.4, hyrox:1.6, lang:1.15, strength:1.1, plyo:0.9, easy:1, herstel:0.5, activatie:0.7, fietsz2:0.75, swim:0.8}[k] ?? 1; return min*f; }
+  const f = {race:2, drempel:1.6, interval:1.7, heuvel:1.6, fietskwal:1.4, hyrox:1.6, lang:1.15, strength:1.1, plyo:0.9, easy:1, herstel:0.5, sport:0.6, activatie:0.7, fietsz2:0.75, swim:0.8}[k] ?? 1; return min*f; }
 function weekStrip(start, sel, mode){
   const t = today(); let h = '<div class="strip">';
   const L = []; for(let i=0;i<7;i++){ const d = addDays(start,i); const its = dayItems(d).filter(x => !isSkipped(x.s.id)); const w = weekByStart(mondayOf(d)); const m = w ? matchWeek(w) : {by:{}};

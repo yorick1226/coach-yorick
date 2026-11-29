@@ -3,7 +3,7 @@
 import json, pathlib, datetime as dt
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LABEL = {"run":"Lopen","bike":"Fiets","swim":"Zwem","strength":"Kracht","plyo":"Plyo","hyrox":"Hyrox","mobility":"Mobiliteit","rest":"Rust","race":"Wedstrijd"}
+LABEL = {"run":"Lopen","bike":"Fiets","swim":"Zwem","strength":"Kracht","plyo":"Plyo","hyrox":"Hyrox","mobility":"Mobiliteit","rest":"Rust","race":"Wedstrijd","sport":"Sport"}
 
 BS = chr(92)  # backslash
 def esc(s): return s.replace(BS, BS*2).replace(";", BS+";").replace(",", BS+",").replace("\n", BS+"n")

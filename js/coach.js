@@ -40,6 +40,7 @@ const KIND = {
   plyo:{l:'Plyometrie', rpe:'5–6', why:'Peesstijfheid en reactiekracht: elke pas levert meer terug. Kwaliteit boven kwantiteit.', ok:'Elk contact kort en stil, geen verval.', cues:['Stop zodra contacten langer of luider worden.']},
   hyrox:{l:'Hyrox', rpe:'7–8', why:'Lopen onder vermoeidheid en functionele kracht: specifiek voor de relay, en een stevige motorprikkel.', ok:'Lopen tussen de stations blijft binnen 10 s/km van je openingstempo.', cues:['Stations gecontroleerd; de winst zit in het lopen erna.']},
   swim:{l:'Zwemmen', rpe:'3–5', why:'Techniek en zwemconditie onderhouden zonder belasting voor je benen.', ok:'Lange slag, ontspannen ademhaling, techniek houdt tot het eind.', cues:['Focus op één techniekpunt per sessie.']},
+  sport:{l:'Sport', rpe:'3–5', why:'Plezier en beweging. Telt mee in je belasting, maar is geen geplande prikkel.', ok:'Lekker gespeeld en geen nieuwe klachten.', cues:['Goed opwarmen: enkels en heupen, want zijwaartse stops vragen veel van kuit en enkel.']},
   mobility:{l:'Mobiliteit', rpe:'1–2', why:'Bewegingsruimte in enkels, heupen en rug: soepeler lopen en minder klachten.', ok:'Gedaan, zonder forceren.', cues:[]}
 };
 const QUALK = ['drempel','interval','heuvel','fietskwal','hyrox','race'];
