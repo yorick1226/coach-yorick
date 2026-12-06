@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.7.2';
+const APP_VERSION = '4.7.3';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -251,7 +251,9 @@ function intensitySplit(acts){ const t = {rustig:0, matig:0, hard:0}; const tp =
 function intervalEval(s, a){ if(!s.tgt || !s.tgt.pace || !a || !a.laps) return null; const [lo, hi] = s.tgt.pace;
   /* bewegende tijd (mv) als die er is: stilstaan in de pauze telt niet mee; een herhaling die over een auto-lap heen loopt (1000 m + rest) wordt samengevoegd */
   const t = l => l.mv || l.sec, q = l => l.m >= 150 && t(l)/(l.m/1000) <= hi*1.06; const reps = [];
-  a.laps.forEach((l, i) => { if(!q(l)) return; const prev = i && q(a.laps[i-1]) && a.laps[i-1].m >= 990 ? reps[reps.length-1] : null;
+  /* samenvoegen alleen als een herhaling langer is dan één auto-lap (bv. 2 km of 6 min); bij 1000 m-herhalingen is elke lap een eigen herhaling */
+  const rm = (s.title||'').match(/×\s*(\d+(?:[.,]\d+)?)\s*(km|m|min)\b/); const rl = rm ? (rm[2]==='km' ? +rm[1].replace(',','.')*1000 : rm[2]==='m' ? +rm[1] : +rm[1]*60*1000/hi) : 2000; const mergeOk = rl > 1100;
+  a.laps.forEach((l, i) => { if(!q(l)) return; const prev = mergeOk && i && q(a.laps[i-1]) && a.laps[i-1].m >= 990 ? reps[reps.length-1] : null;
     if(prev) { prev.m += l.m; prev.s += t(l); } else reps.push({m:l.m, s:t(l)}); });
   if(!reps.length) return null;
   const pc = reps.map(r => r.s/(r.m/1000)); const fast = [], slow = []; let ok = 0;

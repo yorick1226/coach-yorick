@@ -2612,10 +2612,558 @@
   {
    "id": "2026-W50",
    "start": "2026-12-07",
-   "status": "concept",
-   "phase": "Basis 1 · deload",
-   "focus": "Volume −30–40%, intensiteit kort houden. Kracht 2 sets per oefening.",
-   "days": []
+   "status": "definitief",
+   "phase": "Basis & kracht · week 1/4",
+   "focus": "Start van de basis: één drempel (vr), lange duur 21 km, 2× benen (ma zwaar, do licht + plyo), Hyrox di.",
+   "days": [
+    {
+     "date": "2026-12-07",
+     "s": [
+      {
+       "id": "2026-12-07-a",
+       "t": "strength",
+       "title": "Lower A zwaar (avond, RIR 2)",
+       "min": 60,
+       "detail": "Eerste zware benensessie van het blok. Doel: kracht en belastbaarheid voor Parijs en Mozart.\nOpwarmen: 5 min fiets + 2 opwarmsets squat. Werksets RIR 2, techniek gelijk tot de laatste herhaling.\nZondag nog spierpijn bij trap aflopen: RIR 3 en 1 set minder per oefening.",
+       "bl": [
+        {
+         "g": "quads",
+         "lbl": "Quads · zwaar",
+         "s": 3,
+         "lo": 5,
+         "hi": 6,
+         "rir": 2,
+         "rest": 180,
+         "opts": [
+          "SQ",
+          "FSQ",
+          "HSQ",
+          "SMS"
+         ]
+        },
+        {
+         "g": "hamstrings",
+         "lbl": "Heup · hinge",
+         "s": 3,
+         "lo": 6,
+         "hi": 8,
+         "rir": 2,
+         "rest": 150,
+         "opts": [
+          "RDL",
+          "GBB",
+          "HT"
+         ]
+        },
+        {
+         "g": "quads",
+         "lbl": "Eenbenig",
+         "s": 3,
+         "lo": 6,
+         "hi": 8,
+         "rir": 2,
+         "rest": 120,
+         "opts": [
+          "BSS",
+          "RLU",
+          "SU"
+         ]
+        },
+        {
+         "g": "kuiten",
+         "lbl": "Kuiten",
+         "s": 3,
+         "lo": 8,
+         "hi": 12,
+         "rir": 1,
+         "rest": 75,
+         "opts": [
+          "CR",
+          "SLCR",
+          "LPC"
+         ]
+        },
+        {
+         "g": "scheen",
+         "lbl": "Scheen",
+         "s": 2,
+         "lo": 15,
+         "hi": 20,
+         "rir": 1,
+         "rest": 45,
+         "opts": [
+          "TIB"
+         ]
+        },
+        {
+         "g": "adductoren",
+         "lbl": "Adductoren",
+         "s": 2,
+         "lo": 20,
+         "hi": 30,
+         "rir": 2,
+         "rest": 45,
+         "opts": [
+          "CPL",
+          "ADD",
+          "CAD"
+         ],
+         "note": "Copenhagen in seconden per kant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "date": "2026-12-08",
+     "s": [
+      {
+       "id": "2026-12-08-a",
+       "t": "strength",
+       "title": "Upper A (ochtend)",
+       "min": 55,
+       "detail": "Bovenlijf normaal zwaar, RIR 1–2.",
+       "bl": [
+        {
+         "g": "borst",
+         "lbl": "Borst · zwaar",
+         "s": 3,
+         "lo": 6,
+         "hi": 8,
+         "rir": 2,
+         "rest": 150,
+         "opts": [
+          "BP",
+          "DBB",
+          "MCP",
+          "SMI"
+         ]
+        },
+        {
+         "g": "rug",
+         "lbl": "Rug · roeien",
+         "s": 3,
+         "lo": 8,
+         "hi": 10,
+         "rir": 2,
+         "rest": 120,
+         "opts": [
+          "CSR",
+          "SRW",
+          "BBR",
+          "TBR",
+          "MROW"
+         ]
+        },
+        {
+         "g": "borst",
+         "lbl": "Borst · schuin",
+         "s": 2,
+         "lo": 8,
+         "hi": 12,
+         "rir": 2,
+         "rest": 90,
+         "opts": [
+          "IDB",
+          "IBB",
+          "SMI",
+          "CCO",
+          "DIP"
+         ]
+        },
+        {
+         "g": "schouders",
+         "lbl": "Schouders · zijkant",
+         "s": 3,
+         "lo": 12,
+         "hi": 15,
+         "rir": 1,
+         "rest": 60,
+         "opts": [
+          "LAT",
+          "CLR"
+         ]
+        },
+        {
+         "g": "triceps",
+         "lbl": "Triceps",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 1,
+         "rest": 60,
+         "opts": [
+          "TPD",
+          "OTE",
+          "SKC",
+          "CGB"
+         ]
+        },
+        {
+         "g": "biceps",
+         "lbl": "Biceps",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 1,
+         "rest": 60,
+         "opts": [
+          "IDC",
+          "HAM",
+          "BBC",
+          "CBC",
+          "PRC"
+         ]
+        },
+        {
+         "g": "core",
+         "lbl": "Core · anti-rotatie",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 2,
+         "rest": 45,
+         "opts": [
+          "PAL",
+          "DBG",
+          "ABW",
+          "CCR"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "2026-12-08-b",
+       "t": "hyrox",
+       "title": "Hyrox (avond)",
+       "min": 60,
+       "detail": "WU 10 min\n4 rondes: 1000 m lopen @ 4:50–5:00/km · 500 m SkiErg · 20 wall balls · 2 × 25 m farmers carry\n2 min rust tussen rondes · RPE 7–8.\nGeen lunges en geen zware sled: je benen hadden maandag Lower A en vrijdag staat de drempel.\nRichting Hyrox relay 24 jan."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-09",
+     "s": [
+      {
+       "id": "2026-12-09-a",
+       "t": "run",
+       "title": "Easy 8 km + 6 strides",
+       "km": 8,
+       "min": 48,
+       "detail": "HF ≤ 140 · 5:45–6:05/km · RPE 2–3\n6 strides van 20 s soepel snel aan het eind, volledig herstel ertussen."
+      },
+      {
+       "id": "2026-12-09-b",
+       "t": "strength",
+       "title": "Upper B + core",
+       "min": 55,
+       "detail": "RIR 1–2. Mag ook vrijdagmiddag als woensdag vol zit.",
+       "bl": [
+        {
+         "g": "rug",
+         "lbl": "Rug · verticaal",
+         "s": 4,
+         "lo": 5,
+         "hi": 8,
+         "rir": 2,
+         "rest": 150,
+         "opts": [
+          "PU",
+          "CHU",
+          "LPD"
+         ]
+        },
+        {
+         "g": "schouders",
+         "lbl": "Schouders · drukken",
+         "s": 3,
+         "lo": 6,
+         "hi": 10,
+         "rir": 2,
+         "rest": 120,
+         "opts": [
+          "OHP",
+          "DBS",
+          "MSP",
+          "ARN"
+         ]
+        },
+        {
+         "g": "rug",
+         "lbl": "Rug · eenarmig/kabel",
+         "s": 3,
+         "lo": 10,
+         "hi": 12,
+         "rir": 2,
+         "rest": 90,
+         "opts": [
+          "SAR",
+          "DBR",
+          "SRW",
+          "MROW",
+          "SAP"
+         ]
+        },
+        {
+         "g": "borst",
+         "lbl": "Borst · licht",
+         "s": 2,
+         "lo": 10,
+         "hi": 15,
+         "rir": 2,
+         "rest": 90,
+         "opts": [
+          "DBB",
+          "DIP",
+          "PSH",
+          "CCO",
+          "PDK"
+         ]
+        },
+        {
+         "g": "schouders",
+         "lbl": "Schouders · achterkant",
+         "s": 3,
+         "lo": 12,
+         "hi": 15,
+         "rir": 1,
+         "rest": 60,
+         "opts": [
+          "RDF",
+          "FP",
+          "RPD"
+         ]
+        },
+        {
+         "g": "biceps",
+         "lbl": "Biceps",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 1,
+         "rest": 60,
+         "opts": [
+          "HAM",
+          "BBC",
+          "CBC",
+          "PRC",
+          "IDC"
+         ]
+        },
+        {
+         "g": "triceps",
+         "lbl": "Triceps",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 1,
+         "rest": 60,
+         "opts": [
+          "OTE",
+          "TPD",
+          "SKC"
+         ]
+        },
+        {
+         "g": "core",
+         "lbl": "Core · dragen/buik",
+         "s": 3,
+         "lo": 8,
+         "hi": 12,
+         "rir": 2,
+         "rest": 60,
+         "opts": [
+          "SC",
+          "HKR",
+          "ABW",
+          "CCR",
+          "SPL"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "date": "2026-12-10",
+     "s": [
+      {
+       "id": "2026-12-10-a",
+       "t": "strength",
+       "title": "Lower B + plyo (ochtend, RIR 3)",
+       "min": 45,
+       "detail": "Plyo eerst, fris: kwaliteit boven aantal. Daarna kracht met 2 sets per oefening, RIR 3, geen nordics.\nBewust licht: morgenochtend staat de drempel.",
+       "bl": [
+        {
+         "g": "plyo",
+         "lbl": "Plyo · enkel",
+         "s": 3,
+         "lo": 20,
+         "hi": 20,
+         "rir": 4,
+         "rest": 60,
+         "opts": [
+          "POGO",
+          "LPOG"
+         ],
+         "note": "Contacten per set; kort en stil landen"
+        },
+        {
+         "g": "plyo",
+         "lbl": "Plyo · landen",
+         "s": 3,
+         "lo": 4,
+         "hi": 5,
+         "rir": 4,
+         "rest": 75,
+         "opts": [
+          "SNAP",
+          "BOX"
+         ]
+        },
+        {
+         "g": "quads",
+         "lbl": "Quads · volume",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 3,
+         "rest": 120,
+         "opts": [
+          "LP",
+          "HSQ",
+          "LEX",
+          "GSQ"
+         ]
+        },
+        {
+         "g": "hamstrings",
+         "lbl": "Hamstrings · curl",
+         "s": 2,
+         "lo": 8,
+         "hi": 12,
+         "rir": 3,
+         "rest": 90,
+         "opts": [
+          "HC",
+          "SLC",
+          "NH",
+          "GHR"
+         ]
+        },
+        {
+         "g": "bilspieren",
+         "lbl": "Bilspieren",
+         "s": 2,
+         "lo": 8,
+         "hi": 10,
+         "rir": 3,
+         "rest": 90,
+         "opts": [
+          "HT",
+          "GBB",
+          "CKB"
+         ]
+        },
+        {
+         "g": "kuiten",
+         "lbl": "Kuiten · soleus",
+         "s": 2,
+         "lo": 12,
+         "hi": 15,
+         "rir": 3,
+         "rest": 60,
+         "opts": [
+          "SCR",
+          "LPC",
+          "SLCR"
+         ]
+        },
+        {
+         "g": "adductoren",
+         "lbl": "Adductoren/abductoren",
+         "s": 2,
+         "lo": 12,
+         "hi": 15,
+         "rir": 3,
+         "rest": 45,
+         "opts": [
+          "ADD",
+          "ABD",
+          "CAD"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "2026-12-10-b",
+       "t": "run",
+       "title": "Easy 6 km (avond, optioneel)",
+       "km": 6,
+       "min": 36,
+       "detail": "HF ≤ 140 · RPE 2. Zware benen of druk: overslaan, niet inhalen."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-11",
+     "s": [
+      {
+       "id": "2026-12-11-a",
+       "t": "run",
+       "title": "5 × 6 min @ 4:33–4:40 (ochtend)",
+       "km": 12,
+       "min": 65,
+       "tgt": {
+        "pace": [
+         273,
+         280
+        ]
+       },
+       "detail": "WU 3 km + 4 strides\n5 × 6 min @ 4:33–4:40/km (drempel, HF eind blok 165–171) · 90 s jog (niet stilstaan)\nCD 2 km · totaal ~12 km · RPE 7\nBlok 1 op 4:40. Je laatste drie kwaliteitssessies opende je te snel; deze telt alleen als alle blokken binnen de range zitten."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-12",
+     "s": [
+      {
+       "id": "2026-12-12-a",
+       "t": "run",
+       "title": "Lange duur 21 km",
+       "km": 21,
+       "min": 120,
+       "detail": "Easy @ 5:35–5:55, HF ≤ 145 · laatste 2 km @ 5:10 als het soepel voelt.\nVoeding 70 g/u vanaf 30 min → noteren (oefenen voor Mozart).\nVorige week 18 km met HF-drift 4,6%: je basis staat, dus +3 km."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-13",
+     "s": [
+      {
+       "id": "2026-12-13-a",
+       "t": "bike",
+       "title": "Duurrit 2:00",
+       "min": 120,
+       "detail": "Z2 · 60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · 60–70 g KH/uur."
+      }
+     ]
+    }
+   ],
+   "vert": 150,
+   "note": "Definitief. Hyrox di-avond en drempel vr-ochtend op jouw verzoek.\nBenen: zwaar op maandag (4 dagen voor de lange duur), licht + plyo op donderdag. Geen lunges/sled in de Hyrox.\nLopen ±53 km (gem. vorige 3 weken ±41; +30%-grens ±54). Do-avond easy is optioneel.",
+   "review": {
+    "changes": [
+     [
+      "Hyrox weer di-avond",
+      "Ingepland zonder lunges en zware sled: maandag zware benen, vrijdag drempel."
+     ],
+     [
+      "Interval vr-ochtend",
+      "Drempel 5 × 6 min: de kwaliteit van de week, 2 dagen na Hyrox."
+     ]
+    ]
+   }
   },
   {
    "id": "2026-W51",
