@@ -2863,9 +2863,122 @@
       {
        "id": "2026-12-09-b",
        "t": "strength",
-       "title": "Upper B + core (avond)",
+       "title": "Lower B + plyo (avond, RIR 3)",
+       "min": 45,
+       "detail": "Plyo eerst, fris: kwaliteit boven aantal. Daarna kracht met 2 sets per oefening, RIR 3, geen nordics.\nWo-avond: ±36 uur voor de drempel en ±60 uur voor de lange duur.",
+       "bl": [
+        {
+         "g": "plyo",
+         "lbl": "Plyo · enkel",
+         "s": 3,
+         "lo": 20,
+         "hi": 20,
+         "rir": 4,
+         "rest": 60,
+         "opts": [
+          "POGO",
+          "LPOG"
+         ],
+         "note": "Contacten per set; kort en stil landen"
+        },
+        {
+         "g": "plyo",
+         "lbl": "Plyo · landen",
+         "s": 3,
+         "lo": 4,
+         "hi": 5,
+         "rir": 4,
+         "rest": 75,
+         "opts": [
+          "SNAP",
+          "BOX"
+         ]
+        },
+        {
+         "g": "quads",
+         "lbl": "Quads · volume",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 3,
+         "rest": 120,
+         "opts": [
+          "LP",
+          "HSQ",
+          "LEX",
+          "GSQ"
+         ]
+        },
+        {
+         "g": "hamstrings",
+         "lbl": "Hamstrings · curl",
+         "s": 2,
+         "lo": 8,
+         "hi": 12,
+         "rir": 3,
+         "rest": 90,
+         "opts": [
+          "HC",
+          "SLC",
+          "NH",
+          "GHR"
+         ]
+        },
+        {
+         "g": "bilspieren",
+         "lbl": "Bilspieren",
+         "s": 2,
+         "lo": 8,
+         "hi": 10,
+         "rir": 3,
+         "rest": 90,
+         "opts": [
+          "HT",
+          "GBB",
+          "CKB"
+         ]
+        },
+        {
+         "g": "kuiten",
+         "lbl": "Kuiten · soleus",
+         "s": 2,
+         "lo": 12,
+         "hi": 15,
+         "rir": 3,
+         "rest": 60,
+         "opts": [
+          "SCR",
+          "LPC",
+          "SLCR"
+         ]
+        },
+        {
+         "g": "adductoren",
+         "lbl": "Adductoren/abductoren",
+         "s": 2,
+         "lo": 12,
+         "hi": 15,
+         "rir": 3,
+         "rest": 45,
+         "opts": [
+          "ADD",
+          "ABD",
+          "CAD"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "date": "2026-12-10",
+     "s": [
+      {
+       "id": "2026-12-10-a",
+       "t": "strength",
+       "title": "Upper B + core (ochtend)",
        "min": 55,
-       "detail": "RIR 1–2. Mag ook vrijdagmiddag als woensdag vol zit.",
+       "detail": "RIR 1–2. 48 uur na Upper A.",
        "bl": [
         {
          "g": "rug",
@@ -2993,119 +3106,6 @@
      ]
     },
     {
-     "date": "2026-12-10",
-     "s": [
-      {
-       "id": "2026-12-10-a",
-       "t": "strength",
-       "title": "Lower B + plyo (ochtend, RIR 3)",
-       "min": 45,
-       "detail": "Plyo eerst, fris: kwaliteit boven aantal. Daarna kracht met 2 sets per oefening, RIR 3, geen nordics.\nBewust licht: morgenochtend staat de drempel.",
-       "bl": [
-        {
-         "g": "plyo",
-         "lbl": "Plyo · enkel",
-         "s": 3,
-         "lo": 20,
-         "hi": 20,
-         "rir": 4,
-         "rest": 60,
-         "opts": [
-          "POGO",
-          "LPOG"
-         ],
-         "note": "Contacten per set; kort en stil landen"
-        },
-        {
-         "g": "plyo",
-         "lbl": "Plyo · landen",
-         "s": 3,
-         "lo": 4,
-         "hi": 5,
-         "rir": 4,
-         "rest": 75,
-         "opts": [
-          "SNAP",
-          "BOX"
-         ]
-        },
-        {
-         "g": "quads",
-         "lbl": "Quads · volume",
-         "s": 2,
-         "lo": 10,
-         "hi": 12,
-         "rir": 3,
-         "rest": 120,
-         "opts": [
-          "LP",
-          "HSQ",
-          "LEX",
-          "GSQ"
-         ]
-        },
-        {
-         "g": "hamstrings",
-         "lbl": "Hamstrings · curl",
-         "s": 2,
-         "lo": 8,
-         "hi": 12,
-         "rir": 3,
-         "rest": 90,
-         "opts": [
-          "HC",
-          "SLC",
-          "NH",
-          "GHR"
-         ]
-        },
-        {
-         "g": "bilspieren",
-         "lbl": "Bilspieren",
-         "s": 2,
-         "lo": 8,
-         "hi": 10,
-         "rir": 3,
-         "rest": 90,
-         "opts": [
-          "HT",
-          "GBB",
-          "CKB"
-         ]
-        },
-        {
-         "g": "kuiten",
-         "lbl": "Kuiten · soleus",
-         "s": 2,
-         "lo": 12,
-         "hi": 15,
-         "rir": 3,
-         "rest": 60,
-         "opts": [
-          "SCR",
-          "LPC",
-          "SLCR"
-         ]
-        },
-        {
-         "g": "adductoren",
-         "lbl": "Adductoren/abductoren",
-         "s": 2,
-         "lo": 12,
-         "hi": 15,
-         "rir": 3,
-         "rest": 45,
-         "opts": [
-          "ADD",
-          "ABD",
-          "CAD"
-         ]
-        }
-       ]
-      }
-     ]
-    },
-    {
      "date": "2026-12-11",
      "s": [
       {
@@ -3151,7 +3151,7 @@
     }
    ],
    "vert": 150,
-   "note": "Definitief (zo-avond, jouw keuze): ma easy 5 km + Lower A, di Upper A + Hyrox engine, wo easy + Upper B, do-avond vrij (film).\nLopen ±46 km (gem. vorige 3 weken ±41).",
+   "note": "Definitief (zo-avond, jouw keuze): ma easy 5 km + Lower A, di Upper A + Hyrox engine, wo easy 8 km + Lower B/plyo, do-ochtend Upper B, do-avond vrij (film), vr-avond vrij.\nLopen ±46 km (gem. vorige 3 weken ±41).",
    "review": {
     "changes": [
      [
@@ -3159,8 +3159,8 @@
       "Ma-ochtend easy 5 km, ma-avond Lower A."
      ],
      [
-      "Do-avond niet beschikbaar",
-      "Upper B naar wo-avond; do alleen Lower B + plyo in de ochtend."
+      "Do-avond en vr-avond niet beschikbaar; Lower B liever wo-avond",
+      "Lower B + plyo wo-avond, Upper B do-ochtend: 48 uur tussen de upper-sessies en 36 uur tot de drempel."
      ],
      [
       "Hyrox di is engine, interval vr-ochtend",
