@@ -6,9 +6,9 @@ METHOD:PUBLISH
 X-WR-CALNAME:Training 2026-W51
 BEGIN:VEVENT
 UID:2026-12-14-a@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261214
 DTEND;VALUE=DATE:20261215
 SUMMARY:Mobiliteit: Pilates power (ochtend\, eigen les)
@@ -18,111 +18,111 @@ TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-14-b@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261214
 DTEND;VALUE=DATE:20261215
-SUMMARY:Kracht: Push day met vriend (avond)
-DESCRIPTION:Eigen invulling met je vriend. Let op: zondag deed je al een p
- ush day met borstfocus.\nBorst max 6 harde sets\, RIR 2\; meer accent op s
- chouders en triceps.
+SUMMARY:Kracht: Upper A met vriend\, daarna incline walk 20 min (avond)
+DESCRIPTION:Zondag deed je al borst: borst max 6 harde sets op RIR 2\, de 
+ rest normaal (RIR 1–2).\nIncline walk 20 min: 12–15% · 5\,0–5\,5 km
+ /u · HF ≤ 135 · niet aan de leuning hangen.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-15-a@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261215
 DTEND;VALUE=DATE:20261216
-SUMMARY:Lopen: Easy 8 km + 6 strides (ochtend)
-DESCRIPTION:HF ≤ 140 · 5:45–6:05/km · RPE 2–3\n6 strides van 20 s 
- soepel snel aan het eind\, volledig herstel ertussen.
+SUMMARY:Kracht: Lower A zwaar (ochtend\, RIR 2)
+DESCRIPTION:Zware benen op dinsdagochtend: 48 uur voor de drempel (do)\, 5
+  dagen voor de lange duur.\nOpwarmen: 5 min fiets + 2 opwarmsets squat.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-15-b@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261215
 DTEND;VALUE=DATE:20261216
-SUMMARY:Kracht: Upper B + core\, daarna incline walk 20 min (avond)
-DESCRIPTION:RIR 1–2.\nIncline walk 20 min: 12–15% · 5\,0–5\,5 km/u 
- · HF ≤ 135 · niet aan de leuning hangen.
+SUMMARY:Lopen: Easy 7 km (avond)
+DESCRIPTION:HF ≤ 140 · 5:50–6:10/km · RPE 2. Benen los na de kracht 
+ van vanochtend\, geen strides.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-16-a@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261216
 DTEND;VALUE=DATE:20261217
+SUMMARY:Lopen: Easy 8 km + 6 strides (ochtend)
+DESCRIPTION:HF ≤ 140 · 5:45–6:05/km · RPE 2–3\n6 strides van 20 s 
+ soepel snel aan het eind. Benen nog zwaar van dinsdag: strides overslaan.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-17-a@coach
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261218
 SUMMARY:Lopen: Drempel 3 × 10 min @ 4:35–4:40 (ochtend)
 DESCRIPTION:WU 2\,5 km + 4 strides\n3 × 10 min @ 4:35–4:40/km · 2 min 
  jog (niet stilstaan)\nCD 2 km · totaal ~11 km · RPE 7 · HF eind blok ma
  x 171\nZet de training als workout op je Garmin met tempo-alarm 4:33–4:4
  2. Doel van vandaag is precies binnen de range blijven\, niet sneller.\nDi
- t is de enige kwaliteitsrun van de week.
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-12-17-a@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
-DTSTART;VALUE=DATE:20261217
-DTEND;VALUE=DATE:20261218
-SUMMARY:Lopen: Easy 6 km (ochtend)
-DESCRIPTION:HF ≤ 140 · RPE 2. Geen strides.
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-12-17-b@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
-DTSTART;VALUE=DATE:20261217
-DTEND;VALUE=DATE:20261218
-SUMMARY:Hyrox: Hyrox engine (avond)
-DESCRIPTION:Engine-les: SkiErg\, RowErg\, bike\, wall balls. RPE 7.\nGeen 
- lunges en geen zware sled: morgenochtend benen met Eva.
+ t is de enige kwaliteitsrun van de week\, 48 uur na de zware benen van din
+ sdag.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-18-a@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261218
 DTEND;VALUE=DATE:20261219
-SUMMARY:Kracht: Benen met Eva: plyo + Lower A (ochtend\, RIR 2–3)
-DESCRIPTION:Plyo eerst\, fris. Daarna Lower A met RIR 2–3: zondag staat 
- de lange duur\, en je hebt eerder gemerkt dat zware benen te dicht op een 
- lange run flinke spierpijn geven.\nGeen sets tot falen bij de Bulgarian sp
- lit squat.\nAvond: kerstfeest.
+SUMMARY:Kracht: Benen met Eva: plyo + Lower B licht (ochtend\, RIR 3)
+DESCRIPTION:Plyo eerst\, fris. Daarna Lower B met 2 sets per oefening\, RI
+ R 3\, geen nordics.\nBewust licht: dinsdag was zwaar en zondag staat de la
+ nge duur. Avond: kerstfeest.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-19-a@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261219
 DTEND;VALUE=DATE:20261220
-SUMMARY:Fiets: KICKR Z2 75 min (ochtend)
+SUMMARY:Fiets: KICKR Z2 60 min (ochtend)
 DESCRIPTION:60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 
- · RPE 3.\nDag na het kerstfeest: zwaar gevoel of slecht geslapen → 45 m
- in of overslaan. Avond: verjaardag.
+ · RPE 3.\nVervangt de Hyrox engine: aerobe uren zonder loopimpact. Zwaar 
+ na het feest: 40 min.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-19-b@coach
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
+DTSTART;VALUE=DATE:20261219
+DTEND;VALUE=DATE:20261220
+SUMMARY:Kracht: Upper B + core (late ochtend)
+DESCRIPTION:RIR 1–2. Avond: verjaardag.
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:2026-12-20-a@coach
-DTSTAMP:20261213T221017Z
-LAST-MODIFIED:20261213T221017Z
-SEQUENCE:953330
+DTSTAMP:20261213T221927Z
+LAST-MODIFIED:20261213T221927Z
+SEQUENCE:953339
 DTSTART;VALUE=DATE:20261220
 DTEND;VALUE=DATE:20261221
 SUMMARY:Lopen: Lange duur 22 km

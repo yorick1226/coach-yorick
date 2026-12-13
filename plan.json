@@ -3174,7 +3174,7 @@
    "start": "2026-12-14",
    "status": "definitief",
    "phase": "Basis & kracht · week 2/4",
-   "focus": "Eén drempel precies op tempo (wo), lange duur echt rustig (zo). Benen vr met Eva, Hyrox engine do.",
+   "focus": "Eén drempel precies op tempo (do), lange duur echt rustig (zo). Benen di zwaar, vr licht met Eva. Geen Hyrox deze week.",
    "days": [
     {
      "date": "2026-12-14",
@@ -3189,14 +3189,14 @@
       {
        "id": "2026-12-14-b",
        "t": "strength",
-       "title": "Push day met vriend (avond)",
-       "min": 60,
-       "detail": "Eigen invulling met je vriend. Let op: zondag deed je al een push day met borstfocus.\nBorst max 6 harde sets, RIR 2; meer accent op schouders en triceps.",
+       "title": "Upper A met vriend, daarna incline walk 20 min (avond)",
+       "min": 75,
+       "detail": "Zondag deed je al borst: borst max 6 harde sets op RIR 2, de rest normaal (RIR 1–2).\nIncline walk 20 min: 12–15% · 5,0–5,5 km/u · HF ≤ 135 · niet aan de leuning hangen.",
        "bl": [
         {
          "g": "borst",
          "lbl": "Borst · zwaar",
-         "s": 2,
+         "s": 3,
          "lo": 6,
          "hi": 8,
          "rir": 2,
@@ -3308,18 +3308,268 @@
      "s": [
       {
        "id": "2026-12-15-a",
+       "t": "strength",
+       "title": "Lower A zwaar (ochtend, RIR 2)",
+       "min": 60,
+       "detail": "Zware benen op dinsdagochtend: 48 uur voor de drempel (do), 5 dagen voor de lange duur.\nOpwarmen: 5 min fiets + 2 opwarmsets squat.",
+       "bl": [
+        {
+         "g": "quads",
+         "lbl": "Quads · zwaar",
+         "s": 3,
+         "lo": 5,
+         "hi": 6,
+         "rir": 2,
+         "rest": 180,
+         "opts": [
+          "SQ",
+          "FSQ",
+          "HSQ",
+          "SMS"
+         ]
+        },
+        {
+         "g": "hamstrings",
+         "lbl": "Heup · hinge",
+         "s": 3,
+         "lo": 6,
+         "hi": 8,
+         "rir": 2,
+         "rest": 150,
+         "opts": [
+          "RDL",
+          "GBB",
+          "HT"
+         ]
+        },
+        {
+         "g": "quads",
+         "lbl": "Eenbenig",
+         "s": 3,
+         "lo": 6,
+         "hi": 8,
+         "rir": 2,
+         "rest": 120,
+         "opts": [
+          "BSS",
+          "RLU",
+          "SU"
+         ]
+        },
+        {
+         "g": "kuiten",
+         "lbl": "Kuiten",
+         "s": 3,
+         "lo": 8,
+         "hi": 12,
+         "rir": 1,
+         "rest": 75,
+         "opts": [
+          "CR",
+          "SLCR",
+          "LPC"
+         ]
+        },
+        {
+         "g": "scheen",
+         "lbl": "Scheen",
+         "s": 2,
+         "lo": 15,
+         "hi": 20,
+         "rir": 1,
+         "rest": 45,
+         "opts": [
+          "TIB"
+         ]
+        },
+        {
+         "g": "adductoren",
+         "lbl": "Adductoren",
+         "s": 2,
+         "lo": 20,
+         "hi": 30,
+         "rir": 2,
+         "rest": 45,
+         "opts": [
+          "CPL",
+          "ADD",
+          "CAD"
+         ],
+         "note": "Copenhagen in seconden per kant"
+        }
+       ]
+      },
+      {
+       "id": "2026-12-15-b",
+       "t": "run",
+       "title": "Easy 7 km (avond)",
+       "km": 7,
+       "min": 42,
+       "detail": "HF ≤ 140 · 5:50–6:10/km · RPE 2. Benen los na de kracht van vanochtend, geen strides."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-16",
+     "s": [
+      {
+       "id": "2026-12-16-a",
        "t": "run",
        "title": "Easy 8 km + 6 strides (ochtend)",
        "km": 8,
        "min": 48,
-       "detail": "HF ≤ 140 · 5:45–6:05/km · RPE 2–3\n6 strides van 20 s soepel snel aan het eind, volledig herstel ertussen."
+       "detail": "HF ≤ 140 · 5:45–6:05/km · RPE 2–3\n6 strides van 20 s soepel snel aan het eind. Benen nog zwaar van dinsdag: strides overslaan."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-17",
+     "s": [
+      {
+       "id": "2026-12-17-a",
+       "t": "run",
+       "title": "Drempel 3 × 10 min @ 4:35–4:40 (ochtend)",
+       "km": 11,
+       "min": 60,
+       "tgt": {
+        "pace": [
+         275,
+         280
+        ]
+       },
+       "detail": "WU 2,5 km + 4 strides\n3 × 10 min @ 4:35–4:40/km · 2 min jog (niet stilstaan)\nCD 2 km · totaal ~11 km · RPE 7 · HF eind blok max 171\nZet de training als workout op je Garmin met tempo-alarm 4:33–4:42. Doel van vandaag is precies binnen de range blijven, niet sneller.\nDit is de enige kwaliteitsrun van de week, 48 uur na de zware benen van dinsdag."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-18",
+     "s": [
+      {
+       "id": "2026-12-18-a",
+       "t": "strength",
+       "title": "Benen met Eva: plyo + Lower B licht (ochtend, RIR 3)",
+       "min": 50,
+       "detail": "Plyo eerst, fris. Daarna Lower B met 2 sets per oefening, RIR 3, geen nordics.\nBewust licht: dinsdag was zwaar en zondag staat de lange duur. Avond: kerstfeest.",
+       "bl": [
+        {
+         "g": "plyo",
+         "lbl": "Plyo · enkel",
+         "s": 3,
+         "lo": 20,
+         "hi": 20,
+         "rir": 4,
+         "rest": 60,
+         "opts": [
+          "POGO",
+          "LPOG"
+         ],
+         "note": "Contacten per set; kort en stil landen"
+        },
+        {
+         "g": "plyo",
+         "lbl": "Plyo · landen",
+         "s": 3,
+         "lo": 4,
+         "hi": 5,
+         "rir": 4,
+         "rest": 75,
+         "opts": [
+          "SNAP",
+          "BOX"
+         ]
+        },
+        {
+         "g": "quads",
+         "lbl": "Quads · volume",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 3,
+         "rest": 120,
+         "opts": [
+          "LP",
+          "HSQ",
+          "LEX",
+          "GSQ"
+         ]
+        },
+        {
+         "g": "hamstrings",
+         "lbl": "Hamstrings · curl",
+         "s": 2,
+         "lo": 8,
+         "hi": 12,
+         "rir": 3,
+         "rest": 90,
+         "opts": [
+          "HC",
+          "SLC",
+          "NH",
+          "GHR"
+         ]
+        },
+        {
+         "g": "bilspieren",
+         "lbl": "Bilspieren",
+         "s": 2,
+         "lo": 8,
+         "hi": 10,
+         "rir": 3,
+         "rest": 90,
+         "opts": [
+          "HT",
+          "GBB",
+          "CKB"
+         ]
+        },
+        {
+         "g": "kuiten",
+         "lbl": "Kuiten · soleus",
+         "s": 2,
+         "lo": 12,
+         "hi": 15,
+         "rir": 3,
+         "rest": 60,
+         "opts": [
+          "SCR",
+          "LPC",
+          "SLCR"
+         ]
+        },
+        {
+         "g": "adductoren",
+         "lbl": "Adductoren/abductoren",
+         "s": 2,
+         "lo": 12,
+         "hi": 15,
+         "rir": 3,
+         "rest": 45,
+         "opts": [
+          "ADD",
+          "ABD",
+          "CAD"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "date": "2026-12-19",
+     "s": [
+      {
+       "id": "2026-12-19-a",
+       "t": "bike",
+       "title": "KICKR Z2 60 min (ochtend)",
+       "min": 60,
+       "detail": "60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · RPE 3.\nVervangt de Hyrox engine: aerobe uren zonder loopimpact. Zwaar na het feest: 40 min."
       },
       {
-       "id": "2026-12-15-b",
+       "id": "2026-12-19-b",
        "t": "strength",
-       "title": "Upper B + core, daarna incline walk 20 min (avond)",
-       "min": 75,
-       "detail": "RIR 1–2.\nIncline walk 20 min: 12–15% · 5,0–5,5 km/u · HF ≤ 135 · niet aan de leuning hangen.",
+       "title": "Upper B + core (late ochtend)",
+       "min": 55,
+       "detail": "RIR 1–2. Avond: verjaardag.",
        "bl": [
         {
          "g": "rug",
@@ -3447,182 +3697,6 @@
      ]
     },
     {
-     "date": "2026-12-16",
-     "s": [
-      {
-       "id": "2026-12-16-a",
-       "t": "run",
-       "title": "Drempel 3 × 10 min @ 4:35–4:40 (ochtend)",
-       "km": 11,
-       "min": 60,
-       "tgt": {
-        "pace": [
-         275,
-         280
-        ]
-       },
-       "detail": "WU 2,5 km + 4 strides\n3 × 10 min @ 4:35–4:40/km · 2 min jog (niet stilstaan)\nCD 2 km · totaal ~11 km · RPE 7 · HF eind blok max 171\nZet de training als workout op je Garmin met tempo-alarm 4:33–4:42. Doel van vandaag is precies binnen de range blijven, niet sneller.\nDit is de enige kwaliteitsrun van de week."
-      }
-     ]
-    },
-    {
-     "date": "2026-12-17",
-     "s": [
-      {
-       "id": "2026-12-17-a",
-       "t": "run",
-       "title": "Easy 6 km (ochtend)",
-       "km": 6,
-       "min": 36,
-       "detail": "HF ≤ 140 · RPE 2. Geen strides."
-      },
-      {
-       "id": "2026-12-17-b",
-       "t": "hyrox",
-       "title": "Hyrox engine (avond)",
-       "min": 60,
-       "detail": "Engine-les: SkiErg, RowErg, bike, wall balls. RPE 7.\nGeen lunges en geen zware sled: morgenochtend benen met Eva."
-      }
-     ]
-    },
-    {
-     "date": "2026-12-18",
-     "s": [
-      {
-       "id": "2026-12-18-a",
-       "t": "strength",
-       "title": "Benen met Eva: plyo + Lower A (ochtend, RIR 2–3)",
-       "min": 70,
-       "detail": "Plyo eerst, fris. Daarna Lower A met RIR 2–3: zondag staat de lange duur, en je hebt eerder gemerkt dat zware benen te dicht op een lange run flinke spierpijn geven.\nGeen sets tot falen bij de Bulgarian split squat.\nAvond: kerstfeest.",
-       "bl": [
-        {
-         "g": "plyo",
-         "lbl": "Plyo · enkel",
-         "s": 3,
-         "lo": 20,
-         "hi": 20,
-         "rir": 4,
-         "rest": 60,
-         "opts": [
-          "POGO",
-          "LPOG"
-         ],
-         "note": "Contacten per set; kort en stil landen"
-        },
-        {
-         "g": "plyo",
-         "lbl": "Plyo · landen",
-         "s": 3,
-         "lo": 4,
-         "hi": 5,
-         "rir": 4,
-         "rest": 75,
-         "opts": [
-          "SNAP",
-          "BOX"
-         ]
-        },
-        {
-         "g": "quads",
-         "lbl": "Quads · zwaar",
-         "s": 3,
-         "lo": 5,
-         "hi": 6,
-         "rir": 2,
-         "rest": 180,
-         "opts": [
-          "SQ",
-          "FSQ",
-          "HSQ",
-          "SMS"
-         ]
-        },
-        {
-         "g": "hamstrings",
-         "lbl": "Heup · hinge",
-         "s": 3,
-         "lo": 6,
-         "hi": 8,
-         "rir": 2,
-         "rest": 150,
-         "opts": [
-          "RDL",
-          "GBB",
-          "HT"
-         ]
-        },
-        {
-         "g": "quads",
-         "lbl": "Eenbenig",
-         "s": 3,
-         "lo": 6,
-         "hi": 8,
-         "rir": 2,
-         "rest": 120,
-         "opts": [
-          "BSS",
-          "RLU",
-          "SU"
-         ]
-        },
-        {
-         "g": "kuiten",
-         "lbl": "Kuiten",
-         "s": 3,
-         "lo": 8,
-         "hi": 12,
-         "rir": 1,
-         "rest": 75,
-         "opts": [
-          "CR",
-          "SLCR",
-          "LPC"
-         ]
-        },
-        {
-         "g": "scheen",
-         "lbl": "Scheen",
-         "s": 2,
-         "lo": 15,
-         "hi": 20,
-         "rir": 1,
-         "rest": 45,
-         "opts": [
-          "TIB"
-         ]
-        },
-        {
-         "g": "adductoren",
-         "lbl": "Adductoren",
-         "s": 2,
-         "lo": 20,
-         "hi": 30,
-         "rir": 2,
-         "rest": 45,
-         "opts": [
-          "CPL",
-          "ADD",
-          "CAD"
-         ],
-         "note": "Copenhagen in seconden per kant"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "date": "2026-12-19",
-     "s": [
-      {
-       "id": "2026-12-19-a",
-       "t": "bike",
-       "title": "KICKR Z2 75 min (ochtend)",
-       "min": 75,
-       "detail": "60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · RPE 3.\nDag na het kerstfeest: zwaar gevoel of slecht geslapen → 45 min of overslaan. Avond: verjaardag."
-      }
-     ]
-    },
-    {
      "date": "2026-12-20",
      "s": [
       {
@@ -3637,20 +3711,24 @@
     }
    ],
    "vert": 100,
-   "note": "Definitief. Ma Pilates + push day, wo alleen ochtend, vr-ochtend benen met Eva, vr-avond kerstfeest, za verjaardag.\nLange duur naar zondag: niet de dag na benen + feest. Lopen ±47 km (gem. vorige 3 weken ±41, +30%-grens ±53).",
+   "note": "Definitief (bijgewerkt zo-avond). Ma Pilates + Upper A met vriend + incline, di Lower A + easy, wo easy (alleen ochtend), do drempel (avond uit eten), vr benen licht met Eva + kerstfeest, za KICKR + Upper B + verjaardag, zo lange duur.\nLopen ±48 km.",
    "review": {
     "changes": [
      [
-      "Wo-ochtend graag rennen",
-      "Drempel 3 × 10 min wo-ochtend: de kwaliteit van de week, 48 uur voor de benen."
+      "Ma upper met vriend + incline",
+      "Upper A + 20 min incline walk."
      ],
      [
-      "Vr-ochtend benen met Eva, vr-avond kerstfeest, za verjaardag",
-      "Lower A vr met RIR 2–3, za korte KICKR-rit, lange duur naar zondag."
+      "Di benen",
+      "Lower A di-ochtend; drempel naar do-ochtend (48 uur ertussen)."
      ],
      [
-      "Ma Pilates + push day",
-      "Push day met max 6 harde borstsets: zondag deed je al borst."
+      "Do-avond uit eten, geen Hyrox deze week",
+      "Hyrox vervalt, vervangen door KICKR Z2 za; Upper B za."
+     ],
+     [
+      "Vr benen met Eva",
+      "Lower B licht + plyo (RIR 3): 2 dagen voor de lange duur."
      ]
     ]
    }
