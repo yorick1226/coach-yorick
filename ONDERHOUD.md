@@ -4,17 +4,17 @@ Deze regels gelden voor elke release, ook kleine. Ze beschermen de data op de te
 
 ## Harde regels
 
-1. **Opslagsleutel nooit wijzigen.** `KEY = 'yorick-coach'` in `index.html`. Een nieuwe sleutel = lege app.
+1. **Opslagsleutel nooit wijzigen.** `KEY = 'yorick-coach'` in `js/core.js`. Een nieuwe sleutel = lege app.
 2. **Oefeningcodes nooit wijzigen of hergebruiken.** Codes (`BP`, `SQ`, `RDL`, …) staan in `plan.json → exercises`. Hernoemen mag alleen via het veld `n` (weergavenaam). Een nieuwe oefening krijgt een nieuwe code. Een code die niet meer gebruikt wordt, blijft in de lijst staan.
 3. **Sessie-id's zijn datum + letter** (`2026-11-17-a`) en worden nooit hergebruikt voor een andere sessie. Data hangt aan id's en datums, nooit aan posities in een lijst.
 4. **Check-invragen van een lopende of afgesloten week niet aanpassen.** Elke check-in bewaart zijn vragensetversie (`qv`). Een bestaande versie in `QSETS` wordt nooit bewerkt. Voor wijzigingen voeg je een nieuwe versie toe en hoog je `QV_CURRENT` op. Dat doe je alleen op een maandag, voordat er iets voor die week is ingevuld.
-5. **Cachenummer ophogen bij elke release.** `const CACHE = 'coach-vN'` in `sw.js` en `APP_VERSION` in `index.html`.
+5. **Cachenummer ophogen bij elke release.** `const CACHE = 'coach-vN'` in `sw.js` bij elke wijziging van app-bestanden of `plan.json`; `APP_VERSION` in `js/core.js` bij codewijzigingen. Wijzig je het plan, hoog dan ook `updated` (of `version`) bovenin `plan.json` op, anders verschijnt de banner "Plan bijgewerkt" niet.
 6. **`migrate()` alleen uitbreiden**: velden toevoegen met een standaardwaarde, nooit velden verwijderen of hernoemen. Onbekende velden blijven bewaard.
 7. **Geen gezondheidsdetails in `plan.json` of `strava.json`.** De repo en de site zijn openbaar. Strava-namen/omschrijvingen met persoonlijke info weglaten.
 8. **Test-selectors stabiel houden.** De regressietest vult de *vorige* versie in met: `data-tab`, `data-done`, `data-min`, `data-note`, `data-logger`, `data-kg`, `data-rep`/`data-r`, `data-cardio`, `#c_km #c_time #c_hr #c_save`, `data-rpe`, `data-ck`/`data-cv`/`data-cvs`, `data-ct`, `#s_ftp #s_save`. Deze nooit hernoemen. Sinds v2.1 staan invulvelden achter `data-open` ("Details & invullen"); de test klapt die zelf uit.
-10. **Alternatieven:** per sessie kan het plan `"alts": ["…"]` meegeven; anders gelden de standaardalternatieven per type in `altOptions()`. Gekozen alternatief staat in `done[sid].alt`.
-11. **Eigen oefeningen** krijgen in de app een code `U_<base36-tijd>` (in `custom`). Plancodes beginnen nooit met `U_`. Toegevoegde oefeningen staan in `extra[sid]`, overgeslagen oefeningen in `exskip['sid|code']`. Wil de coach een eigen oefening opnemen in het plan, dan krijgt die een nieuwe plancode; de `U_`-historie blijft los staan.
-9. **Neven-sleutel** `yorick-coach.undo` bevat alleen de stand vóór het laatste herstel. Geen andere sleutels toevoegen.
+9. **Alternatieven:** per sessie kan het plan `"alts": ["…"]` meegeven; anders gelden de standaardalternatieven per type in `altOptions()`. Gekozen alternatief staat in `done[sid].alt`.
+10. **Eigen oefeningen** krijgen in de app een code `U_<base36-tijd>` (in `custom`). Plancodes beginnen nooit met `U_`. Toegevoegde oefeningen staan in `extra[sid]`, overgeslagen oefeningen in `exskip['sid|code']`. Wil de coach een eigen oefening opnemen in het plan, dan krijgt die een nieuwe plancode; de `U_`-historie blijft los staan.
+11. **Neven-sleutel** `yorick-coach.undo` bevat alleen de stand vóór het laatste herstel. Geen andere sleutels toevoegen.
 
 ## Weekritme (zondag)
 
@@ -67,7 +67,7 @@ python3 tests/run_tests.py --prev <vorige-commit-of-tag>
 ```
 
 De test doet het volgende:
-1. Syntaxcheck van de inline-JS in `index.html` (`node --check`), `sw.js`, en JSON-validatie van `plan.json` en `strava.json`.
+1. Syntaxcheck (`node --check`) van alle JS die `index.html` laadt (inline en `js/*.js`), `sw.js`, en JSON-validatie van `plan.json` en `strava.json`.
 2. Planchecks: unieke sessie-id's, alle gebruikte oefeningcodes bestaan, en geen bestaande code verdwenen ten opzichte van de vorige versie.
 3. **Regressietest (Playwright), in Chromium én WebKit (Safari-engine):** start de *vorige* versie, vult data in, laadt de *nieuwe* versie op dezelfde origin en controleert dat alles er nog is. Daarna alle functies: ochtendcheck/advies, RPE, verplaatsen/overslaan, Strava-koppeling + ronden, komma-invoer, RIR, oefening wisselen, Hyrox-tijd, voeding, inzicht, beschikbaarheid, zondag-export, back-up/herstel/ongedaan maken, agenda-link.
 4. Offline-check (service worker) en telefoon-screenshots (iPhone-formaat) in `tests/out/`.
@@ -91,15 +91,20 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 
 | Bestand | Rol |
 |---|---|
-| `index.html` | De hele app (HTML, CSS en JS inline) |
+| `index.html` | Opmaak en laadvolgorde van de scripts |
+| `css/app.css` | Stijl (palet in `:root`) |
+| `js/core.js`, `views.js`, `insight.js`, `coach.js`, `checkin.js`, `app.js` | App-logica, in deze volgorde geladen (gedeelde globale scope) |
+| `fonts/archivo.woff2` | Lettertype |
 | `plan.json` | Plan, oefeningen, records-startwaarden |
 | `sw.js` | Offline: netwerk eerst, cache als terugval |
 | `manifest.webmanifest`, `*.png` | Beginscherm-app |
 | `strava.json` | Uitgevoerde activiteiten, door de coach uit Strava gezet |
 | `ics/<week>.ics`, `ics/all.ics` | Agenda per week en abonneerbare feed (gegenereerd) |
 | `tools/build_ics.py` | ICS-generator |
+| `tools/strava_build.py`, `tools/decoupling.py` | strava.json bouwen, HF-drift berekenen |
 | `tests/run_tests.py` | Releasetest |
-| `sync/Code.gs` | Google Apps Script voor de sheet |
+| `sync/Code.gs` | Google Apps Script voor de sheet en Oura |
+| `.github/workflows/pages.yml` | Test en publicatie bij push naar `main` |
 
 
 ## v2.5 (nov 2026)
