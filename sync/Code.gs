@@ -1,6 +1,7 @@
 /**
  * Coach → Google Sheet. Upsert op id per tabblad (set, cardio, done, checkin, daily, avail, body, …).
  * doGet?all=1 geeft alles terug voor 'Herstel uit Google Sheet' in de app.
+ * Ontvangstbevestiging (v2): de app post met ?n=<nonce> en vraagt daarna ?ack=<nonce>. ?ping=1 → {v:2}.
  * Installeren: zie ONDERHOUD.md, paragraaf "Google Sheet-koppeling".
  */
 const HEAD = ['id', 'date', 'ts', 'json'];
@@ -30,6 +31,7 @@ function doPost(e) {
         else { sh.appendRow(row); ids.push(String(it.id)); }
       });
     });
+    ackPut_(e.parameter && e.parameter.n, items.length);
     return ContentService.createTextOutput('ok');
   } finally {
     lock.releaseLock();
@@ -39,6 +41,8 @@ function doPost(e) {
 function doGet(e) {
   if (!keyOk_(e)) return json_({ error: 'sleutel onjuist of ontbreekt' });
   const q = (e && e.parameter) || {};
+  if (q.ping) return json_({ v: 2, ok: true });
+  if (q.ack) return json_({ v: 2, ok: acks_().some(a => a[0] === String(q.ack)) });
   if (q.oura_code) return json_(ouraConnect_(q.oura_code));
   if (q.oura) { try { ouraSync(); } catch (err) {} return json_(ouraRows_(Number(q.days) || 21)); }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -62,6 +66,9 @@ function doGet(e) {
 const OURA_REDIRECT = 'https://yorick1226.github.io/coach-yorick/';
 const OURA_API = 'https://api.ouraring.com';
 
+/* laatste 40 verwerkte batches: [nonce, tijd, aantal] */
+function acks_() { try { return JSON.parse(props_().getProperty('ACKS') || '[]'); } catch (err) { return []; } }
+function ackPut_(n, count) { if (!n) return; const a = acks_(); a.push([String(n), Date.now(), count]); props_().setProperty('ACKS', JSON.stringify(a.slice(-40))); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function props_() { return PropertiesService.getScriptProperties(); }
 
@@ -112,7 +119,8 @@ function ouraSync(days) {
   let sh = ss.getSheetByName('oura'); if (!sh) { sh = ss.insertSheet('oura'); sh.appendRow(['day', 'json', 'ts']); }
   const n = sh.getLastRow(); const have = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0]).slice(0, 10)) : [];
   Object.keys(by).forEach(d => { const o = by[d]; delete o._len; if (o.rd == null && o.sl == null) return;
-    const vals = ["'" + d, JSON.stringify(o), new Date()]; // apostrof: Sheets maakt er anders een datum van const i = have.indexOf(d);
+    const vals = ["'" + d, JSON.stringify(o), new Date()]; // apostrof: Sheets maakt er anders een datum van
+    const i = have.indexOf(d);
     if (i >= 0) sh.getRange(i + 2, 1, 1, 3).setValues([vals]); else { sh.appendRow(vals); have.push(d); } });
 }
 function ouraRows_(days) {

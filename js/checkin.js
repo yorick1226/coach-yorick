@@ -173,8 +173,11 @@ function rMeer(){
   h += '<label class="f">Google Sheet web-app-URL (optioneel)</label><input id="s_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(st.sheetUrl||'')+'">';
   h += '<label class="f">Geheime sleutel (zelfde als APP_KEY in je script)</label><div class="row nw"><input id="s_key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(st.sheetKey||'')+'" placeholder="nog geen sleutel"><button class="btn sm" id="s_newkey">Maak</button></div>';
   if(st.sheetUrl && !st.sheetKey) h += '<div class="banner oranje" style="margin-top:8px">Je Sheet-script is nog open voor iedereen met de URL. Maak een sleutel, zet hem als APP_KEY in je script en bewaar hier.</div>';
+  { const hs = HRSTATE.st; h += '<label class="f">Sleutel hartslag (YK1:…)</label><input id="s_hrkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nog geen sleutel" value="'+esc(st.hrKey||'')+'">';
+    h += '<div class="small" style="margin-top:4px">'+(hs==='ok' ? 'Hartslag uit Strava ontsleuteld ('+HRSTATE.n+' activiteiten).' : hs==='geen sleutel' ? 'Hartslag uit Strava staat versleuteld online. Zonder sleutel zie je geen HF, HF-drift of HF per ronde.' : hs==='ongeldig' ? 'Deze sleutel heeft niet de juiste vorm (YK1: plus 128 tekens).' : hs==='verkeerde sleutel' ? 'Deze sleutel past niet bij de versleutelde hartslag.' : '')+' Bewaar de sleutel ook in je wachtwoordkluis.</div>'; }
   h += '<div class="row"><button class="btn pri" id="s_save">Bewaar instellingen</button><button class="btn" id="s_sync">Sync nu ('+S.queue.length+')</button></div>';
-  h += '<div class="small" style="margin-top:8px">Wachtrij: '+S.queue.length+' item(s). Versturen gaat zonder ontvangstbevestiging (no-cors). Leidend blijft je back-upcode.</div></div>';
+  h += syncStatus();
+  h += '</div>';
   h += '<div class="card"><h3>Handmatig loggen</h3><div class="row"><button class="btn" data-manual="1">＋ Duursessie zonder Strava</button></div></div>';
   h += '<div class="card small">App '+APP_VERSION+' · plan v'+(PLAN?PLAN.version+' ('+PLAN.updated+')':'–')+' · Strava '+esc(STRAVA.updated||'–')+' · opslag "'+KEY+'" ('+(ui.persist===true?'blijvend':ui.persist===false?'niet blijvend':'?')+') · '+S.sets.length+' sets, '+S.cardio.length+' duurlogs, '+Object.keys(S.daily).length+' ochtendchecks</div>';
   $('view').innerHTML = h;
@@ -182,14 +185,39 @@ function rMeer(){
 async function copy(txt){ const o = $('x_out'); if(o) o.value = txt; try { await navigator.clipboard.writeText(txt); toast('Gekopieerd'); } catch(e){ if(o){ o.select(); try { document.execCommand('copy'); toast('Gekopieerd'); } catch(_){ toast('Selecteer en kopieer handmatig'); } } } }
 
 /* ---------- sync naar Google Sheet ---------- */
-let syncT = null;
-function scheduleSync(){ clearTimeout(syncT); syncT = setTimeout(flush, 2000); }
+/* Versturen gaat no-cors (geen antwoord leesbaar). Daarom vraagt de app daarna met een GET of het script de batch
+   echt heeft verwerkt (?ack=<nonce>). Pas dan gaat de batch uit de wachtrij. Opnieuw versturen kan geen kwaad (upsert op id).
+   Oud script (zonder ?ping/?ack, sheetV 1): oude werking, maar een geweigerde sleutel houdt de wachtrij nu wel vast. */
+let syncT = null, syncBusy = false;
+function scheduleSync(ms){ clearTimeout(syncT); syncT = setTimeout(flush, typeof ms==='number' ? ms : 2000); }
+async function sheetVersion(force){ const st = S.settings;
+  if(!force && st.sheetV && Date.now() - (st.sheetVts||0) < 864e5) return st.sheetV;
+  const d = await (await fetch(sheetU('ping=1'))).json();
+  if(d && d.error) throw new Error(d.error);
+  st.sheetV = d && d.v >= 2 ? 2 : 1; st.sheetVts = Date.now(); save(); return st.sheetV; }
 async function flush(){
-  const url = S.settings.sheetUrl; if(!url || !S.queue.length || !navigator.onLine) return;
-  const batch = S.queue.slice(0, 50);
-  try { await fetch(sheetU(''), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(batch)});
-    const sent = new Set(batch.map(b => b.kind+'|'+b.id+'|'+b.ts)); S.queue = S.queue.filter(q => !sent.has(q.kind+'|'+q.id+'|'+q.ts)); save();
-    if(S.queue.length) scheduleSync(); if(ui.tab==='meer') rMeer();
-  } catch(e){ /* offline: blijft in wachtrij */ }
+  const url = S.settings.sheetUrl; if(!url || !S.queue.length || !navigator.onLine || syncBusy) return;
+  syncBusy = true; const batch = S.queue.slice(0, 50); const n = newKey().slice(0, 12); let ok = false;
+  try {
+    await fetch(sheetU('n='+n), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(batch)});
+    const v = await sheetVersion();
+    if(v >= 2){ const a = await (await fetch(sheetU('ack='+n))).json(); if(a && a.error) throw new Error(a.error);
+      ok = !!(a && a.ok); if(!ok) throw new Error('Script heeft de laatste batch niet bevestigd'); S.settings.syncOk = Date.now(); }
+    else ok = true;
+    S.settings.syncErr = '';
+  } catch(e){ S.settings.syncErr = String(e && e.message || e).slice(0, 140); }
+  syncBusy = false;
+  if(ok){ const sent = new Set(batch.map(b => b.kind+'|'+b.id+'|'+b.ts)); S.queue = S.queue.filter(q => !sent.has(q.kind+'|'+q.id+'|'+q.ts)); }
+  save();
+  if(S.queue.length) scheduleSync(ok ? 2000 : 5*60000);
+  if(ui.tab==='meer') rMeer();
 }
+function syncLag(){ /* oudste item in de wachtrij, in uren; null als er niets wacht of geen Sheet is ingesteld */
+  if(!S.settings.sheetUrl || !S.queue.length) return null; return (Date.now() - Math.min(...S.queue.map(q => q.ts||Date.now())))/36e5; }
+function syncStatus(){ const st = S.settings; if(!st.sheetUrl) return '';
+  const when = t => new Date(t).toLocaleString('nl-NL', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  let h = '<div class="small" style="margin-top:8px">Wachtrij: '+S.queue.length+' item(s). '+(st.syncOk ? 'Laatst bevestigd door je Sheet: '+when(st.syncOk)+'.' : st.sheetV===1 ? '' : 'Nog geen bevestiging van je Sheet ontvangen.')+'</div>';
+  if(st.sheetV===1) h += '<div class="banner oranje" style="margin-top:8px">Je Sheet-script is een oude versie en bevestigt niet of data binnenkomt. Plak de nieuwe sync/Code.gs in Apps Script en kies Implementeren → Implementaties beheren → bewerken → Nieuwe versie.</div>';
+  if(st.syncErr) h += '<div class="banner oranje" style="margin-top:8px">Sync naar Sheet mislukt: '+esc(st.syncErr)+'. De items blijven in de wachtrij.</div>';
+  return h; }
 window.addEventListener('online', scheduleSync);

@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.7.3';
+const APP_VERSION = '4.8.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -110,7 +110,7 @@ async function ouraPull(force){ const url = S.settings.sheetUrl; if(!url || !S.s
     const n = applyOura(d.days); save(); if(n && typeof rerender==='function') rerender(); return d; } catch(e){ return null; } }
 /* ---------- opslag ---------- */
 function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{},
-  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null}, queue:[]}; }
+  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',sheetV:null,sheetVts:0}, queue:[]}; }
 function migrate(o){
   const b = blank();
   if(!o || typeof o !== 'object') return b;
@@ -135,7 +135,35 @@ let PLAN = null, STRAVA = {activities:[]};
 async function loadData(){
   try { const r = await fetch('plan.json', {cache:'no-cache'}); PLAN = await r.json(); } catch(e){ PLAN = null; }
   try { const r = await fetch('strava.json', {cache:'no-cache'}); if(r.ok) STRAVA = await r.json(); } catch(e){}
+  try { await openStrava(STRAVA, S.settings.hrKey); } catch(e){ HRSTATE = {st:'fout', n:0}; }
 }
+/* ---------- hartslag uit strava.json ontsleutelen ----------
+   De repo is openbaar: hr, dec en HF per ronde staan verzegeld in a.x (zie tools/strava_seal.py).
+   Alleen met de privésleutel (YK1:…, Meer → Instellingen) zet de app ze terug in de activiteiten. */
+let HRSTATE = {st:'n.v.t.', n:0};
+const ub64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((s.length+3)%4)), c => c.charCodeAt(0));
+const b64u = u => btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function hrKeyImport(code){ const m = /^YK1:([A-Za-z0-9_-]+)$/.exec(String(code||'').trim()); if(!m) return null; const r = ub64(m[1]); if(r.length !== 96) return null;
+  return crypto.subtle.importKey('jwk', {kty:'EC', crv:'P-256', d:b64u(r.slice(0,32)), x:b64u(r.slice(32,64)), y:b64u(r.slice(64)), ext:true}, {name:'ECDH', namedCurve:'P-256'}, false, ['deriveBits']); }
+async function unsealHr(priv, blob){ const r = ub64(blob), te = s => new TextEncoder().encode(s);
+  const eph = await crypto.subtle.importKey('raw', r.slice(0,65), {name:'ECDH', namedCurve:'P-256'}, false, []);
+  const bits = await crypto.subtle.deriveBits({name:'ECDH', public:eph}, priv, 256);
+  const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:te('coach-yorick'), info:te('coach-strava-v1')}, hk, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:r.slice(65,77)}, k, r.slice(77)))); }
+async function openStrava(st, code){
+  const sealed = ((st && st.activities) || []).filter(a => a.x && a.x.length);
+  if(!sealed.length){ HRSTATE = {st:'n.v.t.', n:0}; return 0; }
+  if(!code){ HRSTATE = {st:'geen sleutel', n:0}; return 0; }
+  let priv = null; try { priv = await hrKeyImport(code); } catch(e){}
+  if(!priv){ HRSTATE = {st:'ongeldig', n:0}; return 0; }
+  let n = 0, bad = 0;
+  for(const a of sealed){ let got = false;
+    for(const b of a.x){ try { const o = await unsealHr(priv, b); got = true;
+      if(o.hr != null) a.hr = o.hr; if(o.dec != null) a.dec = o.dec;
+      if(o.lhr && a.laps) o.lhr.forEach((h, i) => { if(h != null && a.laps[i]) a.laps[i].hr = h; }); } catch(e){ bad++; } }
+    if(got) n++; }
+  HRSTATE = {st: n ? 'ok' : 'verkeerde sleutel', n}; return n; }
 const EXN = c => (PLAN && PLAN.exercises[c]) || (S.custom||{})[c] || {n:c, inc:2.5};
 const GROUPS = ['borst','rug','schouders','biceps','triceps','quads','hamstrings','bilspieren','adductoren','kuiten','scheen','core','plyo','hyrox','overig'];
 /* Oefeningen van een sessie = plan + zelf toegevoegd. Wissels via S.swaps; overgeslagen via S.exskip. */

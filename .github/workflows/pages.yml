@@ -26,7 +26,7 @@ jobs:
           node-version: '20'
       - name: Playwright installeren
         run: |
-          pip install playwright==1.63.0
+          pip install playwright==1.63.0 cryptography
           python -m playwright install --with-deps chromium webkit
       - name: Releasetest (Chromium + WebKit, upgrade vanaf vorige commit)
         run: |

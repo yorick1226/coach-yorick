@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bouwt strava.json uit opgehaalde Strava-lijsten (JSON van de connector) + bestaand strava.json.
 Gebruik: python3 tools/strava_build.py <lijst1.json> [<lijst2.json> ...] [--hr id=bpm ...] [--best best.json]
-Bestaande velden (hr, laps) blijven behouden; nieuwe activiteiten worden toegevoegd. Geen omschrijvingen (privacy)."""
+Bestaande velden (laps, x/xk) blijven behouden; hartslag wordt verzegeld (tools/strava_seal.py); nieuwe activiteiten worden toegevoegd. Geen omschrijvingen (privacy)."""
 import json, re, sys, pathlib, datetime as dt
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RACE_RX = re.compile(r"marathon|half|trail 2026|dam tot dam|utmb|ultra trail|challenge|70\.3|ironman|zevenheuvel|hyrox relay|grit event|wedstrijd|race", re.I)
@@ -35,7 +35,7 @@ def main(argv):
                 if k in old: n[k] = old[k]
             by[a["id"]] = {**old, **n}
     for k, v in hr.items():
-        if k in by: by[k]["hr"] = round(v)
+        if k in by and "hr" not in by[k].get("xk", []): by[k]["hr"] = round(v)
     for a in by.values():
         if a["sport"] in ("Run", "TrailRun", "VirtualRun", "Ride", "Swim") and RACE_RX.search(a["name"]) and not NOT_RACE_RX.search(a["name"]): a["race"] = True
         k = kind(a)
@@ -44,6 +44,8 @@ def main(argv):
     out = {"updated": dt.date.today().isoformat(), "source": "Strava (opgehaald door coach)", "activities": acts}
     if best is not None: out["best"] = best
     elif "best" in cur: out["best"] = cur["best"]
+    import strava_seal  # hartslag nooit leesbaar wegschrijven (openbare repo)
+    strava_seal.seal_doc(out, strava_seal.pub_key())
     (ROOT/"strava.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
-    print(len(acts), "activiteiten;", sum(1 for a in acts if a.get("race")), "wedstrijden;", sum(1 for a in acts if a.get("hr")), "met HF")
+    print(len(acts), "activiteiten;", sum(1 for a in acts if a.get("race")), "wedstrijden;", sum(1 for a in acts if "hr" in a.get("xk", [])), "met HF (verzegeld)")
 if __name__ == "__main__": main(sys.argv[1:])

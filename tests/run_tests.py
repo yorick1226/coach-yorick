@@ -30,7 +30,10 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
         ok(r.returncode == 0, f"node --check {os.path.basename(p)} {r.stderr.strip()[:200]}")
     try: plan = json.loads((cur/"plan.json").read_text()); ok(True, "plan.json is geldige JSON")
     except Exception as e: ok(False, f"plan.json: {e}"); return
-    try: st = json.loads((cur/"strava.json").read_text()); ok(isinstance(st.get("activities"), list), "strava.json geldig")
+    try:
+        st = json.loads((cur/"strava.json").read_text()); ok(isinstance(st.get("activities"), list), "strava.json geldig")
+        leak = [a["id"] for a in st["activities"] if a.get("hr") is not None or a.get("dec") is not None or any("hr" in l for l in a.get("laps") or [])]
+        ok(not leak, f"strava.json bevat geen leesbare hartslag (openbare repo; draai tools/strava_seal.py) {leak[:3]}")
     except Exception as e: ok(False, f"strava.json: {e}")
     ids = [s["id"] for w in plan["weeks"] for d in w["days"] for s in d["s"]]
     ok(len(ids) == len(set(ids)), "sessie-id's uniek")
@@ -392,6 +395,43 @@ def features(pg, shots=True):
     pg.click("#r_sheet"); pg.click("#r_sheet"); pg.wait_for_function("JSON.parse(localStorage.getItem('yorick-coach')).sets.length === 1")
     st = store(pg); ok(st["sets"][0]["kg"] == 70 and st["done"]["2026-11-17-a"]["min"] == "40" and st["moves"]["2026-11-19-a"] == "2026-11-20" and st["settings"]["sheetUrl"], "herstel uit Google Sheet (instellingen blijven)")
     pg.unroute("https://sheet.test/**")
+    # v4.8: ontvangstbevestiging van het Sheet-script
+    mode = {"ack": "ok"}; posted = []
+    def sheet2(r):
+        u = r.request.url
+        if r.request.method == "POST": posted.append(re.search(r"[?&]n=([^&]+)", u).group(1)); return r.fulfill(status=200, body="ok")
+        if "ping=1" in u: return r.fulfill(status=200, content_type="application/json", body=json.dumps({"v": 2, "ok": True}))
+        if "ack=" in u:
+            n = re.search(r"ack=([^&]+)", u).group(1)
+            body = {"error": "sleutel onjuist of ontbreekt"} if mode["ack"] == "key" else {"v": 2, "ok": n in posted}
+            return r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+        return r.fulfill(status=200, content_type="application/json", body="{}")
+    pg.route("https://sheet.test/**", sheet2)
+    q = pg.evaluate("async () => { S.settings.sheetV = null; S.settings.syncOk = null; S.queue = []; enqueue('set', 'tq1', '2026-11-17', {a:1}); clearTimeout(syncT); await flush(); clearTimeout(syncT); return [S.queue.length, !!S.settings.syncOk, S.settings.syncErr, S.settings.sheetV]; }")
+    ok(q == [0, True, "", 2] and posted, f"Sheet bevestigt ontvangst → wachtrij leeg ({q})")
+    mode["ack"] = "key"
+    q = pg.evaluate("async () => { enqueue('set', 'tq2', '2026-11-17', {a:2}); clearTimeout(syncT); await flush(); clearTimeout(syncT); return [S.queue.length, S.settings.syncErr]; }")
+    ok(q[0] == 1 and "sleutel" in q[1], f"geweigerde sleutel: items blijven in de wachtrij ({q})")
+    tab(pg, "meer"); ok("Sync naar Sheet mislukt" in pg.inner_text("#view") and "Laatst bevestigd" in pg.inner_text("#view"), "Meer toont syncfout en laatste bevestiging")
+    pg.evaluate("S.queue[0].ts = Date.now() - 50*36e5; save()"); tab(pg, "vandaag")
+    ok(pg.locator("[data-gomeer]").count() == 1, "Vandaag waarschuwt als de back-up > 48 uur achterloopt")
+    pg.click("[data-gomeer]"); ok(pg.locator("#s_hrkey").count() == 1, "waarschuwing opent Meer")
+    pg.evaluate("clearTimeout(syncT); S.queue = []; S.settings.syncErr = ''; save()"); pg.unroute("https://sheet.test/**")
+    # v4.8: verzegelde hartslag uit strava.json ontsleutelen
+    sys.path.insert(0, str(ROOT/"tools")); import strava_seal as sseal
+    from cryptography.hazmat.primitives.asymmetric import ec
+    def yk(k):
+        nm = k.private_numbers(); t32 = lambda i: i.to_bytes(32, "big")
+        return "YK1:" + sseal.b64(t32(nm.private_value) + t32(nm.public_numbers.x) + t32(nm.public_numbers.y))
+    k1, k2 = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
+    blob = sseal.seal(k1.public_key(), {"hr": 151, "dec": 4.2, "lhr": [150, None]})
+    r = pg.evaluate("""async ([c, c2, b]) => { const st = {activities:[{id:'z', laps:[{m:1000,sec:300},{m:1000,sec:290}], x:[b], xk:['dec','hr','lhr']}]};
+      const n = await openStrava(st, c); const a = st.activities[0]; const s1 = HRSTATE.st;
+      await openStrava({activities:[{id:'y', x:[b]}]}, c2); const s2 = HRSTATE.st;
+      await openStrava({activities:[{id:'w', x:[b]}]}, 'YK1:kapot'); const s3 = HRSTATE.st;
+      await openStrava({activities:[{id:'v', x:[b]}]}, ''); const s4 = HRSTATE.st;
+      return [n, a.hr, a.dec, a.laps[0].hr, a.laps[1].hr === undefined, s1, s2, s3, s4]; }""", [yk(k1), yk(k2), blob])
+    ok(r == [1, 151, 4.2, 150, True, "ok", "verkeerde sleutel", "ongeldig", "geen sleutel"], f"hartslag ontsleutelen met sleutel; foute/geen sleutel netjes gemeld ({r})")
     # Rekenkern (unit)
     u = pg.evaluate("""() => { const r = {}; const S0 = S; S = blank();
       const e = {s:3, lo:6, hi:8, rir:2}; const mk = (kg,reps,rir) => ({kg,reps,rir});

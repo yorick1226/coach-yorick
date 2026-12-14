@@ -10,7 +10,7 @@ Deze regels gelden voor elke release, ook kleine. Ze beschermen de data op de te
 4. **Check-invragen van een lopende of afgesloten week niet aanpassen.** Elke check-in bewaart zijn vragensetversie (`qv`). Een bestaande versie in `QSETS` wordt nooit bewerkt. Voor wijzigingen voeg je een nieuwe versie toe en hoog je `QV_CURRENT` op. Dat doe je alleen op een maandag, voordat er iets voor die week is ingevuld.
 5. **Cachenummer ophogen bij elke release.** `const CACHE = 'coach-vN'` in `sw.js` bij elke wijziging van app-bestanden of `plan.json`; `APP_VERSION` in `js/core.js` bij codewijzigingen. Wijzig je het plan, hoog dan ook `updated` (of `version`) bovenin `plan.json` op, anders verschijnt de banner "Plan bijgewerkt" niet.
 6. **`migrate()` alleen uitbreiden**: velden toevoegen met een standaardwaarde, nooit velden verwijderen of hernoemen. Onbekende velden blijven bewaard.
-7. **Geen gezondheidsdetails in `plan.json` of `strava.json`.** De repo en de site zijn openbaar. Strava-namen/omschrijvingen met persoonlijke info weglaten.
+7. **Geen gezondheidsdetails in `plan.json` of `strava.json`.** De repo en de site zijn openbaar. Strava-namen/omschrijvingen met persoonlijke info weglaten. Hartslag (`hr`, `dec`, HF per ronde) staat sinds v4.8 alleen verzegeld in `strava.json` (zie *Hartslag versleuteld*); de releasetest faalt op leesbare hartslag.
 8. **Test-selectors stabiel houden.** De regressietest vult de *vorige* versie in met: `data-tab`, `data-done`, `data-min`, `data-note`, `data-logger`, `data-kg`, `data-rep`/`data-r`, `data-cardio`, `#c_km #c_time #c_hr #c_save`, `data-rpe`, `data-ck`/`data-cv`/`data-cvs`, `data-ct`, `#s_ftp #s_save`. Deze nooit hernoemen. Sinds v2.1 staan invulvelden achter `data-open` ("Details & invullen"); de test klapt die zelf uit.
 9. **Alternatieven:** per sessie kan het plan `"alts": ["…"]` meegeven; anders gelden de standaardalternatieven per type in `altOptions()`. Gekozen alternatief staat in `done[sid].alt`.
 10. **Eigen oefeningen** krijgen in de app een code `U_<base36-tijd>` (in `custom`). Plancodes beginnen nooit met `U_`. Toegevoegde oefeningen staan in `extra[sid]`, overgeslagen oefeningen in `exskip['sid|code']`. Wil de coach een eigen oefening opnemen in het plan, dan krijgt die een nieuwe plancode; de `U_`-historie blijft los staan.
@@ -25,7 +25,7 @@ Deze regels gelden voor elke release, ook kleine. Ze beschermen de data op de te
 
 **Coach:**
 1. Strava ophalen (Strava-connector): activiteiten van de afgelopen week, plus details (HF, ronden) van kwaliteitssessies.
-2. `strava.json` bijwerken (formaat hieronder). `updated` = datum van ophalen.
+2. `strava.json` bijwerken (formaat hieronder) met `tools/strava_build.py`; dat verzegelt de hartslag zelf. Voeg je met de hand HF, HF-drift of ronden-HF toe, draai daarna `python3 tools/strava_seal.py`. `updated` = datum van ophalen.
 3. Evalueren: gepland vs. Strava vs. export; Oura-trend; pijntjes; beschikbaarheid.
 4. Volgende week in `plan.json` uitwerken → `status: "definitief"`; `updated` ophogen (dan ziet de app "Plan bijgewerkt"). Sessies krijgen `km`/`hm`/`min` waar zinvol; week krijgt `vert` (doel hoogtemeters).
 5. `python3 tools/build_ics.py` → `python3 tests/run_tests.py --prev <vorige commit>` → push → live check.
@@ -38,7 +38,16 @@ Bouwen/bijwerken met `tools/strava_build.py <connector-lijst.json …> [--hr id=
 
 Plan-velden: `w.note` (coachnotitie bovenaan de week), sessie `tgt.pace = [snelst, langzaamst]` in s/km voor intervalbeoordeling op ronden.
 
-## strava.json (formaat v2.0, nog geldig)
+## Hartslag versleuteld (v4.8)
+
+De repo en site zijn openbaar, dus `hr`, `dec` en `laps[].hr` staan niet leesbaar in `strava.json`.
+- `tools/strava_seal.py` verzegelt ze per activiteit in `x` (lijst met base64-stukken) en zet in `xk` welke velden erin zitten (`hr`, `dec`, `lhr` = HF per ronde in volgorde van `laps`). `xk` gebruik je om te zien of iets al bekend is (bijv. geen nieuwe HF-drift berekenen als `"dec"` in `xk` staat).
+- Methode: ECIES (P-256 ECDH + HKDF-SHA256 + AES-256-GCM). De **publieke** sleutel staat in `tools/strava_pub.txt`; verzegelen vraagt geen geheim. De **privésleutel** (`YK1:…`) staat alleen in de app (*Meer → Instellingen → Sleutel hartslag*) en in Yoricks wachtwoordkluis. Nooit in de repo, een commit of een geplande taak.
+- De app ontsleutelt bij het laden (`openStrava` in core.js, WebCrypto) en zet de velden terug op de activiteiten; de rest van de code ziet `a.hr`, `a.dec`, `l.hr` zoals voorheen. Zonder sleutel ontbreekt alleen hartslag.
+- `python3 tools/strava_seal.py --check` faalt bij leesbare hartslag. Nieuwe sleutel: `--keygen` (oude verzegelde data is dan niet meer te openen; opnieuw ophalen uit Strava).
+- Vóór v4.8 stond hartslag leesbaar in de repo; die staat nog in de git-geschiedenis.
+
+## strava.json (formaat v2.0, `hr` en `laps[].hr` sinds v4.8 verzegeld)
 
 ```json
 {"updated":"2026-11-11","source":"Strava (opgehaald door coach)","activities":[
@@ -83,7 +92,10 @@ Faalt iets, dan wordt er niet gepusht.
 3. Kies *Implementeren → Nieuwe implementatie → Web-app*. Uitvoeren als: **ik**. Toegang: **iedereen**.
 4. Kopieer de `/exec`-URL naar de app via *Meer → Instellingen → Google Sheet web-app-URL*.
 
-De app verstuurt met `no-cors` en krijgt dus geen bevestiging. Items blijven in de wachtrij tot `fetch` slaagt. Dubbel versturen kan geen kwaad door de upsert op `id`. Verwijderde items komen in de sheet met `"del":true`.
+De app verstuurt met `no-cors` en kan het antwoord dus niet lezen. Daarom (v4.8, script v2): de app post met `?n=<nonce>`, het script onthoudt de laatste 40 verwerkte batches (scripteigenschap `ACKS`), en de app vraagt daarna `?ack=<nonce>`. Pas na bevestiging gaat de batch uit de wachtrij; anders opnieuw proberen na 5 minuten. Dubbel versturen kan geen kwaad door de upsert op `id`. Verwijderde items komen in de sheet met `"del":true`.
+- `?ping=1` geeft `{v:2}`; de app controleert dat 1× per dag (`settings.sheetV`). Een oud script (v1) werkt nog, zonder bevestiging, met een melding in Meer om bij te werken.
+- Meer toont "Laatst bevestigd door je Sheet" en een eventuele fout; Vandaag toont een waarschuwing als het oudste item in de wachtrij > 48 uur oud is.
+- Na elke wijziging van `sync/Code.gs`: plakken in Apps Script en *Implementeren → Implementaties beheren → bewerken → Nieuwe versie* (de URL blijft gelijk).
 
 Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 
@@ -101,6 +113,7 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 | `strava.json` | Uitgevoerde activiteiten, door de coach uit Strava gezet |
 | `ics/<week>.ics`, `ics/all.ics` | Agenda per week en abonneerbare feed (gegenereerd) |
 | `tools/build_ics.py` | ICS-generator |
+| `tools/strava_seal.py`, `tools/strava_pub.txt` | Hartslag verzegelen; publieke sleutel |
 | `tools/strava_build.py`, `tools/decoupling.py` | strava.json bouwen, HF-drift berekenen |
 | `tests/run_tests.py` | Releasetest |
 | `sync/Code.gs` | Google Apps Script voor de sheet en Oura |
@@ -181,3 +194,9 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 - Plan: `sessCard(.., {compact:true})` = regels met rond vinkje; Vandaag blijft `hero`.
 - Voortgang-overzicht: `#wkhero` (lopen vs plan + gemiddelde) i.p.v. 4 tegels; kop heet "Voortgang".
 - Melding (`toast`) onderin; rustdag-toestand `#restday` met volgende training.
+
+## v4.8.0 — hartslag versleuteld, Sheet-bevestiging
+- `strava.json`: `hr`, `dec`, `laps[].hr` verzegeld in `x`/`xk` (zie *Hartslag versleuteld*). Sleutel in de app: `settings.hrKey`, veld `#s_hrkey`. Status in `HRSTATE`.
+- Sheet-sync met ontvangstbevestiging (`?n=`, `?ack=`, `?ping=`). Nieuwe instellingen: `syncOk`, `syncErr`, `sheetV`, `sheetVts`. Een geweigerde sleutel laat items nu in de wachtrij (voorheen stil weg).
+- `sync/Code.gs`: bevestiging + fix in `ouraSync` (`const i` stond per ongeluk in een commentaarregel, waardoor bijwerken van de oura-tab in de repoversie faalde).
+- CI installeert ook `cryptography` (test verzegelt en ontsleutelt een voorbeeld).

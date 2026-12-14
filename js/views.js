@@ -249,6 +249,7 @@ function rToday(){
   let h = weekStrip(mondayOf(d), d, 'day');
   const chips = []; const nr = nextRace(); if(nr) chips.push(nr);
   const pv = PLAN.version+'/'+PLAN.updated; if(S.settings.seenPlan !== pv) chips.push('<button class="hchip info" data-seen="1">Plan bijgewerkt · '+esc(PLAN.updated)+' ✕</button>');
+  { const lag = isT ? syncLag() : null; if(lag != null && lag >= 48) chips.push('<button class="hchip warn" data-gomeer="1">Back-up naar Sheet loopt achter'+(S.queue.length ? ' ('+S.queue.length+')' : '')+' ›</button>'); }
   if(chips.length) h += '<div class="hchips">'+chips.join('')+'</div>';
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);

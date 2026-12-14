@@ -77,6 +77,7 @@ document.addEventListener('click', ev => {
   if(ds.adapt){ const pl = adaptPlan(ds.adapt, ds.lvl); for(const p of pl) setDone(p.it.s.id, {alt:p.alt, auto:ds.lvl, skip:null}); toast(pl.length+' sessie(s) aangepast'); rerender(); return; }
   if(ds.unadapt){ for(const [sid, v] of Object.entries(S.done)) if(v.auto && sid.startsWith(ds.unadapt)) setDone(sid, {alt:null, auto:null}); toast('Terug naar het plan'); rerender(); return; }
   if(ds.manual){ go(() => { ui.prefill = null; ui.tab = 'duur'; }); return; }
+  if(ds.gomeer){ go(() => { ui.tab = 'meer'; }); return; }
   if(ds.seen){ S.settings.seenPlan = PLAN.version+'/'+PLAN.updated; save(); rerender(); return; }
   if(ds.kgd){ const inp = document.querySelector('[data-kg="'+ds.kgd+'"]'); const inc = EXN(ds.kgd).inc || 1; const v = (num(inp.value)||0) + inc*Number(ds.dir);
     inp.value = String(Math.max(0, +v.toFixed(2))).replace('.', ','); ui['kg_'+ui.sid+ds.kgd] = inp.value; return; }
@@ -146,7 +147,9 @@ document.addEventListener('click', ev => {
     case 's_newkey': { $('s_key').value = newKey(); toast('Nieuwe sleutel: kopieer hem naar APP_KEY in je script en bewaar'); return; }
     case 'r_undo': { try { S = migrate(JSON.parse(localStorage.getItem(KEY+'.undo'))); save(); localStorage.removeItem(KEY+'.undo'); toast('Herstel ongedaan gemaakt'); render(); } catch(e){ toast('Niets om terug te zetten'); } return; }
     case 's_save': { S.settings.ftp = num($('s_ftp').value); S.settings.lthr = num($('s_lthr').value); S.settings.easyHr = num($('s_easy').value);
-      const tp = tmParse($('s_tpace').value, 's'); S.settings.tpace = isNaN(tp) ? null : tp; S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim(); save(); toast('Bewaard'); scheduleSync(); return; }
+      const tp = tmParse($('s_tpace').value, 's'); S.settings.tpace = isNaN(tp) ? null : tp; S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim();
+      S.settings.sheetV = null; S.settings.syncErr = ''; const hk = $('s_hrkey') ? $('s_hrkey').value.trim() : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
+      if(hkNew) loadData().then(() => { toast(HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
     case 's_sync': flush().then(()=> toast(S.queue.length ? 'Nog '+S.queue.length+' in wachtrij' : 'Verstuurd')); return;
   }
 });
