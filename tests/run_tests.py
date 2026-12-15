@@ -434,8 +434,10 @@ def features(pg, shots=True):
       await openStrava({activities:[{id:'y', x:[b]}]}, c2); const s2 = HRSTATE.st;
       await openStrava({activities:[{id:'w', x:[b]}]}, 'YK1:kapot'); const s3 = HRSTATE.st;
       await openStrava({activities:[{id:'v', x:[b]}]}, ''); const s4 = HRSTATE.st;
-      return [n, a.hr, a.dec, a.laps[0].hr, a.laps[1].hr === undefined, s1, s2, s3, s4]; }""", [yk(k1), yk(k2), blob])
-    ok(r == [1, 151, 4.2, 150, True, "ok", "verkeerde sleutel", "ongeldig", "geen sleutel"], f"hartslag ontsleutelen met sleutel; foute/geen sleutel netjes gemeld ({r})")
+      const messy = ' '+c.slice(0, 40)+'\\n'+c.slice(40, 90)+' '+c.slice(90).replace(/-/g, '\u2011')+'\\n'; const st5 = {activities:[{id:'u', x:[b]}]};
+      await openStrava(st5, messy); const s5 = [HRSTATE.st, st5.activities[0].hr];
+      return [n, a.hr, a.dec, a.laps[0].hr, a.laps[1].hr === undefined, s1, s2, s3, s4, s5]; }""", [yk(k1), yk(k2), blob])
+    ok(r == [1, 151, 4.2, 150, True, "ok", "verkeerde sleutel", "ongeldig", "geen sleutel", ["ok", 151]], f"hartslag ontsleutelen met sleutel; foute/geen sleutel netjes gemeld ({r})")
     # Rekenkern (unit)
     u = pg.evaluate("""() => { const r = {}; const S0 = S; S = blank();
       const e = {s:3, lo:6, hi:8, rir:2}; const mk = (kg,reps,rir) => ({kg,reps,rir});

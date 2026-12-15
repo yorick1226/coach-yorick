@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.8.1';
+const APP_VERSION = '4.8.2';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -143,7 +143,12 @@ async function loadData(){
 let HRSTATE = {st:'n.v.t.', n:0};
 const ub64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((s.length+3)%4)), c => c.charCodeAt(0));
 const b64u = u => btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-async function hrKeyImport(code){ const m = /^YK1:([A-Za-z0-9_-]+)$/.exec(String(code||'').trim()); if(!m) return null; const r = ub64(m[1]); if(r.length !== 96) return null;
+/* plakken op een telefoon kan spaties, regeleinden of andere streepjes toevoegen: die halen we weg */
+function hrKeyClean(code){ return String(code||'').replace(/[\s\u200b\u00ad]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/^yk1:/i, 'YK1:'); }
+async function hrKeyImport(code){ code = hrKeyClean(code); const m = /^YK1:([A-Za-z0-9_-]+)$/.exec(code);
+  if(!m) throw new Error(code.startsWith('YK1:') ? 'bevat ongeldige tekens' : 'moet beginnen met YK1:');
+  if(m[1].length !== 128) throw new Error(m[1].length+' tekens na YK1:, verwacht 128');
+  const r = ub64(m[1]);
   return crypto.subtle.importKey('jwk', {kty:'EC', crv:'P-256', d:b64u(r.slice(0,32)), x:b64u(r.slice(32,64)), y:b64u(r.slice(64)), ext:true}, {name:'ECDH', namedCurve:'P-256'}, false, ['deriveBits']); }
 async function unsealHr(priv, blob){ const r = ub64(blob), te = s => new TextEncoder().encode(s);
   const eph = await crypto.subtle.importKey('raw', r.slice(0,65), {name:'ECDH', namedCurve:'P-256'}, false, []);
@@ -155,8 +160,7 @@ async function openStrava(st, code){
   const sealed = ((st && st.activities) || []).filter(a => a.x && a.x.length);
   if(!sealed.length){ HRSTATE = {st:'n.v.t.', n:0}; return 0; }
   if(!code){ HRSTATE = {st:'geen sleutel', n:0}; return 0; }
-  let priv = null; try { priv = await hrKeyImport(code); } catch(e){}
-  if(!priv){ HRSTATE = {st:'ongeldig', n:0}; return 0; }
+  let priv = null; try { priv = await hrKeyImport(code); } catch(e){ HRSTATE = {st:'ongeldig', n:0, why:String(e && e.message || e)}; return 0; }
   let n = 0, bad = 0;
   for(const a of sealed){ let got = false;
     for(const b of a.x){ try { const o = await unsealHr(priv, b); got = true;
