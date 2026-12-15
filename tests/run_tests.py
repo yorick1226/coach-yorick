@@ -19,7 +19,7 @@ def openlog(pg, sid):
 def instab(pg, k): pg.click(f'[data-ins="{k}"]'); pg.wait_for_timeout(50)
 def extract_js(html, root=None):
     parts = re.findall(r"<script>(.*?)</script>", html, re.S)
-    if root: parts += [(root/src).read_text() for src in re.findall(r'<script src="([^"]+)"></script>', html)]
+    if root: parts += [(root/src.split("?")[0]).read_text() for src in re.findall(r'<script src="([^"]+)"></script>', html)]
     return "\n".join(parts)
 def static_checks(cur: pathlib.Path, prev: pathlib.Path):
     print("Syntax & plan")
@@ -56,6 +56,8 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
     qs = lambda h: re.search(r"const QSETS = \{(.*?)\n\};", h, re.S).group(1)
     pq = re.findall(r"\n  (\d+): \[(.*?)\n  \]", qs(phtml), re.S); cq = dict(re.findall(r"\n  (\d+): \[(.*?)\n  \]", qs(html), re.S))
     ok(all(cq.get(v) == body for v, body in pq), "bestaande check-in-vragensets ongewijzigd")
+    av = re.search(r"const APP_VERSION = '([^']+)'", html).group(1); vs = set(re.findall(r'(?:src|href)="(?:js|css)/[^"?]+\?v=([^"]+)"', (cur/"index.html").read_text()))
+    ok(vs == {av}, f"scripts en css in index.html hebben ?v={av} (nieuwe versie = nieuwe adressen) {sorted(vs)}")
     cache = lambda d: re.search(r"const CACHE = '([^']+)'", (d/"sw.js").read_text()).group(1)
     appfiles = lambda d: {str(p.relative_to(d)): p.read_bytes() for p in list(d.glob("*.html")) + list(d.glob("js/*.js")) + list(d.glob("css/*.css")) + [d/"plan.json", d/"manifest.webmanifest"] if p.exists()}
     if cur != prev and appfiles(cur) != appfiles(prev): ok(cache(cur) != cache(prev), f"cachenummer opgehoogd ({cache(prev)} → {cache(cur)})")
