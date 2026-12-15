@@ -436,7 +436,10 @@ def features(pg, shots=True):
       await openStrava({activities:[{id:'v', x:[b]}]}, ''); const s4 = HRSTATE.st;
       const messy = ' '+c.slice(0, 40)+'\\n'+c.slice(40, 90)+' '+c.slice(90).replace(/-/g, '\u2011')+'\\n'; const st5 = {activities:[{id:'u', x:[b]}]};
       await openStrava(st5, messy); const s5 = [HRSTATE.st, st5.activities[0].hr];
-      return [n, a.hr, a.dec, a.laps[0].hr, a.laps[1].hr === undefined, s1, s2, s3, s4, s5]; }""", [yk(k1), yk(k2), blob])
+      await openStrava({activities:[{id:'y', x:[b]}]}, c2); const w2 = HRSTATE.why || '';
+      const s5b = s5; return [n, a.hr, a.dec, a.laps[0].hr, a.laps[1].hr === undefined, s1, s2, s3, s4, s5b, w2]; }""", [yk(k1), yk(k2), blob])
+    ok(len(r) == 11 and ("hoort niet bij" in r[10] or "andere sleutel" in r[10]), f"zelftest bij verkeerde sleutel: browser ok, sleutel hoort niet bij de data ({r[-1:]})")
+    r = r[:10]
     ok(r == [1, 151, 4.2, 150, True, "ok", "verkeerde sleutel", "ongeldig", "geen sleutel", ["ok", 151]], f"hartslag ontsleutelen met sleutel; foute/geen sleutel netjes gemeld ({r})")
     # Rekenkern (unit)
     u = pg.evaluate("""() => { const r = {}; const S0 = S; S = blank();

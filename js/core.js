@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.8.2';
+const APP_VERSION = '4.8.3';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -156,18 +156,40 @@ async function unsealHr(priv, blob){ const r = ub64(blob), te = s => new TextEnc
   const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
   const k = await crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:te('coach-yorick'), info:te('coach-strava-v1')}, hk, {name:'AES-GCM', length:256}, false, ['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:r.slice(65,77)}, k, r.slice(77)))); }
+/* Zelftest bij 'verkeerde sleutel': ligt het aan de browser of aan de sleutel? HR_KAT is een openbare TESTsleutel met een
+   verzegeld voorbeeld (geen echte data). Daarna: hoort het geheime deel bij het publieke deel, en hoort de sleutel bij tools/strava_pub.txt? */
+const HR_KAT = {key:'YK1:Runpm9SmjS8o39vgXAf1GCrxfb6t-UQfd9Cc8cVPJMZYgQsL2ArjbAC3UiibOyqQD6bcwtczj6oxebMftFoZKykCsMPu7dWVx-xImMtvNe0sGsIh7y_MW8wo3H5sco05',
+  blob:'BE7Uk5N0PsIdq8oVydRDTBNPak5vhyjlBlFYBdcn-GAbsav6QQt62DmNhsHb5QbjrGRyJ4gAh6hcxewttSJIFNNX2Kvro4Ynhqv8FBbqQFTnAtrIP491rnCkJTA8kW9OkzCk49KY1w'};
+const errTxt = e => ((e && e.name && e.name !== 'Error' ? e.name+': ' : '') + (e && e.message || e)).slice(0, 120);
+async function hrDiag(code){
+  try { const o = await unsealHr(await hrKeyImport(HR_KAT.key), HR_KAT.blob); if(!o || o.kat !== 42) throw new Error('onjuiste uitkomst'); }
+  catch(e){ return 'de zelftest van deze browser mislukt ('+errTxt(e)+'). Ontsleutelen werkt op dit toestel niet zoals verwacht; stuur deze melding naar de coach'; }
+  const r = ub64(hrKeyClean(code).slice(4)), P = {name:'ECDH', namedCurve:'P-256'};
+  try { const priv = await hrKeyImport(code);
+    const own = await crypto.subtle.importKey('raw', new Uint8Array([4, ...r.slice(32)]), P, false, []);
+    const eph = await crypto.subtle.generateKey(P, true, ['deriveBits']);
+    const ephPub = await crypto.subtle.importKey('raw', await crypto.subtle.exportKey('raw', eph.publicKey), P, false, []);
+    const a = new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH', public:own}, eph.privateKey, 256));
+    const b = new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH', public:ephPub}, priv, 256));
+    if(b64u(a) !== b64u(b)) return 'het eerste (geheime) deel van je sleutel is beschadigd, waarschijnlijk bij het kopiëren';
+  } catch(e){ return 'je sleutel is niet bruikbaar ('+errTxt(e)+')'; }
+  try { const pub = (await (await fetch('tools/strava_pub.txt', {cache:'no-cache'})).text()).trim();
+    if(/^[A-Za-z0-9_-]{80,}$/.test(pub) && b64u(r.slice(32)) !== b64u(ub64(pub).slice(1))) return 'deze sleutel hoort niet bij de publieke sleutel van de app (verkeerde sleutel of kopieerfout in het tweede deel)'; } catch(e){}
+  return 'sleutel en browser zijn in orde, maar de hartslagdata is met een andere sleutel versleuteld'; }
 async function openStrava(st, code){
   const sealed = ((st && st.activities) || []).filter(a => a.x && a.x.length);
   if(!sealed.length){ HRSTATE = {st:'n.v.t.', n:0}; return 0; }
   if(!code){ HRSTATE = {st:'geen sleutel', n:0}; return 0; }
   let priv = null; try { priv = await hrKeyImport(code); } catch(e){ HRSTATE = {st:'ongeldig', n:0, why:String(e && e.message || e)}; return 0; }
-  let n = 0, bad = 0;
+  let n = 0, bad = 0, err = null;
   for(const a of sealed){ let got = false;
     for(const b of a.x){ try { const o = await unsealHr(priv, b); got = true;
       if(o.hr != null) a.hr = o.hr; if(o.dec != null) a.dec = o.dec;
-      if(o.lhr && a.laps) o.lhr.forEach((h, i) => { if(h != null && a.laps[i]) a.laps[i].hr = h; }); } catch(e){ bad++; } }
+      if(o.lhr && a.laps) o.lhr.forEach((h, i) => { if(h != null && a.laps[i]) a.laps[i].hr = h; }); } catch(e){ bad++; err = err || e; } }
     if(got) n++; }
-  HRSTATE = {st: n ? 'ok' : 'verkeerde sleutel', n}; return n; }
+  if(n){ HRSTATE = {st:'ok', n}; return n; }
+  let why = ''; try { why = await hrDiag(code); } catch(e){ why = errTxt(e); }
+  HRSTATE = {st:'verkeerde sleutel', n:0, why, err: errTxt(err)}; return 0; }
 const EXN = c => (PLAN && PLAN.exercises[c]) || (S.custom||{})[c] || {n:c, inc:2.5};
 const GROUPS = ['borst','rug','schouders','biceps','triceps','quads','hamstrings','bilspieren','adductoren','kuiten','scheen','core','plyo','hyrox','overig'];
 /* Oefeningen van een sessie = plan + zelf toegevoegd. Wissels via S.swaps; overgeslagen via S.exskip. */

@@ -202,3 +202,4 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 - CI installeert ook `cryptography` (test verzegelt en ontsleutelt een voorbeeld).
 - v4.8.1: *Sync nu* (`flush(true)`) stuurt ook met een lege wachtrij een lege batch en bepaalt de scriptversie opnieuw, zodat je direct ziet of de koppeling werkt. Voorheen deed de knop niets bij een lege wachtrij en bleef "oude versie" een dag onthouden.
 - v4.8.2: sleutel hartslag wordt opgeschoond bij plakken (`hrKeyClean`: spaties, regeleinden, andere streepjes); foutmelding zegt wat er mis is; veld is zichtbaar (type text).
+- v4.8.3: bij "verkeerde sleutel" draait `hrDiag()`: zelftest met een openbare testsleutel (`HR_KAT`, geen echte data), controle of het geheime deel bij het publieke deel hoort, en of de sleutel bij `tools/strava_pub.txt` hoort. De uitkomst staat onder het sleutelveld. Nieuw sleutelpaar (`--keygen`) vraagt geen codewijziging.
