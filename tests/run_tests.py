@@ -412,6 +412,10 @@ def features(pg, shots=True):
     mode["ack"] = "key"
     q = pg.evaluate("async () => { enqueue('set', 'tq2', '2026-11-17', {a:2}); clearTimeout(syncT); await flush(); clearTimeout(syncT); return [S.queue.length, S.settings.syncErr]; }")
     ok(q[0] == 1 and "sleutel" in q[1], f"geweigerde sleutel: items blijven in de wachtrij ({q})")
+    mode["ack"] = "ok"
+    q = pg.evaluate("async () => { S.queue = []; S.settings.syncOk = null; S.settings.sheetV = 1; await flush(true); clearTimeout(syncT); return [!!S.settings.syncOk, S.settings.sheetV]; }")
+    ok(q == [True, 2], f"Sync nu met lege wachtrij controleert de koppeling en ziet een bijgewerkt script ({q})")
+    mode["ack"] = "key"; pg.evaluate("async () => { enqueue('set', 'tq2', '2026-11-17', {a:2}); clearTimeout(syncT); await flush(); clearTimeout(syncT); }")
     tab(pg, "meer"); ok("Sync naar Sheet mislukt" in pg.inner_text("#view") and "Laatst bevestigd" in pg.inner_text("#view"), "Meer toont syncfout en laatste bevestiging")
     pg.evaluate("S.queue[0].ts = Date.now() - 50*36e5; save()"); tab(pg, "vandaag")
     ok(pg.locator("[data-gomeer]").count() == 1, "Vandaag waarschuwt als de back-up > 48 uur achterloopt")

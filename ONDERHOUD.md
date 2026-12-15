@@ -200,3 +200,4 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 - Sheet-sync met ontvangstbevestiging (`?n=`, `?ack=`, `?ping=`). Nieuwe instellingen: `syncOk`, `syncErr`, `sheetV`, `sheetVts`. Een geweigerde sleutel laat items nu in de wachtrij (voorheen stil weg).
 - `sync/Code.gs`: bevestiging + fix in `ouraSync` (`const i` stond per ongeluk in een commentaarregel, waardoor bijwerken van de oura-tab in de repoversie faalde).
 - CI installeert ook `cryptography` (test verzegelt en ontsleutelt een voorbeeld).
+- v4.8.1: *Sync nu* (`flush(true)`) stuurt ook met een lege wachtrij een lege batch en bepaalt de scriptversie opnieuw, zodat je direct ziet of de koppeling werkt. Voorheen deed de knop niets bij een lege wachtrij en bleef "oude versie" een dag onthouden.

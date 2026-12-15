@@ -195,12 +195,14 @@ async function sheetVersion(force){ const st = S.settings;
   const d = await (await fetch(sheetU('ping=1'))).json();
   if(d && d.error) throw new Error(d.error);
   st.sheetV = d && d.v >= 2 ? 2 : 1; st.sheetVts = Date.now(); save(); return st.sheetV; }
-async function flush(){
-  const url = S.settings.sheetUrl; if(!url || !S.queue.length || !navigator.onLine || syncBusy) return;
+/* force (knop Sync nu): ook met lege wachtrij een (lege) batch sturen en de scriptversie opnieuw bepalen, zodat je ziet of de koppeling werkt */
+async function flush(force){
+  force = force === true;
+  const url = S.settings.sheetUrl; if(!url || (!S.queue.length && !force) || !navigator.onLine || syncBusy) return;
   syncBusy = true; const batch = S.queue.slice(0, 50); const n = newKey().slice(0, 12); let ok = false;
   try {
     await fetch(sheetU('n='+n), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(batch)});
-    const v = await sheetVersion();
+    const v = await sheetVersion(force);
     if(v >= 2){ const a = await (await fetch(sheetU('ack='+n))).json(); if(a && a.error) throw new Error(a.error);
       ok = !!(a && a.ok); if(!ok) throw new Error('Script heeft de laatste batch niet bevestigd'); S.settings.syncOk = Date.now(); }
     else ok = true;
