@@ -85,7 +85,8 @@ function render(){
   $('back').textContent = nav ? '←' : '← Terug';
   $('prev').style.display = $('next').style.display = (!nav && ui.stack.length) ? 'none' : '';
   if(!PLAN && ui.tab!=='meer'){ $('view').innerHTML = '<div class="card">Plan kon niet geladen worden. Controleer je verbinding en herlaad.</div>'; return; }
-  ({vandaag:rToday, week:rWeek, log:rLog, duur:rDuur, inzicht:rInsight, check:rCheck, meer:rMeer, brief:rBrief, review:rReview})[ui.tab]();
+  try { ({vandaag:rToday, week:rWeek, log:rLog, duur:rDuur, inzicht:rInsight, check:rCheck, meer:rMeer, brief:rBrief, review:rReview})[ui.tab](); }
+  catch(e){ console.error(e); $('view').innerHTML = '<div class="card" id="renderfout"><b>Dit scherm kon niet laden.</b><div class="small" style="margin:6px 0">Je gegevens zijn niet aangetast. Stuur een screenshot van deze melding naar je coach.</div><pre style="white-space:pre-wrap;font-size:12px;color:var(--mut)">'+esc(APP_VERSION+' · '+ui.tab+'\n'+(e && e.message || e)+'\n'+String(e && e.stack || '').split('\n').slice(0,6).join('\n'))+'</pre></div>'; }
 }
 
 /* ---------- routines (mobiliteit, warming-up, cooldown, herstel) ---------- */
