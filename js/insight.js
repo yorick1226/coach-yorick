@@ -70,6 +70,35 @@ function perfCard(){ const br = bestRace(); const tp = Number(setting('tpace')) 
   h += '<table style="margin-top:8px"><tr><th>Fietszones (FTP '+ftp+' W)</th><th class="r">watt</th></tr>'+fz.map(([n,a,b]) => '<tr><td>'+n+'</td><td class="r">'+(a?Math.round(ftp*a):0)+'–'+Math.round(ftp*b)+'</td></tr>').join('')+'</table>';
   h += '<div class="small">Looptempo’s als percentage van je drempelsnelheid en fietszones volgens Coggan (% FTP): schattingen, geen labwaarden. Werk FTP en drempeltempo bij onder Meer na een test.</div></div>';
   return h; }
+/* Aerobe efficiëntie: meters per hartslag op rustige, vlakke runs; mediaan per maand. Hoger = fitter.
+   Label = tempo dat daarbij hoort op je rustig-grens (easyHr). Alleen zichtbaar met ontsleutelde hartslag. */
+function aeroRuns(acts){ const top = easyHr() + 5;
+  return (acts||[]).filter(a => a.sport === 'Run' && !a.race && a.hr >= 115 && a.hr <= top && (a.km||0) >= 5 && a.sec && (a.hm||0)/a.km <= 10 && a.sec/a.km <= 450)
+    .map(a => ({date:a.date, eff: a.km*1000/(a.sec/60*a.hr)})); }
+function aeroMonths(runs, t){ if(!runs.length) return [];
+  const med = v => { const s = v.slice().sort((p,q)=>p-q), m = s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+  let m = runs.reduce((p,r) => r.date < p ? r.date : p, t).slice(0,7); const end = t.slice(0,7), out = [];
+  while(m <= end){ const v = runs.filter(r => r.date.startsWith(m)).map(r => r.eff); out.push({m, v, med: v.length ? med(v) : null});
+    const [y, mo] = m.split('-').map(Number); m = mo === 12 ? (y+1)+'-01' : y+'-'+String(mo+1).padStart(2,'0'); }
+  return out.slice(-12); }
+function aeroSvg(ms, ref){ const all = ms.flatMap(x => x.v); if(!all.length) return '';
+  const lo = Math.min(...all) - 0.03, hi = Math.max(...all) + 0.06, W = 320, top = 16, base = 96, H = base + 30, n = ms.length, pad = 24;
+  const X = i => n > 1 ? pad + i*(W-2*pad)/(n-1) : W/2, Y = e => base - (e-lo)/(hi-lo)*(base-top);
+  let g = '<svg class="aero" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Aerobe efficiëntie per maand">';
+  const pts = ms.map((x,i) => x.med != null && x.v.length >= 2 ? X(i).toFixed(1)+','+Y(x.med).toFixed(1) : null).filter(Boolean);
+  if(pts.length > 1) g += '<polyline class="ln" points="'+pts.join(' ')+'"/>';
+  ms.forEach((x,i) => { x.v.forEach((e,j) => g += '<circle class="r" cx="'+(X(i) + (j%2 ? 1 : -1)*Math.min(9, 2+j*1.5)).toFixed(1)+'" cy="'+Y(e).toFixed(1)+'" r="2.5"/>');
+    if(x.med != null){ const few = x.v.length < 3; g += '<circle class="m'+(few?' few':'')+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(x.med).toFixed(1)+'" r="6"/>';
+      g += '<text class="p" x="'+X(i).toFixed(1)+'" y="'+(Y(x.med)-10).toFixed(1)+'">'+fmtPace(60000/(x.med*ref))+'</text>'; }
+    g += '<text x="'+X(i).toFixed(1)+'" y="'+(base+16)+'">'+MND[+x.m.slice(5)-1]+'</text><text x="'+X(i).toFixed(1)+'" y="'+(base+27)+'">'+(x.v.length ? x.v.length+'×' : '–')+'</text>'; });
+  return g+'</svg>'; }
+function aeroCard(){ const ref = easyHr(), t = today(); const ms = aeroMonths(aeroRuns(STRAVA.activities), t);
+  let h = '<div class="card" id="aeff"><h3>Aerobe efficiëntie <span class="small">per maand</span></h3>';
+  if(!ms.length) return h + '<div class="small">'+(HRSTATE.st === 'ok' ? 'Nog geen rustige vlakke runs met hartslag.' : 'Hiervoor is je hartslag nodig: vul je sleutel in onder Meer.')+'</div></div>';
+  const ok = ms.filter(x => x.v.length >= 3), a = ok[0], b = ok[ok.length-1];
+  if(a && b && a !== b){ const d = (b.med/a.med - 1)*100;
+    h += '<div class="small" style="margin-bottom:2px">Bij hartslag '+ref+' loop je nu ± <b>'+fmtPace(60000/(b.med*ref))+'/km</b>, in '+MND[+a.m.slice(5)-1]+' was dat '+fmtPace(60000/(a.med*ref))+' ('+(d >= 0 ? '+' : '')+fmtN(d)+'% efficiënter).</div>'; }
+  return h + aeroSvg(ms, ref) + '<div class="small">Meters per hartslag op rustige, vlakke runs (HF ≤ '+(ref+5)+', ≥ 5 km, geen wedstrijden). Grote stip: mediaan van de maand, met het tempo dat daarbij hoort op HF '+ref+'. Hoger is fitter. Warmte en een polsmeter maken losse runs ruisig: kijk naar de trend. Holle stip: minder dan 3 runs.</div></div>'; }
 function rInsight(){
   $('htitle').textContent = 'Voortgang';
   const t = today(); const thisMon = mondayOf(t); const weeks = []; const NW = ui.range||12; for(let i=NW-1;i>=0;i--) weeks.push(addDays(thisMon, -7*i));
@@ -110,7 +139,7 @@ function rInsight(){
     h += reviewHtml(reviewWeek(), true);
     h += loadCard();
     if(nr) h += '<div class="card nextrace"><span class="small">Volgende wedstrijd</span><b>'+esc(nr.name)+'</b><span class="small">'+fmtDay(nr.date)+' · over '+nd+' dagen</span></div>'; }
-  sec('lopen'); h += tpCard() + perfCard();
+  sec('lopen'); h += tpCard() + aeroCard() + perfCard();
   h += '<div class="card" id="mozart"><h3>Richting Mozart <span class="small">nog '+days+' dagen</span></h3>';
   const pr = (l, v, tg, u, f) => '<div style="margin:8px 0"><div class="kv" style="border:0;padding:0"><span>'+l+'</span><span><b>'+(f?f(v):Math.round(v))+'</b> / '+tg+' '+u+'</span></div><div class="bar"><i style="width:'+Math.min(100, Math.round(v/tg*100))+'%"></i></div></div>';
   h += pr('Langste duurloop', longKm, MZ.longRunKm||50, 'km', v=>fmtN(v));

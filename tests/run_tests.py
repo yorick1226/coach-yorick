@@ -286,6 +286,7 @@ def features(pg, shots=True):
     instab(pg, "lopen"); ins = pg.inner_text("#view")
     ok("Richting Mozart" in ins and "Voedingslog" in ins and "75" in ins, "inzicht: Mozart-voortgang + voedingslog")
     ok(pg.locator("svg").count() >= 3, "trendgrafieken getekend")
+    ok(pg.locator("#aeff").count() == 1 and "sleutel" in pg.inner_text("#aeff"), "aerobe efficiëntie: kaart staat er, zonder sleutel met uitleg")
     ok(pg.locator("#mzprog").count() == 1 and "Mozart-prognose" in pg.inner_text("#mzprog"), "Mozart-prognose op basis van klimsessie")
     ok("3:25" in ins and "Wedstrijden" in ins and "Cauberg" in ins, "records en wedstrijden uit Strava")
     pg.click('[data-range="52"]'); ok("rustig / matig / hard" in pg.inner_text("#view"), "bereik 1 jaar + intensiteitsverdeling")
@@ -460,7 +461,10 @@ def features(pg, shots=True):
       S.daily['2026-11-30'] = {rd:80, pain:5}; r.adv3 = advice('2026-11-30').lvl;
       const ses = {t:'run', title:'Easy 8 km', date:'2026-11-30', km:8}; r.ez = [!!easyFlag(ses,{sport:'Run',km:8,sec:2700,hr:152}), !!easyFlag(ses,{sport:'Run',km:8,sec:2700,hr:135})];
       r.ms = matchScore({t:'run', title:'Easy', date:'2026-11-30'}, {sport:'Run', date:'2026-11-30', name:'x'}) > matchScore({t:'run', title:'Easy', date:'2026-11-30'}, {sport:'Ride', date:'2026-11-30', name:'x'});
-      const iv = intervalEval({tgt:{pace:[280,285]}}, {laps:[{m:1000,sec:282},{m:400,sec:200},{m:1000,sec:283},{m:400,sec:200},{m:1000,sec:300}]}); r.iv = iv ? [iv.txt.startsWith('3 werkronden'), iv.good, (ivBars(iv).match(/<circle class="(ok|s|f)"/g)||[]).length, (ivBars(iv).match(/<circle class="s"/g)||[]).length] : null;
+      const iv = intervalEval({tgt:{pace:[280,285]}}, {laps:[{m:1000,sec:282},{m:400,sec:200},{m:1000,sec:283},{m:400,sec:200},{m:1000,sec:300}]}); const ar = n => ({sport:'Run', date:n[0], km:n[1], sec:n[2], hr:n[3], hm:n[4]||0});
+      const AR = aeroRuns([ar(['2026-10-02',8,2880,140]), ar(['2026-10-05',8,2880,140]), ar(['2026-10-09',8,2880,140]), ar(['2026-10-12',8,2880,170]), ar(['2026-10-14',3,1080,140]), ar(['2026-10-16',8,2880,140,200]), ar(['2026-10-18',8,2880,100]), Object.assign(ar(['2026-10-20',8,2880,140]), {race:true}), ar(['2026-12-03',8,2700,140])]);
+      const AM = aeroMonths(AR, '2026-12-20'); r.aero = [AR.length, AM.map(x => x.v.length), Math.round(AM[0].med*1000), (aeroSvg(AM, 145).match(/<circle class="m few"/g)||[]).length];
+      r.iv = iv ? [iv.txt.startsWith('3 werkronden'), iv.good, (ivBars(iv).match(/<circle class="(ok|s|f)"/g)||[]).length, (ivBars(iv).match(/<circle class="s"/g)||[]).length] : null;
       S = S0; return r; }""")
     ok(u["up"] == 62.5 and u["stay"] == 60 and u["down"] == 57.5 and u["first"] is None, f"unit: dubbele progressie {u['up'],u['stay'],u['down'],u['first']}")
     ok(u["alt"][0] == 13 and u["alt"][1] == 0 and u["alt"][3] == 20, f"unit: altKm {u['alt']}")
@@ -469,6 +473,7 @@ def features(pg, shots=True):
     ok(u["num"][0] == 62.5 and u["num"][1] is None, f"unit: num {u['num']}")
     ok([u["adv1"], u["adv2"], u["adv3"]] == ["rood", "groen", "rood"], f"unit: advies {u['adv1'],u['adv2'],u['adv3']}")
     ok(u["ez"] == [True, False] and u["ms"], f"unit: easyFlag/matchScore {u['ez'], u['ms']}")
+    ok(u["aero"] == [4, [3, 0, 1], 1190, 1], f"unit: aerobe efficiëntie filtert (hard, kort, heuvel, foute HF, wedstrijd) en telt per maand {u['aero']}")
     ok(u["iv"] == [True, False, 3, 1], f"unit: intervalbeoordeling {u['iv']}")
 
 def browser_tests(cur, prev):

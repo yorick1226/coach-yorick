@@ -374,3 +374,8 @@ nav.tabs button.on{color:var(--pur2)}
 .prof .now{stroke:var(--tx);stroke-opacity:.45;stroke-dasharray:2 3}.prof .nowc{fill:var(--bg);stroke:var(--tx);stroke-width:2}
 .phleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 6px;font-size:12px;color:var(--mut)}
 .phleg span{display:inline-flex;align-items:center;gap:5px}.phleg i{width:10px;height:10px;border-radius:2px;display:inline-block}.phleg .on{color:var(--tx);font-weight:700}
+.aero{display:block;width:100%;height:auto;margin-top:6px}
+.aero .ln{fill:none;stroke:var(--glac);stroke-width:2}
+.aero circle.r{fill:var(--tx2);fill-opacity:.35}
+.aero circle.m{fill:var(--glac);stroke:var(--card);stroke-width:2}.aero circle.m.few{fill:var(--card);stroke:var(--glac)}
+.aero text{font-family:var(--cond);font-size:10px;fill:var(--mut);text-anchor:middle}.aero text.p{fill:var(--tx);font-weight:700;font-size:11px}
