@@ -220,7 +220,7 @@ def features(pg, shots=True):
     pg.click("#prev"); pg.wait_for_selector("#s_2026-11-10-a")
     ok("done" in pg.get_attribute("#s_2026-11-10-a", "class"), "Strava-sessie automatisch als gedaan getoond")
     ensure_open(pg, "2026-11-10-a"); ok("10,01 km" in pg.inner_text("#s_2026-11-10-a"), "Strava gekoppeld aan geplande sessie (di 10 nov)"); pg.click('[data-laps="2026-11-10-a"]'); ok("4:38" in pg.inner_text("#s_2026-11-10-a"), "rondetijden uit Strava zichtbaar")
-    ok("werkronden" in pg.inner_text("#s_2026-11-10-a"), "intervalbeoordeling op basis van ronden + doeltempo")
+    ok(any(x in pg.inner_text("#s_2026-11-10-a") for x in ("werkronden", "Geen oordeel over het tempo")), "intervalbeoordeling op basis van ronden + doeltempo (of eerlijk geen oordeel als de ronden niet bij de set passen)")
     ok(pg.locator("#s_2026-11-10-a .cmp").count() == 1 and "Gedaan" in pg.inner_text("#s_2026-11-10-a .cmp"), "gepland ↔ uitgevoerd per run")
     ok(pg.locator("#tabs button").count() == 4, "4 tabbladen: Vandaag, Plan, Voortgang, Meer")
     n = pg.evaluate("applyOura([{day:'2026-11-19', rd:81, sl:77, hrv:52.4, rhr:46, temp:0.1}, {day:'2026-11-17', rd:90, sl:90}])")
@@ -308,7 +308,7 @@ def features(pg, shots=True):
     bt = pg.inner_text("#brief")
     ok(all(x in bt for x in ("Waarom deze training","Binnen deze grenzen","Als het anders loopt","Geslaagd als","4:22–4:28")), "training vooraf: waarom, grenzen, als-dan, geslaagd")
     ok(pg.locator("details#bifs").count() == 1 and pg.locator("#flash").inner_text() == "Rust voorbij", "als-dan inklapbaar; geen hoofdletterlabel bij rust voorbij")
-    ok(pg.locator("#bprev").count() == 1 and "werkronden" in pg.inner_text("#bprev"), f"training vooraf: vorige vergelijkbare sessie {pg.inner_text('#brief')[-300:]!r}")
+    ok(pg.locator("#bprev").count() == 1 and any(x in pg.inner_text("#bprev") for x in ("werkronden", "Geen oordeel over het tempo")), f"training vooraf: vorige vergelijkbare sessie {pg.inner_text('#brief')[-300:]!r}")
     ok(pg.locator("#brief svg.ivb").count() >= 1 and pg.locator("#brief svg.ivb rect.band").count() >= 1, "vooraf: intervallen als balkjes met doelzone")
     if shots: pg.screenshot(path=str(OUT/"vooraf.png"), full_page=True)
     pg.click("#back"); pg.wait_for_timeout(100)
@@ -464,7 +464,7 @@ def features(pg, shots=True):
       S.daily['2026-11-30'] = {rd:80, pain:5}; r.adv3 = advice('2026-11-30').lvl;
       const ses = {t:'run', title:'Easy 8 km', date:'2026-11-30', km:8}; r.ez = [!!easyFlag(ses,{sport:'Run',km:8,sec:2700,hr:152}), !!easyFlag(ses,{sport:'Run',km:8,sec:2700,hr:135})];
       r.ms = matchScore({t:'run', title:'Easy', date:'2026-11-30'}, {sport:'Run', date:'2026-11-30', name:'x'}) > matchScore({t:'run', title:'Easy', date:'2026-11-30'}, {sport:'Ride', date:'2026-11-30', name:'x'});
-      const iv = intervalEval({tgt:{pace:[280,285]}}, {laps:[{m:1000,sec:282},{m:400,sec:200},{m:1000,sec:283},{m:400,sec:200},{m:1000,sec:300}]}); const ar = n => ({sport:'Run', date:n[0], km:n[1], sec:n[2], hr:n[3], hm:n[4]||0});
+      const iv = intervalEval({tgt:{pace:[280,285]}}, {laps:[{m:1000,sec:282},{m:400,sec:200},{m:1000,sec:283},{m:400,sec:200},{m:1000,sec:300}]}); const ivx = intervalEval({title:'5 × 6 min', tgt:{pace:[273,280]}}, {laps:[400,400,400,400,400,400,400,400].flatMap(m => [{m, sec:100}, {m:100, sec:90}])}); r.ivx = ivx ? [!!ivx.other, ivx.good, ivBars(ivx)] : null; const ar = n => ({sport:'Run', date:n[0], km:n[1], sec:n[2], hr:n[3], hm:n[4]||0});
       const AR = aeroRuns([ar(['2026-10-02',8,2880,140]), ar(['2026-10-05',8,2880,140]), ar(['2026-10-09',8,2880,140]), ar(['2026-10-12',8,2880,170]), ar(['2026-10-14',3,1080,140]), ar(['2026-10-16',8,2880,140,200]), ar(['2026-10-18',8,2880,100]), Object.assign(ar(['2026-10-20',8,2880,140]), {race:true}), ar(['2026-12-03',8,2700,140])]);
       const AM = aeroMonths(AR, '2026-12-20'); r.aero = [AR.length, AM.map(x => x.v.length), Math.round(AM[0].med*1000), (aeroSvg(AM, 145).match(/<circle class="m few"/g)||[]).length];
       r.iv = iv ? [iv.txt.startsWith('3 werkronden'), iv.good, (ivBars(iv).match(/<circle class="(ok|s|f)"/g)||[]).length, (ivBars(iv).match(/<circle class="s"/g)||[]).length] : null;
@@ -474,6 +474,7 @@ def features(pg, shots=True):
     ok(u["wk"] == ["2026-W47", "2026-W53", "2026-W53"], f"unit: weeknummers ISO {u['wk']}")
     ok(pg.evaluate("[tmFormat('5230'), tmFormat('052'), tmParse('45','s'), tmParse('45','h'), tmParse('4:23','s')]") == ["52:30", "0:52", 45, 2700, 263], "unit: tijdmasker en parse") ; ok(u["t"][0] == 115 and u["t"][1] == 15000, f"unit: parseTime {u['t']}")
     ok(u["num"][0] == 62.5 and u["num"][1] is None, f"unit: num {u['num']}")
+    ok(u["ivx"] == [True, None, ""], f"unit: vervangen training (8 × 400 m i.p.v. 5 × 6 min) krijgt geen tempo-oordeel {u['ivx']}")
     ok([u["adv1"], u["adv2"], u["adv3"]] == ["rood", "groen", "rood"], f"unit: advies {u['adv1'],u['adv2'],u['adv3']}")
     ok(u["ez"] == [True, False] and u["ms"], f"unit: easyFlag/matchScore {u['ez'], u['ms']}")
     ok(u["aero"] == [4, [3, 0, 1], 1190, 1], f"unit: aerobe efficiëntie filtert (hard, kort, heuvel, foute HF, wedstrijd) en telt per maand {u['aero']}")

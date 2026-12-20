@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.11.0';
+const APP_VERSION = '4.12.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -314,17 +314,25 @@ function intervalEval(s, a){ if(!s.tgt || !s.tgt.pace || !a || !a.laps) return n
   a.laps.forEach((l, i) => { if(!q(l)) return; const prev = mergeOk && i && q(a.laps[i-1]) && a.laps[i-1].m >= 990 ? reps[reps.length-1] : null;
     if(prev) { prev.m += l.m; prev.s += t(l); } else reps.push({m:l.m, s:t(l)}); });
   if(!reps.length) return null;
-  const pc = reps.map(r => r.s/(r.m/1000)); const fast = [], slow = []; let ok = 0;
-  pc.forEach((v,i) => { if(v < lo-3) fast.push(i+1); else if(v > hi+3) slow.push(i+1); else ok++; });
+  const pc = reps.map(r => r.s/(r.m/1000));
+  /* andere training gedaan dan gepland (bv. 8 × 400 m i.p.v. 5 × 6 min): geen oordeel over het tempo, dat zou een verkeerde les opleveren */
+  const nx = Number(((s.title||'').match(/(\d+)\s*×/)||[])[1]), avgM = reps.reduce((p, r) => p + r.m, 0)/reps.length;
+  if((rm && (avgM < rl*0.5 || avgM > rl*2)) || (nx && (reps.length > Math.ceil(nx*1.5) || reps.length < Math.ceil(nx*0.5))))
+    return {txt:'Ronden passen niet bij de geplande set ('+reps.length+' × ±'+Math.round(avgM/10)*10+' m'+(nx && rm ? ' i.p.v. '+nx+' × '+rm[1]+' '+rm[2] : '')+'): andere training gedaan of ronden niet te scheiden. Geen oordeel over het tempo.', good:null, other:true, pc, lo, hi};
+  /* ± 3 s/km = binnen; daarbuiten tot ± 1,5% is 'net buiten', binnen de meetfout van GPS-ronden (schatting): geen fout */
+  const mf = Math.max(3, Math.round(hi*0.015)); const fast = [], slow = [], near = []; let ok = 0;
+  pc.forEach((v,i) => { if(v < lo-3-mf) fast.push(i+1); else if(v > hi+3+mf) slow.push(i+1); else if(v < lo-3 || v > hi+3) near.push(i+1); else ok++; });
   const drift = pc.length>1 ? pc[pc.length-1]-pc[0] : 0;
   let txt = reps.length+' werkronden · '+ok+' binnen '+fmtSec(lo)+'–'+fmtSec(hi);
+  if(near.length) txt += ' · net buiten (binnen meetfout): rep '+near.join(', ');
   if(fast.length) txt += ' · te snel: rep '+fast.join(', ')+' ('+fast.map(i=>fmtSec(pc[i-1])).join(', ')+')';
   if(slow.length) txt += ' · te langzaam: rep '+slow.join(', ');
   if(Math.abs(drift) >= 5) txt += ' · '+(drift>0?'verval':'versnelling')+' '+Math.round(Math.abs(drift))+' s/km van eerste naar laatste';
   return {txt, good: !fast.length && !slow.length, pc, lo, hi}; }
+const ivCls = iv => iv.other ? 'info' : iv.good ? 'groen' : 'oranje';
 /* intervallen als stippen: per herhaling het tempo (hoger = sneller), verbonden door een lijn zodat verval zichtbaar is;
    de doelzone (± 3 s) als band. Groen = in de zone, oranje = te langzaam, trail-oranje = te snel. */
-function ivBars(iv){ if(!iv || !iv.pc || iv.pc.length < 2) return '';
+function ivBars(iv){ if(!iv || iv.other || !iv.pc || iv.pc.length < 2) return '';
   const {pc, lo, hi} = iv, n = pc.length, zl = lo-3, zh = hi+3, w = Math.max(zh-zl, 12);
   const fast = Math.min(zl - w*0.4, ...pc.map(p => p-4)), slow = Math.max(zh + w*0.4, ...pc.map(p => p+4));
   const W = 320, top = 10, base = 80, H = base + 30, pad = 22, step = n > 1 ? (W - 2*pad)/(n-1) : 0;

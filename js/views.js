@@ -35,7 +35,7 @@ function sessCard(it, m, opt){
   if(st.inst) h += '<div class="small" style="color:var(--blue)">Anders gedaan: '+esc(instLine(st.inst))+'</div>';
   const ef = easyFlag(s, a), iv = intervalEval(s, a);
   if(ef) h += '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">⚠ '+esc(ef)+'</div>';
-  if(iv) h += '<div class="banner '+(iv.good?'groen':'oranje')+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+(iv.good?'✓ ':'⚠ ')+esc(iv.txt)+'</div>'+ivBars(iv);
+  if(iv) h += '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+(iv.other?'':iv.good?'✓ ':'⚠ ')+esc(iv.txt)+'</div>'+ivBars(iv);
   if(a) h += planVsDone(s, a);
   if(a) h += '<div class="strava"><b>✓ Strava</b> '+actLine(a)+(a.laps?'<br><button class="btn link" data-laps="'+s.id+'">'+(ui.laps[s.id]?'Ronden verbergen':'Ronden tonen ('+a.laps.length+')')+'</button>'+(ui.laps[s.id]?lapsTable(a):''):'')+'</div>';
   const quick = [];
@@ -299,7 +299,8 @@ function rWeek(){
   else h += '<div class="card mut">Nog niet uitgewerkt. Volgt na de check-in van de week ervoor.</div>';
   h += '<div class="secttl">Deze week</div>';
   if(w.note){ const nl = w.note.split('\n'); h += '<div class="card" id="coachnote"><div class="coachline">'+ic('progress',18)+'<div style="flex:1"><b>Coach</b><div class="det" style="margin-top:2px">'+esc(nl[0])+'</div>'+(nl.length > 1 ? '<details><summary class="small">Lees meer</summary><div class="det">'+esc(nl.slice(1).join('\n'))+'</div></details>' : '')+'</div></div><div class="small" style="margin-top:6px">'+esc(w.focus||'')+(w.status==='concept'?' · Concept: wordt definitief na je zondag-check-in.':'')+'</div></div>'; }
-  { const rc = (PLAN.races||[]).find(r => r.date >= w.start && r.date <= addDays(w.start, 13) && !/Zevenheuvel/.test(r.name));
+  { /* taper alleen naar een A- of B-wedstrijd (Bosquet 2007 gaat over een hoofddoel); geen prio = C */
+    const rc = (PLAN.races||[]).find(r => r.date >= w.start && r.date <= addDays(w.start, 13) && ['A','B'].includes(r.prio));
     if(rc){ const prevKm = [1,2,3,4].map(i => { const ww = weekByStart(addDays(w.start, -7*i)); return ww ? weekStats(ww).runPlan : 0; }); const peak = Math.max(...prevKm); const cur = weekStats(w).runPlan;
       if(peak > 0) h += '<div class="card" id="taper"><b>Taper richting '+esc(rc.name.split(' – ')[0])+'</b><div class="small">Loopvolume '+fmtN(cur)+' km = '+Math.round((1-cur/peak)*100)+'% minder dan de piekweek ('+fmtN(peak)+' km). Doel over 2 weken: 41–60% minder volume, intensiteit en frequentie houden (Bosquet 2007).</div></div>'; } }
   if(w.days.length) h += statsCard(w);
