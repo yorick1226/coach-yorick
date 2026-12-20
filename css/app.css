@@ -379,3 +379,18 @@ nav.tabs button.on{color:var(--pur2)}
 .aero circle.r{fill:var(--tx2);fill-opacity:.35}
 .aero circle.m{fill:var(--glac);stroke:var(--card);stroke-width:2}.aero circle.m.few{fill:var(--card);stroke:var(--glac)}
 .aero text{font-family:var(--cond);font-size:10px;fill:var(--mut);text-anchor:middle}.aero text.p{fill:var(--tx);font-weight:700;font-size:11px}
+/* v4.11 rust en ritme */
+#timer{padding:6px 10px;gap:6px}
+#ring{min-height:40px;padding:0 12px}#ring .t{font-size:19px}#ring .tl{font-size:13px}
+#tctl .btn{min-height:40px;min-width:40px;font-size:14px}
+body.timeron{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.timeron .toast{bottom:calc(122px + env(safe-area-inset-bottom))}
+#flash{font-size:36px}
+.card h3{font-size:19px}
+.gs.ok .bar i{background:var(--moss)}.gs.on .bar i{background:var(--pur)}.gs.low .bar i{background:var(--warn)}
+.gs.low b{color:var(--warn)}
+details.fold>summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .eyebrow{margin:0}
+details.fold>summary .small::after{content:' ▾';color:var(--mut)}details.fold[open]>summary .small::after{content:' ▴'}
+details.fold[open]>summary{margin-bottom:6px}

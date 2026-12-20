@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.10.0';
+const APP_VERSION = '4.11.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -213,9 +213,13 @@ function plannedSetsTicked(wstart){ const w = weekByStart(wstart); const per = {
     let L = sessEx(s).filter(e => !S.exskip[s.id+'|'+e.c]); if(st.alt) L = L.slice(0,3);
     for(const e of L){ const g = EXN(cOf(s.id, e)).g; if(!g || ['plyo','hyrox'].includes(g)) continue; per[g] = (per[g]||0) + (st.alt ? Math.min(2, e.s||2) : (e.s||0)); } }
   return per; }
+/* spiergroepcel met status: gehaald (mos), op schema (paars), achter (oranje) t.o.v. de dag van de week */
+function gsCell(n, v, t, ws, date, me){ const day = Math.min(7, Math.max(1, Math.round((parseD(date) - parseD(ws))/864e5) + 1));
+  const st = v >= t ? 'ok' : v >= t*day/7 - 1 ? 'on' : 'low';
+  return '<div class="gs '+st+(me?' me':'')+'"><span>'+n+'</span><b>'+v+'<i>/'+t+'</i></b><div class="bar"><i style="width:'+Math.min(100, Math.round(v/t*100))+'%"></i></div></div>'; }
 function groupStrip(s, date){ const ws = mondayOf(date); const {tg, why} = groupTargets(ws); const per = weekGroupSets(ws); const mine = new Set(sessEx(s).map(e => EXN(cOf(s.id, e)).g));
-  const cells = MG.filter(([g]) => tg[g]).map(([g,n]) => { const v = per[g]||0, t = tg[g]; return '<div class="gs'+(mine.has(g)?' me':'')+'"><span>'+n+'</span><b>'+v+'<i>/'+t+'</i></b><div class="bar"><i style="width:'+Math.min(100, Math.round(v/t*100))+'%'+(v>=t?';background:var(--acc)':'')+'"></i></div></div>'; }).join('');
-  return '<details class="card"'+(ui.gsOpen?' open':'')+' data-gsopen="1"><summary><b>Spiergroepen deze week</b> <span class="small">harde sets / doel'+(why?' · benen lager: '+esc(why):'')+'</span></summary><div class="gsg">'+cells+'</div><div class="small" style="margin-top:6px">Omlijnd = deze sessie. Richtlijn 6–10+ harde sets per spiergroep per week voor groei; benen lager omdat lopen en fietsen ze al belasten.</div></details>'; }
+  const cells = MG.filter(([g]) => tg[g]).map(([g,n]) => gsCell(n, per[g]||0, tg[g], ws, date, mine.has(g))).join('');
+  return '<details class="card"'+(ui.gsOpen?' open':'')+' data-gsopen="1"><summary><b>Spiergroepen deze week</b> <span class="small">harde sets / doel'+(why?' · benen lager: '+esc(why):'')+'</span></summary><div class="gsg">'+cells+'</div><div class="small" style="margin-top:6px">Omlijnd = deze sessie. Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week. Richtlijn 6–10+ harde sets per spiergroep per week voor groei; benen lager omdat lopen en fietsen ze al belasten.</div></details>'; }
 function lastPick(b){ let best = null; for(const x of S.sets) if(!x.del && b.opts.includes(x.code) && (!best || x.ts > best.ts)) best = x; return best ? best.code : b.opts[0]; }
 function cOf(sid, e){ return S.swaps[sid+'|'+e.c] || e.dflt || e.c; }
 const EQ = {bb:'Barbell', db:'Dumbbells', m:'Machine', c:'Kabel', bw:'Lichaamsgewicht', sm:'Smith', kb:'Kettlebell', bal:'Bal'};

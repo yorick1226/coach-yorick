@@ -171,10 +171,10 @@ function rInsight(){
   sec('overzicht'); if(w12.some(x=>x.load)) h += '<div class="card"><h3>Belasting (sRPE) per week <span class="small">12 weken</span></h3>'+barSvg(w12.map(x=>x.load), l12)+'<div class="small">Alleen weken waarin je RPE per sessie invult.</div></div>';
   const rdp = [], slp = []; for(let i=27;i>=0;i--){ const y = dailyOf(addDays(t,-i)); if(y.rd!=null) rdp.push([28-i, y.rd]); if(y.sl!=null) slp.push([28-i, y.sl]); }
   if(rdp.length + slp.length >= 2) h += '<div class="card"><h3>Oura, 28 dagen</h3>'+lineSvg([{pts:rdp,c:'#22c55e'},{pts:slp,c:'#60a5fa'}])+'<div class="small"><span style="color:#22c55e">■</span> Readiness <span style="color:#60a5fa">■</span> Slaap</div></div>';
-  let tr = '';
+  let tr = ''; const few = [];
   for(const c of MAIN_LIFTS){ const byD = {}; for(const x of S.sets) if(work(x) && x.code===c){ const v = e1(x); if(v) byD[x.date] = Math.max(byD[x.date]||0, v); }
-    const ds = Object.keys(byD).sort(); if(ds.length >= 2){ const d0 = parseD(ds[0]); tr += '<div style="margin-top:8px"><b>'+esc(EXN(c).n)+'</b>'+lineSvg([{pts:ds.map(d => [(parseD(d)-d0)/864e5, byD[d]]), c:'#f5b942'}])+'</div>'; } }
-  sec('kracht'); if(tr) h += '<div class="card"><h3>Kracht: geschatte 1RM</h3>'+tr+'<div class="small">Schatting (Epley), geen gemeten 1RM.</div></div>';
+    const ds = Object.keys(byD).sort(); if(ds.length >= 2 && ds.length < 4) few.push(EXN(c).n); if(ds.length >= 4){ const d0 = parseD(ds[0]); tr += '<div style="margin-top:8px"><b>'+esc(EXN(c).n)+'</b>'+lineSvg([{pts:ds.map(d => [(parseD(d)-d0)/864e5, byD[d]]), c:'#f5b942'}])+'</div>'; } }
+  sec('kracht'); if(tr || few.length) h += '<div class="card"><h3>Kracht: geschatte 1RM</h3>'+tr+'<div class="small">Schatting (Epley), geen gemeten 1RM. Een lijn verschijnt vanaf 4 trainingsdagen'+(few.length ? '; nog te weinig voor '+esc(few.join(', ')) : '')+'.</div></div>';
   const pl = {}; for(let i=27;i>=0;i--){ const d = addDays(t,-i); const y = dailyOf(d); for(const [k,v] of Object.entries(y.pains||{})){ const r = pl[k] || (pl[k] = {n:0, max:0, last:null, lv:0}); r.n++; r.max = Math.max(r.max, v); r.last = d; r.lv = v; } }
   sec('overzicht'); const pk = Object.keys(pl);
   if(pk.length) h += '<div class="card"><h3>Pijn per plek, 28 dagen</h3>'+(pk.length ? '<table><tr><th>Plek</th><th class="r">Dagen</th><th class="r">Max</th><th>Laatst</th></tr>'+pk.sort((a,b)=>pl[b].n-pl[a].n).map(k => '<tr><td>'+esc(k)+'</td><td class="r">'+pl[k].n+'</td><td class="r">'+pl[k].max+'</td><td>'+fmtDay(pl[k].last)+' ('+pl[k].lv+')</td></tr>').join('')+'</table><div class="small">Meer dan 3 dagen achter elkaar op dezelfde plek, of een stijgende score: zeg het zondag.</div>' : '<div class="mut">Geen pijn gemeld. Mooi.</div>')+'</div>';
@@ -206,7 +206,7 @@ function rInsight(){
   h += '<div class="row"><button class="btn" data-manual="1">＋ Handmatige duursessie</button></div>';
   sec('end');
   { const ws = thisMon, {tg, why} = groupTargets(ws), per = weekGroupSets(ws);
-    B.kracht = '<div class="card" id="grpwk"><h3>Deze week per spiergroep</h3><div class="gsg">'+MG.filter(([g]) => tg[g]).map(([g,n]) => { const v = per[g]||0, tt = tg[g]; return '<div class="gs"><span>'+n+'</span><b>'+v+'<i>/'+tt+'</i></b><div class="bar"><i style="width:'+Math.min(100, Math.round(v/tt*100))+'%'+(v>=tt?';background:var(--acc)':'')+'"></i></div></div>'; }).join('')+'</div><div class="small" style="margin-top:6px">Harde sets (RIR ≤ 4, geen opwarmsets).'+(why?' Benendoel lager: '+esc(why)+'.':'')+'</div></div>' + (B.kracht||''); }
+    B.kracht = '<div class="card" id="grpwk"><h3>Deze week per spiergroep</h3><div class="gsg">'+MG.filter(([g]) => tg[g]).map(([g,n]) => gsCell(n, per[g]||0, tg[g], ws, t)).join('')+'</div><div class="small" style="margin-top:6px">Harde sets (RIR ≤ 4, geen opwarmsets). Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week.'+(why?' Benendoel lager: '+esc(why)+'.':'')+'</div></div>' + (B.kracht||''); }
   B.seizoen = seasonHtml();
   const TABS = [['overzicht','Overzicht'],['seizoen','Seizoen'],['lopen','Lopen'],['fietsen','Fiets'],['kracht','Kracht'],['lichaam','Lichaam']];
   let top = '<div class="seg" role="tablist">'+TABS.map(([k,l]) => '<button role="tab" class="'+(IT===k?'on':'')+'" data-ins="'+k+'">'+l+'</button>').join('')+'</div>';

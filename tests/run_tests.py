@@ -299,6 +299,7 @@ def features(pg, shots=True):
     ok("Gut training" in pg.inner_text("#mozart") and "excentrische" in pg.inner_text("#mozart"), "Mozart: afdaal- en maagtraining geteld")
     instab(pg, "fietsen"); ok(pg.locator("#bikewk").count() == 1, "fietskaart in inzicht")
     instab(pg, "kracht"); ok(pg.locator("#volins").count() == 1 and "doel" in pg.inner_text("#volins") and pg.locator("#grpwk .gs").count() >= 8, "krachtvolume per week en per spiergroep vs doel")
+    ok(pg.locator("#grpwk .gs.ok, #grpwk .gs.on, #grpwk .gs.low").count() == pg.locator("#grpwk .gs").count() >= 8 and pg.evaluate("[gsCell('x', 10, 10, '2026-11-16', '2026-11-17'), gsCell('x', 1, 10, '2026-11-16', '2026-11-16'), gsCell('x', 1, 10, '2026-11-16', '2026-11-21')].map(h => h.match(/gs (\\w+)/)[1]).join()") == "ok,on,low", "spiergroepen hebben een statuskleur (gehaald/op schema/achter)")
     if shots: pg.screenshot(path=str(OUT/"inzicht.png"))
     # v4.5: coachschermen
     ks = pg.evaluate("['2026-11-19-a','2026-11-21-a','2026-11-17-a','2026-11-19-a','2026-11-24-a','2026-11-26-a','2026-11-10-a'].map(i => sessKind(sessById(i).s))")
@@ -306,6 +307,7 @@ def features(pg, shots=True):
     pg.evaluate("go(() => { ui.tab='brief'; ui.sid='2026-11-19-a'; })"); pg.wait_for_selector("#brief")
     bt = pg.inner_text("#brief")
     ok(all(x in bt for x in ("Waarom deze training","Binnen deze grenzen","Als het anders loopt","Geslaagd als","4:22–4:28")), "training vooraf: waarom, grenzen, als-dan, geslaagd")
+    ok(pg.locator("details#bifs").count() == 1 and pg.locator("#flash").inner_text() == "Rust voorbij", "als-dan inklapbaar; geen hoofdletterlabel bij rust voorbij")
     ok(pg.locator("#bprev").count() == 1 and "werkronden" in pg.inner_text("#bprev"), f"training vooraf: vorige vergelijkbare sessie {pg.inner_text('#brief')[-300:]!r}")
     ok(pg.locator("#brief svg.ivb").count() >= 1 and pg.locator("#brief svg.ivb rect.band").count() >= 1, "vooraf: intervallen als balkjes met doelzone")
     if shots: pg.screenshot(path=str(OUT/"vooraf.png"), full_page=True)
@@ -314,6 +316,7 @@ def features(pg, shots=True):
     ensure_open(pg, "2026-11-17-a"); ok(pg.locator('[data-brief="2026-11-17-a"]').count() == 1, "knop 'Bekijk voorbereiding' op de sessiekaart")
     ff = pg.evaluate("getComputedStyle(document.body).fontFamily"); ok("Archivo" in ff, f"lettertype Archivo actief ({ff})")
     pg.click('[data-brief="2026-11-17-a"]'); pg.wait_for_selector("#brief"); ok("ROOD" not in pg.inner_text("#brief") and pg.locator(".ifs .if.hit").count() >= 1, "vooraf: als-dan-regel licht op bij lage readiness/pijn vandaag")
+    ok(pg.locator("details#bifs[open]").count() == 1, "als-dan-kaart klapt open als een regel vandaag geldt")
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     rv = pg.inner_text("#view"); ok("In cijfers" in rv and "COACH" in rv.upper() and pg.locator(".pm").count() >= 2, "weekevaluatie: oordeel, plus/min en meetpunten")
     ok(pg.locator("#rvmeet .split .sb i").count() >= 2 and pg.locator("#rvmeet .split .goal").count() == 1, "weekevaluatie: verdeling rustig/matig/hard als balk met doelstreep")
