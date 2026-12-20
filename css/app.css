@@ -354,3 +354,23 @@ nav.tabs button.on{color:var(--pur2)}
 .day>.strava b{color:var(--str);font-weight:600}
 .seg button{font-size:14px;padding-left:8px;padding-right:8px}
 .instf{display:flex;flex-direction:column;gap:8px;margin-top:6px}.instf input{font-size:16px;width:100%}.instf .row{margin:0}.instf label{flex:1;font-size:var(--fs-xs);color:var(--mut)}.pill.b{background:#142233;color:var(--glac)}
+/* v4.9: grafieken die iets beslissen */
+.ivb{display:block;width:100%;height:auto;margin-top:10px}
+.ivb .band{fill:var(--okbg);stroke:var(--okln)}
+.ivb .ln{fill:none;stroke:var(--tx2);stroke-opacity:.5;stroke-width:1.5}
+.ivb circle{stroke:var(--card);stroke-width:2}.ivb circle.ok{fill:var(--moss)}.ivb circle.s{fill:var(--warn)}.ivb circle.f{fill:var(--trail)}
+.ivb text.z{text-anchor:end;fill:var(--acc);font-size:10px}
+.ivb text{font-family:var(--cond);font-size:10px;fill:var(--mut);text-anchor:middle}.ivb text.p{fill:var(--tx);font-weight:700;font-size:11px}
+.split{margin:-2px 0 10px}
+.split .sb{position:relative;display:flex;height:12px;border-radius:6px;overflow:visible;background:var(--line)}
+.split .sb i{display:block;height:100%}.split .sb i:first-child{border-radius:6px 0 0 6px}.split .sb i:last-of-type{border-radius:0 6px 6px 0}
+.split i.r,.split .sl .r::before{background:var(--moss)}.split i.m,.split .sl .m::before{background:var(--warn)}.split i.h,.split .sl .h::before{background:var(--trail)}
+.split .goal{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--tx);border-radius:1px}
+.split .sl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:var(--mut)}
+.split .sl span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+.split .sl .g{margin-left:auto}.split .sl .g::before{width:2px;height:10px;background:var(--tx);vertical-align:-1px}
+.msbar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden;max-width:260px}.msbar i{display:block;height:100%;background:var(--pur);border-radius:3px}
+.prof .rl{stroke:var(--trail);stroke-width:1;stroke-opacity:.7}.prof .rl.A{stroke-width:1.6;stroke-opacity:1}.prof .rf{fill:var(--trail)}
+.prof .now{stroke:var(--tx);stroke-opacity:.45;stroke-dasharray:2 3}.prof .nowc{fill:var(--bg);stroke:var(--tx);stroke-width:2}
+.phleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 6px;font-size:12px;color:var(--mut)}
+.phleg span{display:inline-flex;align-items:center;gap:5px}.phleg i{width:10px;height:10px;border-radius:2px;display:inline-block}.phleg .on{color:var(--tx);font-weight:700}

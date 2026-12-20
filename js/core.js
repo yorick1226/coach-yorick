@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.8.5';
+const APP_VERSION = '4.9.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -317,7 +317,22 @@ function intervalEval(s, a){ if(!s.tgt || !s.tgt.pace || !a || !a.laps) return n
   if(fast.length) txt += ' · te snel: rep '+fast.join(', ')+' ('+fast.map(i=>fmtSec(pc[i-1])).join(', ')+')';
   if(slow.length) txt += ' · te langzaam: rep '+slow.join(', ');
   if(Math.abs(drift) >= 5) txt += ' · '+(drift>0?'verval':'versnelling')+' '+Math.round(Math.abs(drift))+' s/km van eerste naar laatste';
-  return {txt, good: !fast.length && !slow.length}; }
+  return {txt, good: !fast.length && !slow.length, pc, lo, hi}; }
+/* intervallen als stippen: per herhaling het tempo (hoger = sneller), verbonden door een lijn zodat verval zichtbaar is;
+   de doelzone (± 3 s) als band. Groen = in de zone, oranje = te langzaam, trail-oranje = te snel. */
+function ivBars(iv){ if(!iv || !iv.pc || iv.pc.length < 2) return '';
+  const {pc, lo, hi} = iv, n = pc.length, zl = lo-3, zh = hi+3, w = Math.max(zh-zl, 12);
+  const fast = Math.min(zl - w*0.4, ...pc.map(p => p-4)), slow = Math.max(zh + w*0.4, ...pc.map(p => p+4));
+  const W = 320, top = 10, base = 80, H = base + 30, pad = 22, step = n > 1 ? (W - 2*pad)/(n-1) : 0;
+  const Y = p => top + (p - fast)/(slow - fast)*(base - top), X = i => pad + i*step;
+  let g = '<svg class="ivb" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Tempo per herhaling tegen de doelzone '+fmtSec(lo)+'–'+fmtSec(hi)+'">';
+  g += '<rect class="band" x="0" y="'+Y(zl).toFixed(1)+'" width="'+W+'" height="'+(Y(zh)-Y(zl)).toFixed(1)+'" rx="4"/>';
+  g += '<text class="z" x="'+(W-4)+'" y="'+(Y(zl)+11).toFixed(1)+'">doel</text>';
+  g += '<polyline class="ln" points="'+pc.map((p,i) => X(i).toFixed(1)+','+Y(p).toFixed(1)).join(' ')+'"/>';
+  pc.forEach((p, i) => { const c = p < zl ? 'f' : p > zh ? 's' : 'ok';
+    g += '<circle class="'+c+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(p).toFixed(1)+'" r="6"/>';
+    g += '<text class="p" x="'+X(i).toFixed(1)+'" y="'+(base+16)+'">'+fmtSec(p)+'</text><text x="'+X(i).toFixed(1)+'" y="'+(base+28)+'">'+(i+1)+'</text>'; });
+  return g+'</svg><div class="small">Tempo per herhaling (hoger = sneller); de band is je doelzone '+fmtSec(lo)+'–'+fmtSec(hi)+'/km.</div>'; }
 function actLine(a){
   const p = [];
   if(a.km) p.push(fmtN(a.km,2)+' km'); if(a.sec) p.push(fmtSec(a.sec));

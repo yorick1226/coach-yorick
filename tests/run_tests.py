@@ -306,6 +306,7 @@ def features(pg, shots=True):
     bt = pg.inner_text("#brief")
     ok(all(x in bt for x in ("Waarom deze training","Binnen deze grenzen","Als het anders loopt","Geslaagd als","4:22–4:28")), "training vooraf: waarom, grenzen, als-dan, geslaagd")
     ok(pg.locator("#bprev").count() == 1 and "werkronden" in pg.inner_text("#bprev"), f"training vooraf: vorige vergelijkbare sessie {pg.inner_text('#brief')[-300:]!r}")
+    ok(pg.locator("#brief svg.ivb").count() >= 1 and pg.locator("#brief svg.ivb rect.band").count() >= 1, "vooraf: intervallen als balkjes met doelzone")
     if shots: pg.screenshot(path=str(OUT/"vooraf.png"), full_page=True)
     pg.click("#back"); pg.wait_for_timeout(100)
     tab(pg, "vandaag"); ok(pg.locator(".sess.hero").count() >= 1 and pg.locator("#tomorrow .li").count() >= 1, "vandaag: sessie groot zonder kader, morgen als lijst")
@@ -314,6 +315,7 @@ def features(pg, shots=True):
     pg.click('[data-brief="2026-11-17-a"]'); pg.wait_for_selector("#brief"); ok("ROOD" not in pg.inner_text("#brief") and pg.locator(".ifs .if.hit").count() >= 1, "vooraf: als-dan-regel licht op bij lage readiness/pijn vandaag")
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     rv = pg.inner_text("#view"); ok("In cijfers" in rv and "COACH" in rv.upper() and pg.locator(".pm").count() >= 2, "weekevaluatie: oordeel, plus/min en meetpunten")
+    ok(pg.locator("#rvmeet .split .sb i").count() >= 2 and pg.locator("#rvmeet .split .goal").count() == 1, "weekevaluatie: verdeling rustig/matig/hard als balk met doelstreep")
     if shots: pg.screenshot(path=str(OUT/"weekreview.png"), full_page=True)
     tab(pg, "week"); ok(pg.locator("#rvbtn").count() == 1, "weekevaluatie-knop in Plan")
     sid = "2026-11-22-a"; pg.evaluate("ui.week='2026-11-16'; render()"); pg.wait_for_selector(f"#s_{sid}")
@@ -325,6 +327,9 @@ def features(pg, shots=True):
     tab(pg, "inzicht"); instab(pg, "overzicht"); ok(pg.locator("[data-range]").count() == 0, "overzicht zonder periodeknop"); ok(pg.locator("#reviewc").count() == 1, "compacte weekevaluatie op Voortgang")
     instab(pg, "seizoen"); sz = pg.inner_text("#view")
     ok(pg.locator("#season svg.prof rect").count() == 6 and "Vormcheck" in sz and pg.locator("#miles .ms").count() >= 6, "seizoen: tijdlijn, vormcheck en mijlpalen")
+    ok(pg.locator("#miles .msbar").count() >= 1 and pg.locator("#season .phleg span").count() == 6 and pg.evaluate("profileSvg(PLAN.season, '2027-01-10').includes('class=\"now\"') && !profileSvg(PLAN.season, '2026-11-17').includes('class=\"now\"')"), "seizoen: voortgangsbalken, fase-legenda en vandaag-lijn (alleen binnen het seizoen)")
+    lbl = pg.evaluate("[...document.querySelectorAll('#season svg.prof text.fl')].map(e => e.textContent)")
+    ok(any("Vondelpark · Hyrox" in x for x in lbl), f"seizoen: wedstrijden dicht bij elkaar delen één label ({lbl})")
     if shots: pg.screenshot(path=str(OUT/"seizoen.png"), full_page=True)
     # Check-in v2 + beschikbaarheid
     tab(pg, "check")
@@ -455,7 +460,7 @@ def features(pg, shots=True):
       S.daily['2026-11-30'] = {rd:80, pain:5}; r.adv3 = advice('2026-11-30').lvl;
       const ses = {t:'run', title:'Easy 8 km', date:'2026-11-30', km:8}; r.ez = [!!easyFlag(ses,{sport:'Run',km:8,sec:2700,hr:152}), !!easyFlag(ses,{sport:'Run',km:8,sec:2700,hr:135})];
       r.ms = matchScore({t:'run', title:'Easy', date:'2026-11-30'}, {sport:'Run', date:'2026-11-30', name:'x'}) > matchScore({t:'run', title:'Easy', date:'2026-11-30'}, {sport:'Ride', date:'2026-11-30', name:'x'});
-      const iv = intervalEval({tgt:{pace:[280,285]}}, {laps:[{m:1000,sec:282},{m:400,sec:200},{m:1000,sec:283},{m:400,sec:200},{m:1000,sec:300}]}); r.iv = iv ? [iv.txt.startsWith('3 werkronden'), iv.good] : null;
+      const iv = intervalEval({tgt:{pace:[280,285]}}, {laps:[{m:1000,sec:282},{m:400,sec:200},{m:1000,sec:283},{m:400,sec:200},{m:1000,sec:300}]}); r.iv = iv ? [iv.txt.startsWith('3 werkronden'), iv.good, (ivBars(iv).match(/<circle class="(ok|s|f)"/g)||[]).length, (ivBars(iv).match(/<circle class="s"/g)||[]).length] : null;
       S = S0; return r; }""")
     ok(u["up"] == 62.5 and u["stay"] == 60 and u["down"] == 57.5 and u["first"] is None, f"unit: dubbele progressie {u['up'],u['stay'],u['down'],u['first']}")
     ok(u["alt"][0] == 13 and u["alt"][1] == 0 and u["alt"][3] == 20, f"unit: altKm {u['alt']}")
@@ -464,7 +469,7 @@ def features(pg, shots=True):
     ok(u["num"][0] == 62.5 and u["num"][1] is None, f"unit: num {u['num']}")
     ok([u["adv1"], u["adv2"], u["adv3"]] == ["rood", "groen", "rood"], f"unit: advies {u['adv1'],u['adv2'],u['adv3']}")
     ok(u["ez"] == [True, False] and u["ms"], f"unit: easyFlag/matchScore {u['ez'], u['ms']}")
-    ok(u["iv"] == [True, False], f"unit: intervalbeoordeling {u['iv']}")
+    ok(u["iv"] == [True, False, 3, 1], f"unit: intervalbeoordeling {u['iv']}")
 
 def browser_tests(cur, prev):
     from playwright.sync_api import sync_playwright

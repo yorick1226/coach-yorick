@@ -86,9 +86,9 @@ function rBrief(){ const f = sessById(ui.sid); $('htitle').textContent = 'Traini
   if(cues.length) h += '<div class="card"><span class="eyebrow">Let op</span><ol class="cues">'+cues.slice(0,3).map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></div>';
   const rules = briefRules(s, d, k);
   h += '<div class="card"><span class="eyebrow">Als het anders loopt</span><div class="ifs">'+rules.map(([x,y,c]) => '<div class="if'+c+'"><span>'+esc(x)+'</span><b>'+esc(y)+'</b></div>').join('')+'</div></div>';
-  if(pv) h += '<div class="card" id="bprev"><span class="eyebrow">Vorige keer: '+esc(pv.it.s.title)+'</span><span class="meta-l">'+fullDay(pv.it.date)+'</span>'+(pv.a ? '<div class="small" style="margin-top:4px">'+actLine(pv.a)+'</div>' : '<div class="small">Afgevinkt, geen Strava-data.</div>')+(pvIv ? '<div class="banner '+(pvIv.good?'groen':'oranje')+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(pvIv.txt)+'</div>' : '')+((S.done[pv.it.s.id]||{}).rpe ? '<div class="small">RPE '+S.done[pv.it.s.id].rpe+'</div>' : '')+'</div>';
+  if(pv) h += '<div class="card" id="bprev"><span class="eyebrow">Vorige keer: '+esc(pv.it.s.title)+'</span><span class="meta-l">'+fullDay(pv.it.date)+'</span>'+(pv.a ? '<div class="small" style="margin-top:4px">'+actLine(pv.a)+'</div>' : '<div class="small">Afgevinkt, geen Strava-data.</div>')+(pvIv ? '<div class="banner '+(pvIv.good?'groen':'oranje')+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(pvIv.txt)+'</div>'+ivBars(pvIv) : '')+((S.done[pv.it.s.id]||{}).rpe ? '<div class="small">RPE '+S.done[pv.it.s.id].rpe+'</div>' : '')+'</div>';
   h += '<div class="card ok" id="bok"><span class="eyebrow">Geslaagd als</span><div>'+esc(fill(s.success || K.ok, s))+'</div></div>';
-  if(a){ const iv = intervalEval(s, a), ef = easyFlag(s, a); h += '<div class="card"><span class="eyebrow">Uitgevoerd</span><div class="small">'+actLine(a)+'</div>'+(iv ? '<div class="banner '+(iv.good?'groen':'oranje')+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(iv.txt)+'</div>' : '')+(ef ? '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(ef)+'</div>' : '')+planVsDone(s, a)+'</div>'; }
+  if(a){ const iv = intervalEval(s, a), ef = easyFlag(s, a); h += '<div class="card"><span class="eyebrow">Uitgevoerd</span><div class="small">'+actLine(a)+'</div>'+(iv ? '<div class="banner '+(iv.good?'groen':'oranje')+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(iv.txt)+'</div>'+ivBars(iv) : '')+(ef ? '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(ef)+'</div>' : '')+planVsDone(s, a)+'</div>'; }
   const done = !st.skip && (st.d || !!a);
   h += '<div class="row"><button class="btn'+(done?'':' pri')+'" data-done="'+s.id+'">'+(done ? '✓ Gedaan' : 'Afvinken')+'</button>'+(hasEx(s) ? '<button class="btn" data-logger="'+s.id+'">Logger</button>' : '')+'</div>';
   $('view').innerHTML = h+'</div>'; }
@@ -122,6 +122,10 @@ function weekReview(a){ const w = weekByStart(a); if(!w || !w.days.length) retur
   const head = partial ? 'Week loopt nog' : score >= 9 ? 'Sterke week' : score >= 7 ? (minus.length ? 'Goede week, '+(minus.length===1 ? 'één aandachtspunt' : minus.length+' aandachtspunten') : 'Goede week') : score >= 5 ? 'Wisselende week' : 'Lastige week';
   const ci = (S.checkins[weekIdOf(a)]||{}).a || {};
   return {w, st, plus, minus, act:[...new Set(act)], score, head, partial, rd, base, ci, m}; }
+/* looptijd rustig/matig/hard als één balk, met een streep bij het doel (75% rustig) */
+function splitBar(r, m, hd){ const seg = (c, v, l) => v ? '<i class="'+c+'" style="width:'+v+'%" title="'+l+' '+v+'%"></i>' : '';
+  return '<div class="split" role="img" aria-label="Rustig '+r+'%, matig '+m+'%, hard '+hd+'%; doel minstens 75% rustig"><div class="sb">'+seg('r', r, 'rustig')+seg('m', m, 'matig')+seg('h', hd, 'hard')+'<span class="goal" style="left:75%"></span></div>'
+    +'<div class="sl"><span class="r">rustig '+r+'%</span><span class="m">matig '+m+'%</span><span class="h">hard '+hd+'%</span><span class="g">doel 75%</span></div></div>'; }
 function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; const {w, st} = R; const b = addDays(a,6);
   let h = '<div class="card review" id="review'+(compact?'c':'')+'"><span class="meta-l">Week '+weekIdOf(a).split('-W')[1]+', '+fmtDay(a)+' t/m '+fmtDay(b)+'</span>';
   h += '<div class="rvhd"><b>'+R.head+'</b><div class="grade"><b>'+(R.partial ? '…' : R.score)+'</b><span>coach</span></div>'+(R.ci.cijfer ? '<div class="grade you"><b>'+R.ci.cijfer+'</b><span>jij</span></div>' : '')+'</div>';
@@ -136,11 +140,11 @@ function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; cons
     ['Hoogtemeters', Math.round(st.vertDone)+' m', st.vertPlan ? 'plan '+st.vertPlan : 'max. vorige 3 wk '+Math.round(Math.max(...prev.map(x=>x.hm)))],
     ['Langste loop', fmtN(wd.long)+' km', 'max. vorige 3 wk '+fmtN(Math.max(...prev.map(x=>x.long)))],
     ['Sessies', st.sessDone+'/'+st.sessPlan, st.skipped ? st.skipped+' vervallen' : ''],
-    ['Rustig / matig / hard', sp.tot ? pc('rustig')+' / '+pc('matig')+' / '+pc('hard')+' %' : '–', 'doel ≥ 75% rustig'],
+    ['Rustig / matig / hard', sp.tot ? pc('rustig')+'% rustig' : '–', 'doel ≥ 75% rustig', sp.tot ? splitBar(pc('rustig'), pc('matig'), pc('hard')) : ''],
     ['Trainingstijd', fmtH(st.secDone), 'plan '+fmtH(st.minPlan*60)]];
   if(ls) rows.push(['Fitheid / vermoeidheid', Math.round(ls.ctl)+' / '+Math.round(ls.atl), (ls.ctl-ls.atl >= 0 ? 'fris' : 'vermoeid')+' ('+Math.round(ls.ctl-ls.atl)+')']);
   const hs = Object.entries(st.groups).filter(([g]) => !['plyo','hyrox','overig'].includes(g)).reduce((p,[,v])=>p+v,0); if(hs) rows.push(['Krachtsets (hard)', String(hs), 'gelogd + afgevinkt']);
-  h += '<div class="card" id="rvmeet"><span class="eyebrow">In cijfers</span>'+rows.map(([l,v,n]) => '<div class="kv"><span>'+l+(n?'<div class="small">'+n+'</div>':'')+'</span><b>'+v+'</b></div>').join('')+'</div>';
+  h += '<div class="card" id="rvmeet"><span class="eyebrow">In cijfers</span>'+rows.map(([l,v,n,x]) => '<div class="kv"><span>'+l+(n?'<div class="small">'+n+'</div>':'')+'</span><b>'+v+'</b></div>'+(x||'')).join('')+'</div>';
   if(R.rd.some(x => x.rd!=null)){ const lo = R.rd.filter(x => x.rd!=null).sort((p,q)=>p.rd-q.rd)[0];
     h += '<div class="card" id="rvrec"><span class="eyebrow">Herstel per dag</span><div class="rdbars">'+R.rd.map((x,i) => '<div><i style="height:'+(x.rd!=null ? Math.max(8, x.rd) : 0)+'%;background:'+(x.rd==null ? 'transparent' : x.rd < 65 ? 'var(--warn)' : x.rd >= 80 ? 'var(--acc2)' : '#3b8f5c')+'"></i><b>'+(x.rd ?? '–')+'</b><span>'+DAYS[i]+'</span></div>').join('')+'</div>'
       +'<div class="small">Laagste: '+fmtDay(lo.d)+' ('+lo.rd+')'+(R.base ? ' · normaal ± '+Math.round(R.base.m) : '')+'. Bron: Oura of je ochtendcheck.</div></div>'; }
@@ -187,7 +191,9 @@ function seasonHtml(){ const SE = PLAN.season||[]; if(!SE.length) return ''; con
     const need = Math.round(gm_tp()); h += '<div class="card" id="formcheck"><span class="eyebrow">Vormcheck</span><div class="kv"><span>Drempeltempo nu<div class="small">instelling, herijkt na races</div></span><b>'+fmtPace(tp)+'/km</b></div><div class="kv"><span>Drempel voor een comfortabele 3:30<div class="small">vuistregel: marathontempo ± 12% trager dan drempel</div></span><b>'+fmtPace(need)+'/km</b></div>'+rows+'</div>'; }
   const MS = PLAN.milestones||[]; if(MS.length){ h += '<div class="card" id="miles"><span class="eyebrow">Mijlpalen</span>'+MS.map(x => { const s = msStatus(x);
       const v = s.val==null ? '' : x.kind==='race' ? fmtSec(s.val) : x.kind==='hmweek' ? Math.round(s.val)+' hm' : fmtN(s.val)+' km';
-      return '<div class="ms '+(s.met?'met':s.missed?'miss':'')+'"><i>'+(s.met?'✓':s.missed?'✕':'')+'</i><div><b>'+esc(x.t)+'</b><span>uiterlijk '+fmtDay(x.by)+' '+x.by.slice(0,4)+(v && !s.met ? ' · nu '+v : s.met ? ' · '+v : '')+'</span></div></div>'; }).join('')+'<div class="small">Automatisch afgevinkt uit Strava zodra je het haalt.</div></div>'; }
+      const pct = !s.met && s.val!=null && x.kind!=='race' && x.v ? Math.max(0, Math.min(100, s.val/x.v*100)) : null;
+      return '<div class="ms '+(s.met?'met':s.missed?'miss':'')+'"><i>'+(s.met?'✓':s.missed?'✕':'')+'</i><div><b>'+esc(x.t)+'</b><span>uiterlijk '+fmtDay(x.by)+' '+x.by.slice(0,4)+(v && !s.met ? ' · nu '+v : s.met ? ' · '+v : '')+'</span>'
+        +(pct!=null ? '<div class="msbar" role="img" aria-label="'+Math.round(pct)+'% van het doel"><i style="width:'+pct.toFixed(0)+'%"></i></div>' : '')+'</div></div>'; }).join('')+'<div class="small">Automatisch afgevinkt uit Strava zodra je het haalt.</div></div>'; }
   h += '<div class="card" id="phases"><span class="eyebrow">Alle fases</span>'+SE.map((x,i) => '<details'+(i===pi?' open':'')+'><summary><i style="background:'+(PH_COL[x.id]||'#333')+'"></i><b>'+(i+1)+' · '+esc(x.name)+'</b><span>'+fmtDay(x.from).slice(3)+' – '+fmtDay(x.to).slice(3)+'</span></summary><div class="small">'+esc(x.goal)+'<br>Lopen '+x.km[0]+'–'+x.km[1]+' km/week</div></details>').join('')+'</div>';
   return h; }
 /* drempel 4:25 → MP 4:58 is ±12%; gangbare vuistregel MP ≈ drempel × 1,06–1,12. Wij tonen het drempeltempo dat 4:58 comfortabel maakt. */
@@ -203,7 +209,7 @@ function profileSvg(SE, t){ const a0 = mondayOf(SE[0].from), z = SE[SE.length-1]
   const val = weeks.map(m => { const ph = SE.find(x => x.from <= addDays(m,3) && addDays(m,3) <= x.to) || SE[SE.length-1]; const pw = weekByStart(m);
     const plan = pw && pw.days.length ? weekStats(pw).runPlan : (ph.km[0]+ph.km[1])/2; const done = addDays(m,6) < t || m <= t ? weekDone(m).km : null;
     return {m, plan, done: m <= t ? done : null, ph}; });
-  const W = 340, H = 150, top = 30, base = 112, max = Math.max(60, ...val.map(v => Math.max(v.plan, v.done||0)))*1.08;
+  const W = 340, H = 146, top = 30, base = 112, max = Math.max(60, ...val.map(v => Math.max(v.plan, v.done||0)))*1.08;
   const X = i => 6 + i*(W-12)/(weeks.length-1), Y = v => base - (v/max)*(base-top);
   const line = pts => pts.map((p,i) => (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
   const planPts = val.map((v,i) => [X(i), Y(v.plan)]); const donePts = val.map((v,i) => v.done!=null ? [X(i), Y(v.done)] : null).filter(Boolean);
@@ -215,15 +221,21 @@ function profileSvg(SE, t){ const a0 = mondayOf(SE[0].from), z = SE[SE.length-1]
   /* fases als lint onder de as */
   SE.forEach((x,i) => { const xa = 6 + Math.max(0, diffD(x.from, a0))/7*(W-12)/(weeks.length-1), xb = 6 + Math.min(diffD(z, a0)+1, diffD(x.to, a0)+1)/7*(W-12)/(weeks.length-1);
     g += '<rect x="'+xa.toFixed(1)+'" y="'+(base+6)+'" width="'+Math.max(2, xb-xa-2).toFixed(1)+'" height="7" rx="2" fill="'+(PH_COL[x.id]||'#333')+'"/>';
-    g += '<text x="'+((xa+xb)/2).toFixed(1)+'" y="'+(base+26)+'" text-anchor="middle"'+(x.from <= t && t <= x.to ? ' class="fl"' : '')+'>'+(i+1)+'</text>'; });
+  });
   /* wedstrijden als vlaggen */
   const RC = (PLAN.races||[]).filter(r => r.date >= SE[0].from && r.date <= z); const xd = d => 6 + diffD(d, a0)/7*(W-12)/(weeks.length-1);
-  RC.forEach((r, i) => { const x = xd(r.date); const A = r.prio==='A'; const y0 = A ? 8 : (i%2 ? 22 : 12);
-    const nm = r.name.split(/ [–(]| \d+ km| relay/)[0].replace('Marathon de ','').replace('Vondelparkloop','Vondelpark').replace(' Ultra','');
-    g += '<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+y0+'" y2="'+base+'" stroke="#F26B3A" stroke-width="'+(A?1.6:1)+'" stroke-opacity="'+(A?1:.7)+'"/><path d="M'+x.toFixed(1)+' '+y0+' l'+(A?9:7)+' 3.5 l-'+(A?9:7)+' 3.5 Z" fill="#F26B3A"/>';
-    g += '<text class="fl" x="'+(x + (x > W-60 ? -4 : 10)).toFixed(1)+'" y="'+(y0+7)+'"'+(x > W-60 ? ' text-anchor="end"' : '')+'>'+esc(nm)+'</text>'; });
+  /* wedstrijden die dicht bij elkaar liggen (< 40 px) delen één label, zodat namen niet over elkaar vallen */
+  const short = r => r.name.split(/ [–(]| \d+ km| relay/)[0].replace('Marathon de ','').replace('Vondelparkloop','Vondelpark').replace(' Ultra','');
+  const grp = []; RC.forEach(r => { const x = xd(r.date), last = grp[grp.length-1]; if(last && x - last.x1 < 40){ last.rs.push(r); last.x1 = x; } else grp.push({x0:x, x1:x, rs:[r]}); });
+  grp.forEach(gp => { const A = gp.rs.some(r => r.prio==='A'), y0 = A ? 8 : 14;
+    gp.rs.forEach(r => { const x = xd(r.date), a = r.prio==='A';
+      g += '<line class="rl'+(a?' A':'')+'" x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+y0+'" y2="'+base+'"/><path class="rf" d="M'+x.toFixed(1)+' '+y0+' l'+(a?9:7)+' 3.5 l-'+(a?9:7)+' 3.5 Z"/>'; });
+    const right = gp.x0 > W-90, tx = right ? gp.x0 - 4 : gp.x1 + 10;
+    g += '<text class="fl" x="'+tx.toFixed(1)+'" y="'+(y0+7)+'"'+(right ? ' text-anchor="end"' : '')+'>'+esc(gp.rs.map(short).join(' · '))+'</text>'; });
   if(t >= a0 && t <= z){ const i = Math.min(val.length-1, Math.floor(diffD(t, a0)/7)); const y = Y(val[i].done!=null ? val[i].done : val[i].plan);
-    g += '<circle cx="'+X(i).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5" fill="#12161B" stroke="#fff" stroke-width="2"/>'; }
+    const tx = xd(t); g += '<line class="now" x1="'+tx.toFixed(1)+'" x2="'+tx.toFixed(1)+'" y1="'+top+'" y2="'+(base+14)+'"/><text class="fl" x="'+tx.toFixed(1)+'" y="'+(base+27)+'" text-anchor="middle">nu</text>';
+    g += '<circle class="nowc" cx="'+X(i).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5"/>'; }
   g += '<text x="8" y="'+(top-8)+'">km per week</text></svg>';
-  g += '<div class="small">Gevuld: gelopen. Stippellijn: gepland. Vlaggen: wedstrijden. Cijfers onder de lijn: de 6 fases.</div>';
+  g += '<div class="phleg">'+SE.map(x => '<span'+(x.from <= t && t <= x.to ? ' class="on"' : '')+'><i style="background:'+(PH_COL[x.id]||'var(--line)')+'"></i>'+esc(x.name)+'</span>').join('')+'</div>';
+  g += '<div class="small">Gevuld: gelopen. Stippellijn: gepland. Vlaggen: wedstrijden.</div>';
   return g; }
