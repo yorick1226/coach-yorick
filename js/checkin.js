@@ -218,6 +218,8 @@ function rMeer(){
   if(st.sheetUrl) h += '<div class="row"><button class="btn" id="r_sheet">'+(ui.sheetArmed?'Bevestig: vervangen door Sheet-data':'Herstel uit Google Sheet')+'</button></div>';
   if(localStorage.getItem(KEY+'.undo')) h += '<div class="row"><button class="btn" id="r_undo">↶ Laatste herstel ongedaan maken</button></div>';
   h += '</div>';
+  h += '<div class="card"><h3>Weergave</h3><div class="small">Proef met het nieuwe Amethyst-palet. Alleen de kleuren veranderen; je gegevens en de rest van de app blijven gelijk. Terug kan altijd.</div>';
+  h += '<div class="row"><button class="btn'+(st.look==='amethyst'?' pri':'')+'" id="s_look" aria-pressed="'+(st.look==='amethyst')+'">Amethyst-palet: '+(st.look==='amethyst'?'aan':'uit')+'</button></div></div>';
   h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan.</div>';
   h += '<div class="row"><div><label class="f">FTP (W)</label><input id="s_ftp" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.ftp:'')+'" value="'+esc(st.ftp??'')+'"></div><div><label class="f">LTHR (bpm)</label><input id="s_lthr" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.lthr:'')+'" value="'+esc(st.lthr??'')+'"></div></div>';
   h += '<label class="f">Grens rustige run: max gem. HF</label><input id="s_easy" type="text" inputmode="numeric" placeholder="145" value="'+esc(st.easyHr??'')+'">';

@@ -153,6 +153,7 @@ document.addEventListener('click', ev => {
       const tp = tmParse($('s_tpace').value, 's'); S.settings.tpace = isNaN(tp) ? null : tp; S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim();
       S.settings.sheetV = null; S.settings.syncErr = ''; const hk = $('s_hrkey') ? hrKeyClean($('s_hrkey').value) : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
       if(hkNew) loadData().then(() => { toast(HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
+    case 's_look': { S.settings.look = S.settings.look === 'amethyst' ? '' : 'amethyst'; save(); applyLook(); toast(S.settings.look ? 'Amethyst-palet aan' : 'Huidig palet terug'); rerender(); return; }
     case 's_sync': if(!S.settings.sheetUrl){ toast('Vul eerst je Google Sheet-URL in'); return; }
       flush(true).then(()=> toast(S.settings.syncErr ? 'Sync mislukt: '+S.settings.syncErr : S.settings.sheetV===1 ? 'Verstuurd, maar je script is een oude versie' : S.queue.length ? 'Nog '+S.queue.length+' in wachtrij' : 'Bevestigd door je Sheet')); return;
   }

@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.17.0';
+const APP_VERSION = '4.18.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -110,7 +110,7 @@ async function ouraPull(force){ const url = S.settings.sheetUrl; if(!url || !S.s
     const n = applyOura(d.days); save(); if(n && typeof rerender==='function') rerender(); return d; } catch(e){ return null; } }
 /* ---------- opslag ---------- */
 function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{},
-  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',sheetV:null,sheetVts:0}, queue:[]}; }
+  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',sheetV:null,sheetVts:0,look:''}, queue:[]}; }
 function migrate(o){
   const b = blank();
   if(!o || typeof o !== 'object') return b;
@@ -123,6 +123,10 @@ function migrate(o){
 }
 function load(){ try { return migrate(JSON.parse(localStorage.getItem(KEY))); } catch(e){ return blank(); } }
 let S = load();
+/* v4.18: weergave. '' = huidig palet, 'amethyst' = proefpalet (fase 1 van het V6-ontwerp). Alleen kleurwaarden, geen andere opmaak. */
+function applyLook(){ const on = S.settings.look === 'amethyst'; document.documentElement.dataset.look = on ? 'amethyst' : '';
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || m.content; }
+applyLook();
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Opslaan mislukt: '+e.message); } }
 function enqueue(kind, id, date, data){
   S.queue = S.queue.filter(q => !(q.kind===kind && q.id===id));
