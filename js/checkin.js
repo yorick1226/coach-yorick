@@ -140,10 +140,16 @@ function fromSheet(d){ const o = blank(); const R = k => (d[k]||[]).map(r => ({i
   for(const r of R('move')) if(r.x.to) o.moves[r.id] = r.x.to;
   for(const r of R('sessmod')){ Object.assign(o.swaps, r.x.swaps||{}); if(r.x.extra && r.x.extra.length) o.extra[r.id] = r.x.extra; Object.assign(o.exskip, r.x.exskip||{}); }
   return migrate(o); }
-function backupCode(){ const j = JSON.stringify(S); return 'YC1:'+btoa(unescape(encodeURIComponent(j))); }
+// v4.13: sleutels en de Sheet-URL gaan niet mee in de back-upcode; bij herstel blijven die van dit toestel staan.
+const BK_SECRET = ['hrKey', 'sheetUrl', 'sheetKey'];
+function backupCode(){ const o = JSON.parse(JSON.stringify(S)); for(const k of BK_SECRET) delete o.settings[k];
+  return 'YC1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
 function parseBackup(code){ code = code.trim(); if(code.startsWith('YC1:')) code = code.slice(4);
-  const j = code.startsWith('{') ? code : decodeURIComponent(escape(atob(code))); const o = JSON.parse(j);
-  if(!o || typeof o!=='object' || !('sets' in o)) throw new Error('Geen geldige back-up'); return migrate(o); }
+  const j = code.startsWith('{') ? code : decodeURIComponent(escape(atob(code))); const r = JSON.parse(j);
+  if(!r || typeof r!=='object' || !('sets' in r)) throw new Error('Geen geldige back-up'); const o = migrate(r);
+  const cur = (typeof S==='object' && S && S.settings) || {};
+  for(const k of BK_SECRET) o.settings[k] = cur[k] || o.settings[k] || '';
+  return o; }
 
 function rMeer(){
   $('htitle').textContent = 'Meer';
@@ -158,6 +164,7 @@ function rMeer(){
   h += '<div class="row"><select id="x_week">'+[-1,0].map(o => { const s = addDays(wk, o*7); return '<option value="'+s+'"'+(o===0?' selected':'')+'>Week '+weekIdOf(s).split('-W')[1]+' ('+fmtDay(s)+')</option>'; }).join('')+'</select></div>';
   h += '<div class="row"><button class="btn pri" id="x_text">Kopieer weektekst</button><button class="btn" id="x_json">Kopieer back-upcode</button></div>';
   h += '<textarea id="x_out" readonly style="margin-top:10px;min-height:120px" placeholder="Hier verschijnt de export."></textarea>';
+  h += '<div class="small">De back-upcode bevat geen sleutels en geen Sheet-URL. Op een nieuw toestel vul je die na herstel opnieuw in onder Instellingen.</div>';
   h += '<div class="small">Laatste back-up: '+(st.lastBackup?fmtDay(iso(new Date(st.lastBackup))):'nooit')+'</div></div>';
   h += '<div class="card"><h3>Agenda</h3><div class="mut">Eén keer abonneren; je agenda werkt zichzelf bij (iPhone ververst periodiek, niet direct).</div>';
   h += '<div class="row"><a class="btn pri" id="ics_sub" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+base.replace(/^https?:/,'webcal:')+'ics/all.ics">📆 Abonneer op trainingsagenda</a></div></div>';
