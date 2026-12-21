@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.15.0';
+const APP_VERSION = '4.16.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -574,4 +574,31 @@ function loadWarnings(w){
   if(longPlan > 15 && longPrev > 0 && longPlan > longPrev*1.25) out.push('Langste loop '+fmtN(longPlan)+' km tegen max. '+fmtN(longPrev)+' km in de 4 weken ervoor.');
   const vb = Math.max(st.vertPlan, st.vertDone), vp = Math.max(...prev.map(x=>x.hm));
   if(vb > 400 && vb > vp*1.5) out.push('Hoogtemeters '+Math.round(vb)+' m tegen max. '+Math.round(vp)+' m per week in de 4 weken ervoor.');
+  return out; }
+/* v4.16 (fase 5): belastingsignalen uit coach-instructies §5a. Elk signaal is een vraag, geen verbod; de 30%-grens (loadWarnings) blijft apart.
+   Geeft [{k, txt}] terug, voor gepland én gedaan. */
+function runsUntil(){ const acts = (STRAVA.activities||[]).filter(x => RUNS.includes(x.sport)).map(x => ({date:x.date, km:x.km||0}));
+  const days = new Set(acts.map(a => a.date));
+  return acts.concat(S.cardio.filter(c => !c.del && ['run','trail'].includes(c.sport) && !days.has(c.date)).map(c => ({date:c.date, km:c.km||0}))); }
+function loadSignals(w){ if(!w || !w.days.length) return []; const out = []; const t = today(), a = w.start, b = addDays(a,6); const runs = runsUntil(); const m = matchWeek(w);
+  const long30 = d => runs.filter(r => r.date >= addDays(d,-30) && r.date < d).reduce((p, r) => Math.max(p, r.km), 0);
+  // 1. sessiesprong: per loop (gedaan of gepland) t.o.v. de langste loop in de 30 dagen ervoor
+  const cand = []; for(const it of weekItems(w)){ const s = it.s; if(!['run','race'].includes(s.t) || (S.done[s.id]||{}).skip) continue; const act = m.by[s.id];
+      const km = act ? act.km||0 : s.km||0; if(km) cand.push({date:it.date, km, plan:!act && it.date >= t, name:s.title}); }
+  for(const r of runs) if(r.date >= a && r.date <= b && !cand.some(c => c.date===r.date && Math.abs(c.km-r.km) < 0.5)) cand.push({date:r.date, km:r.km, plan:false});
+  for(const c of cand){ const L = long30(c.date); if(c.km >= 10 && L > 0 && c.km > L*1.1) out.push({k:'sprong', txt:(c.plan ? 'Gepland: ' : '')+fmtDay(c.date)+' '+fmtN(c.km)+' km is '+Math.round(c.km/L*100)+'% van je langste loop in de 30 dagen ervoor ('+fmtN(L)+' km).'}); }
+  // 2. weekvolume boven de hoogste week van de laatste 12 weken
+  const st = weekStats(w); const base = Math.max(st.runPlan, st.runDone); const prev = []; for(let i=1;i<=12;i++) prev.push(weekDone(addDays(a,-7*i)));
+  const top = Math.max(0, ...prev.map(x => x.km)); if(top > 0 && base > top) out.push({k:'volume', txt:'Lopen '+fmtN(base)+' km deze week, boven je hoogste week van de laatste 12 weken ('+fmtN(top)+' km).'});
+  // 3. hoogtemeters > 2× het gemiddelde van de vorige 4 weken
+  const hm4 = prev.slice(0,4).reduce((p,x) => p+x.hm, 0)/4, vb = Math.max(st.vertPlan, st.vertDone);
+  if(vb >= 300 && hm4 > 0 && vb > hm4*2) out.push({k:'hm', txt:'Hoogtemeters '+Math.round(vb)+' m deze week, '+fmtN(vb/hm4)+'× je gemiddelde van de vorige 4 weken ('+Math.round(hm4)+' m).'});
+  // 4. intensiteit: > 3 harde sessies (RPE ≥ 7) of 2 harde dagen op rij
+  const hard = {}; for(const it of weekItems(w)){ if(Number((S.done[it.s.id]||{}).rpe) >= 7) hard[it.date] = (hard[it.date]||0)+1; }
+  for(const c of S.cardio) if(!c.del && !c.sid && Number(c.rpe) >= 7 && c.date >= a && c.date <= b) hard[c.date] = (hard[c.date]||0)+1;
+  const hn = Object.values(hard).reduce((p,q) => p+q, 0); if(hn > 3) out.push({k:'hard', txt:hn+' harde sessies (RPE ≥ 7) deze week.'});
+  const hd = Object.keys(hard).sort(); for(let i=1;i<hd.length;i++) if(addDays(hd[i-1],1)===hd[i]){ out.push({k:'hard', txt:'Twee harde dagen op rij: '+fmtDay(hd[i-1])+' en '+fmtDay(hd[i])+'.'}); break; }
+  // 5. lichaam: benen ≤ 2 of pijn ≥ 3 op 2 of meer dagen (in deze week, t/m vandaag)
+  const bad = []; for(let d = a; d <= b && d <= t; d = addDays(d,1)){ const y = dailyOf(d); const pm = Math.max(y.pain||0, ...Object.values(y.pains||{}).map(Number)); if((y.legs!=null && y.legs<=2) || pm >= 3) bad.push(d); }
+  if(bad.length >= 2) out.push({k:'lichaam', txt:'Benen ≤ 2 of pijn ≥ 3 op '+bad.length+' dagen ('+bad.map(fmtDay).join(', ')+').'});
   return out; }

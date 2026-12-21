@@ -112,6 +112,7 @@ function factsBlock(start){ const L = []; const t = today(); const end = addDays
         r.p++; if(d.skip) r.v++; else if(d.d || m.by[s.id]) r.d++; } }
     const nm = {run:'lopen', strength:'kracht', bike:'fietsen', swim:'zwemmen', hyrox:'hyrox', plyo:'plyo', mobility:'mobiliteit', race:'wedstrijd', sport:'sport'};
     L.push('- Trouw per sessietype, laatste 4 weken t/m vandaag (gedaan/gepland, vervallen): '+(Object.keys(T).length ? Object.entries(T).map(([k,r]) => (nm[k]||k)+' '+r.d+'/'+r.p+(r.v ? ' ('+r.v+' vervallen)' : '')).join(' · ') : 'geen plan')); }
+  { const sg = loadSignals(weekByStart(start)); L.push('- Signalen (§5a) deze week: '+(sg.length ? sg.map(x => x.txt).join(' ') : 'geen')); }
   { const w = weekByStart(start), m = matchWeek(w); let nd = 0, oc = 0; for(let d = start; d <= upto; d = addDays(d,1)){ nd++; const y = dailyOf(d); if(y.rd!=null || y.sl!=null || y.legs!=null || y.pain!=null || y.pains) oc++; }
     let done = 0, rpe = 0, noLog = 0; for(const it of weekItems(w)){ const s = it.s, d = S.done[s.id]||{}; if(['rest','mobility'].includes(s.t) || d.skip || !(d.d || m.by[s.id])) continue; done++; if(d.rpe) rpe++;
       if(hasEx(s) && !S.sets.some(x => x.sid===s.id && !x.del)) noLog++; }
