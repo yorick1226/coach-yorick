@@ -188,7 +188,8 @@ function seasonHtml(){ const SE = PLAN.season||[]; if(!SE.length) return ''; con
       const vp = (PLAN.races||[]).find(r => /Vondel/.test(r.name)), pa = (PLAN.races||[]).find(r => /Paris/.test(r.name));
       const g10 = 45*60+40, gm = 3.5*3600; const row = (l, v, g, gl) => '<div class="kv"><span>'+l+'<div class="small">doel '+gl+'</div></span><b style="color:'+(v <= g ? 'var(--acc)' : v <= g*1.03 ? 'var(--warn)' : 'var(--bad)')+'">'+fmtSec(v)+'</b></div>';
       if(vp && vp.date >= t) rows += row('10 km (Vondelpark)', p10, g10, 'onder 45:40');
-      if(pa && pa.date >= t) rows += row('Marathon (Parijs)', pm, gm, '3:30:00 · 4:58/km');
+      /* v4.13 (fase 3): marathon zonder kleur. Riegel is voor de marathon een optimistische bovengrens (Vickers & Vertosick 2016). */
+      if(pa && pa.date >= t) rows += '<div class="kv" id="fcmar"><span>Marathon (Parijs)<div class="small">doel 3:30:00 · 4:58/km · Riegel: optimistische bovengrens, vaak 10+ min te snel</div></span><b>'+fmtSec(pm)+'</b></div>';
       rows += '<div class="small">Schatting uit '+esc(br.name)+' ('+fmtDay(br.date)+', '+fmtN(br.km)+' km in '+fmtSec(T)+') met de Riegel-formule; voor de marathon iets strenger (exponent 1,07). Zegt niets over je duurvermogen: dat moeten de lange duurlopen laten zien.</div>'; }
     const need = Math.round(gm_tp()); h += '<div class="card" id="formcheck"><span class="eyebrow">Vormcheck</span><div class="kv"><span>Drempeltempo nu<div class="small">instelling, herijkt na races</div></span><b>'+fmtPace(tp)+'/km</b></div><div class="kv"><span>Drempel voor een comfortabele 3:30<div class="small">vuistregel: marathontempo ± 12% trager dan drempel</div></span><b>'+fmtPace(need)+'/km</b></div>'+rows+'</div>'; }
   const MS = PLAN.milestones||[]; if(MS.length){ h += '<div class="card" id="miles"><span class="eyebrow">Mijlpalen</span>'+MS.map(x => { const s = msStatus(x);
