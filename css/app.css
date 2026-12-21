@@ -394,3 +394,7 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary .eyebrow{margin:0}
 details.fold>summary .small::after{content:' ▾';color:var(--mut)}details.fold[open]>summary .small::after{content:' ▴'}
 details.fold[open]>summary{margin-bottom:6px}
+
+/* v4.17 ijkmomenten */
+.ijkbox{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.ijkbox .chips .chip{min-height:36px;min-width:0;font-size:13px;font-weight:600}

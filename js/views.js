@@ -38,6 +38,12 @@ function sessCard(it, m, opt){
   if(iv) h += '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+(iv.other?'':iv.good?'✓ ':'⚠ ')+esc(iv.txt)+'</div>'+ivBars(iv);
   if(a) h += planVsDone(s, a);
   if(a) h += '<div class="strava"><b>✓ Strava</b> '+actLine(a)+(a.laps?'<br><button class="btn link" data-laps="'+s.id+'">'+(ui.laps[s.id]?'Ronden verbergen':'Ronden tonen ('+a.laps.length+')')+'</button>'+(ui.laps[s.id]?lapsTable(a):''):'')+'</div>';
+  { const ik = !skip && ijkKind(s); if(ik && ik!=='kracht'){ const fl = ijkFlags(s.id, it.date), d0 = S.done[s.id]||{};
+      const ms = it.date <= today() ? ijkMeasurements(it.date) : []; ijkCompare(ms); const mx = ms.find(x => x.sid===s.id);
+      h += '<div class="ijkbox" id="ijk_'+s.id+'"><b>IJkmoment · '+(ik==='drempel' ? 'drempel '+esc(drempelVorm(s).key) : 'klim')+'</b><div class="small">Wijkt iets af? Tik aan; dan vergelijkt de app deze meting niet.</div>'
+        +'<div class="chips sm">'+IJK_FLAGS.map(([k,l]) => '<button class="chip'+(fl.includes(k)?' on':'')+'" data-ijf="'+s.id+'" data-v="'+k+'" data-d="'+it.date+'">'+esc(l)+'</button>').join('')+'</div>'
+        +(ik==='klim' ? '<div class="row nw"><input class="num" type="text" inputmode="numeric" placeholder="HF" data-ijhr="'+s.id+'" value="'+esc(d0.ijhr||'')+'"><span class="small" style="align-self:center">gem. HF min 10–20 (borstband)</span></div>' : '')
+        +(mx ? '<div class="small" style="margin-top:4px">'+esc(ijkLine(mx))+'</div>' : '')+'</div>'; } }
   const quick = [];
   if(!skip && !['rest','mobility'].includes(s.t) && !s.rt) quick.push('<button class="btn sm'+(hasEx(s)||done?'':' pri')+'" data-brief="'+s.id+'">Bekijk voorbereiding</button>');
   if(hasEx(s) && !skip) quick.push('<button class="btn sm pri" data-logger="'+s.id+'">Logger</button>');

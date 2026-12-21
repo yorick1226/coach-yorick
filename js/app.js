@@ -30,6 +30,9 @@ document.addEventListener('click', ev => {
     if(!cur && !(S.done[ds.done]||{}).min){ const ss = S.sets.filter(x => x.sid===ds.done && !x.del).map(x=>x.ts); if(ss.length > 1) setDone(ds.done, {min: String(Math.round((Math.max(...ss)-Math.min(...ss))/60000) + 5)}); } const f = sessById(ds.done); const auto = f && matchWeek(f.w).by[ds.done];
     if(auto && !cur){ toast('Al gedaan volgens Strava'); return; } setDone(ds.done, {d:!cur}); if(!cur){ ui.pop = ds.done; ui.popDay = f ? f.date : null; setTimeout(() => { ui.pop = ui.popDay = null; }, 900); } rerender(); return; }
   if(ds.norpe){ setDone(ds.norpe, {norpe:true}); rerender(); return; }
+  if(ds.ijf){ const d = S.done[ds.ijf]||{}, f = ds.v; const on = ijkFlags(ds.ijf, ds.d).includes(f); let c = (d.ijc||[]).slice(), x = (d.ijx||[]).slice();
+    if(on){ c = c.filter(z => z!==f); if(ijkAutoFlags(ds.d).includes(f) && !x.includes(f)) x.push(f); } else { if(!c.includes(f)) c.push(f); x = x.filter(z => z!==f); }
+    setDone(ds.ijf, {ijc: c.length ? c : null, ijx: x.length ? x : null}); rerender(); return; }
   if(ds.srpe){ const cur = (S.done[ds.srpe]||{}).rpe, v = Number(ds.v); setDone(ds.srpe, {rpe: cur===v ? null : v}); rerender(); return; }
   if(ds.open){ ui.open[ds.open] = b.dataset.isopen!=='1'; rerender(); return; }
   if(b.id==='ring'){ $('timer').classList.toggle('ctl'); return; }
@@ -158,6 +161,7 @@ document.addEventListener('change', ev => { const t = ev.target, ds = t.dataset;
   if(t.id==='c_sport'){ $('c_wbox').style.display = t.value==='bike' ? '' : 'none'; updCalc(); }
   if(ds.min) setDone(ds.min, {min:t.value});
   if(ds.note) setDone(ds.note, {note:t.value});
+  if(ds.ijhr) setDone(ds.ijhr, {ijhr:t.value || null});
   if(ds.ct) setAns(ds.ct, t.value);
   if(ds.dly){ ui.dailyEdit[ui.day || today()] = true; setDaily(ui.day || today(), ds.dly, num(t.value)); if(['rd','sl'].includes(ds.dly)) rerender(); }
   if(ds.avmin) setAvail(ds.avmin, ds.i, {min:t.value});

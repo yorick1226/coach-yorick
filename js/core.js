@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.16.0';
+const APP_VERSION = '4.17.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -566,6 +566,50 @@ function weekDone(a){ const b = addDays(a,6); const pw = weekByStart(a); const m
   for(const x of actsIn(a,b)) if(RUNS.includes(x.sport)){ km += x.km||0; hm += x.hm||0; long = Math.max(long, x.km||0); }
   for(const c of manualUnlinked(a,b,m)) if(['run','trail'].includes(c.sport)){ km += c.km||0; hm += c.hm||0; long = Math.max(long, c.km||0); }
   return {km, hm, long}; }
+/* v4.17 (fase 6, D2): ijkmomenten. Vergelijken alleen binnen dezelfde vorm en bij vergelijkbare omstandigheden; geen kleur, geen oordeel.
+   drempel: herkend aan de titel ("Drempel 4 × 8 min"), HF en tempo uit Strava-ronden (herhaling 2 t/m laatste);
+   klim: sessie met "ijk":"klim", HF min 10–20 handmatig; kracht: topset back squat (SQ) of bankdrukken (BP), vergelijken bij hetzelfde gewicht en RIR. */
+const IJK_FLAGS = [['warm','warm (> 20 °C)'],['wind','harde wind'],['benen','dag na zware benen'],['slaap','slecht geslapen'],['ziek','ziek'],['anders','ander parcours of loopband']];
+const IJK_LIFTS = ['SQ','BP'];
+function drempelVorm(s){ const m = (s.title||'').match(/(\d+)\s*×\s*(\d+(?:[.,]\d+)?)\s*min/); return m ? {n:+m[1], min:+m[2].replace(',','.'), key:m[1]+' × '+m[2]+' min'} : null; }
+function ijkKind(s){ if(!s) return null; if(s.ijk) return s.ijk; if(s.t==='run' && /drempel/i.test(s.title||'') && drempelVorm(s)) return 'drempel'; return null; }
+function ijkAutoFlags(date){ const out = []; const y = addDays(date,-1); const w = weekByStart(mondayOf(y));
+  for(const it of weekItems(w)) if(it.date===y && it.s.t==='strength' && /lower|benen/i.test(it.s.title||'') && ((S.done[it.s.id]||{}).d || S.sets.some(x => x.sid===it.s.id && work(x)))) out.push('benen');
+  return out; }
+function ijkFlags(sid, date){ const d = S.done[sid]||{}; const f = new Set(d.ijc||[]); if(!(d.ijx||[]).includes('benen')) for(const x of ijkAutoFlags(date)) f.add(x); return [...f]; }
+function ijkMeasurements(upto){ upto = upto || today(); const out = [];
+  for(const w of (PLAN.weeks||[])){ if(!w.days.length || w.start > upto) continue; const m = matchWeek(w);
+    for(const it of weekItems(w)){ const s = it.s, k = ijkKind(s), d = S.done[s.id]||{}; if(!k || k==='kracht' || it.date > upto || d.skip) continue;
+      if(k==='drempel'){ const v = drempelVorm(s), a = m.by[s.id]; const r = {kind:'drempel', key:v.key, date:it.date, sid:s.id, flags:ijkFlags(s.id, it.date), val:null, unit:'bpm', pace:null, note:''};
+        if(!a){ if(d.d){ r.note = 'geen Strava-activiteit'; out.push(r); } continue; }
+        /* werkronden = tempo ≤ bovengrens + 6%; aaneengesloten werkronden (auto-laps van 1 km) samenvoegen tot één herhaling */
+        const T = l => l.mv || l.sec, hi = ((s.tgt||{}).pace||[])[1] || Number(setting('tpace')) || 275; const segs = []; let cur = null;
+        for(const l of (a.laps||[])){ if(l.m >= 150 && T(l)/(l.m/1000) <= hi*1.06){ if(!cur) segs.push(cur = {m:0, t:0, hs:0, ht:0}); cur.m += l.m; cur.t += T(l); if(l.hr != null){ cur.hs += l.hr*T(l); cur.ht += T(l); } } else cur = null; }
+        const reps = segs.filter(r => r.t >= v.min*60*0.75 && r.t <= v.min*60*1.3).map(r => ({m:r.m, sec:r.t, hr: r.ht >= r.t*0.9 ? r.hs/r.ht : null}));
+        if(reps.length < 2){ r.note = 'herhalingen niet als ronden te vinden'; out.push(r); continue; }
+        const use = reps.slice(1), hs = use.map(l => l.hr).filter(h => h != null); r.reps = reps.length;
+        r.pace = use.reduce((p,l) => p+l.sec, 0) / (use.reduce((p,l) => p+l.m, 0)/1000);
+        if(hs.length === use.length) r.val = Math.round(hs.reduce((p,q) => p+q, 0)/hs.length); else r.note = 'HF niet leesbaar (sleutel?)';
+        out.push(r); }
+      else if(k==='klim'){ const hr = num(d.ijhr); if(d.d || hr) out.push({kind:'klim', key:'20 min · anker', date:it.date, sid:s.id, flags:ijkFlags(s.id, it.date), val:hr||null, unit:'bpm', note: hr ? '' : 'HF min 10–20 niet ingevuld'}); } } }
+  const byDay = {}; for(const x of S.sets) if(work(x) && IJK_LIFTS.includes(x.code) && x.kg && x.date <= upto){ const k = x.date+'|'+x.code; (byDay[k] = byDay[k] || []).push(x); }
+  for(const k in byDay){ const xs = byDay[k], kg = Math.max(...xs.map(x => x.kg)), top = xs.filter(x => x.kg===kg).sort((p,q) => q.reps-p.reps)[0];
+    out.push({kind:'kracht', key:EXN(top.code).n.replace(/ \(.*\)$/,'')+' '+fmtKg(kg)+' kg'+(top.rir!=null ? ' @RIR '+top.rir : ''), date:top.date, sid:top.sid, flags:top.sid ? ijkFlags(top.sid, top.date) : [], val:top.reps, unit:'reps', note:''}); }
+  return out.sort((p,q) => p.date.localeCompare(q.date)); }
+/* Per groep (soort + vorm): verschil met de vorige vergelijkbare meting en of het 2× op rij dezelfde kant op gaat (drempel HF ≥ 3, kracht ≥ 2 reps). */
+function ijkCompare(ms){ const G = {}; for(const x of ms) (G[x.kind+'|'+x.key] = G[x.kind+'|'+x.key] || []).push(x);
+  const thr = k => k==='kracht' ? 2 : 3;
+  for(const g of Object.values(G)){ let prev = null, lastDiff = null;
+    for(const x of g){ x.cmp = x.val != null && !x.flags.length; if(!x.cmp){ x.diff = null; continue; }
+      if(prev){ x.diff = x.val - prev.val; x.prevDate = prev.date; x.prevVal = prev.val;
+        x.twice = lastDiff != null && Math.abs(x.diff) >= thr(x.kind) && Math.abs(lastDiff) >= thr(x.kind) && Math.sign(x.diff) === Math.sign(lastDiff) ? (x.diff < 0 ? 'lager' : 'hoger') : null;
+        lastDiff = x.diff; } else x.diff = null;
+      prev = x; } }
+  return G; }
+function ijkLine(x){ const fl = x.flags.map(f => (IJK_FLAGS.find(z => z[0]===f)||[f,f])[1]);
+  const v = x.unit==='bpm' ? 'HF '+(x.val != null ? x.val : '–') : (x.val != null ? x.val+' '+x.unit : '–');
+  return fmtDay(x.date)+': '+v+(x.pace ? ', '+fmtPace(x.pace)+'/km' : '')+(x.reps ? ' · '+x.reps+' herhalingen herkend, gemeten vanaf de 2e' : '')+(x.note ? ' · '+x.note : '')
+    +(fl.length ? ' · niet vergelijkbaar: '+fl.join(', ') : x.diff != null ? ' · vorige vergelijkbare '+fmtDay(x.prevDate)+' '+x.prevVal+' → '+(x.diff > 0 ? '+' : '')+x.diff+(x.twice ? ' · 2× op rij '+x.twice : '') : x.cmp ? ' · eerste vergelijkbare meting' : ''); }
 function loadWarnings(w){
   const st = weekStats(w); const prev = [1,2,3,4].map(i => weekDone(addDays(w.start, -7*i))); const out = [];
   const avg3 = (prev[0].km + prev[1].km + prev[2].km)/3; const base = Math.max(st.runPlan, st.runDone);

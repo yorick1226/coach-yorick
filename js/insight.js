@@ -181,7 +181,14 @@ function rInsight(){
   h += PER + '<div class="card" id="runwk"><h3>Hardlopen km/week</h3>'+barSvg(wk.map(x=>x.km), lab)+'</div>';
   h += '<div class="card"><h3>Looptijd rustig / matig / hard</h3>'+stackSvg(splits, lab)+'<div class="small">Per ronde ingedeeld waar ronden bekend zijn (tempo t.o.v. drempel), anders per sessie op gemiddelde HF (rustig ≤ '+easyHr()+', hard ≥ 160) of tempo. Grof, maar laat het patroon zien. Richting ≥ 75–80% rustig.</div></div>';
   h += '<div class="card"><h3>Hoogtemeters/week</h3>'+barSvg(wk.map(x=>x.hm), lab)+'</div>';
-  sec('overzicht'); h += '<div class="card"><h3>Trainingsuren per week <span class="small">12 weken</span></h3>'+barSvg(w12.map(x=>x.sec/3600), l12, {fmt:v=>fmtN(v)})+'</div>';
+  sec('overzicht'); { const ms = ijkMeasurements(t); const G = ijkCompare(ms); const keys = Object.keys(G).sort();
+    const NM = {drempel:'Drempel', klim:'Klim', kracht:'Kracht'};
+    h += '<div class="card" id="ijkcard"><h3>IJkmomenten</h3><div class="small">Vergeleken binnen dezelfde vorm, alleen bij vergelijkbare omstandigheden. Een verschil telt pas als het 2× op rij dezelfde kant op gaat (HF ≥ 3 slagen, kracht ≥ 2 reps). Geen oordeel: dat doen jij en de coach.</div>';
+    if(!keys.length) h += '<div class="mut" style="margin-top:6px">Nog geen ijkmomenten. Drempelsessies met een vorm in de titel ("4 × 8 min") tellen vanzelf mee; klim via het plan; kracht via back squat en bankdrukken in de logger.</div>';
+    for(const k of keys){ const [kind, key] = k.split('|'); const g = G[k].slice(-5).reverse();
+      h += '<div style="margin-top:10px"><b>'+NM[kind]+' · '+esc(key)+'</b>'+g.map(x => '<div class="small">'+esc(ijkLine(x))+'</div>').join('')+'</div>'; }
+    h += '<div class="small" style="margin-top:8px">Aeroob: zie de kaart aerobe efficiëntie onder Lopen.</div></div>'; }
+  h += '<div class="card"><h3>Trainingsuren per week <span class="small">12 weken</span></h3>'+barSvg(w12.map(x=>x.sec/3600), l12, {fmt:v=>fmtN(v)})+'</div>';
   sec('fietsen'); { const bk = weeks.map(a => actsIn(a, addDays(a,6)).filter(x => /Ride/.test(x.sport||'')).reduce((p,x) => p + (x.sec||0)/3600, 0)
       + S.cardio.filter(c => !c.del && c.sport==='bike' && c.date >= a && c.date <= addDays(a,6) && !c.sid).reduce((p,c) => p + (c.sec||0)/3600, 0));
     const rides = (STRAVA.activities||[]).filter(x => /Ride/.test(x.sport||'') && x.w).sort((p,q) => q.date.localeCompare(p.date)).slice(0,5);
