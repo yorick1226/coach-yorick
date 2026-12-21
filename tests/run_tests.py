@@ -355,6 +355,14 @@ def features(pg, shots=True):
     ok("SAMENVATTING" in txt and "Rustige runs te hard:" in txt and txt.index("SAMENVATTING") < txt.index("DI 17 NOV"), "export begint met samenvatting")
     ok("Oura readiness 55" in txt and "pijn Kuit L 5" in txt, "export bevat Oura-ochtendcheck en pijn per plek")
     ok("afgevinkt zonder te loggen; telt als gepland" in txt, "afvinken zonder loggen is prima en staat in de export")
+    # v4.15 (fase 4): FEITEN-blok bovenaan, alleen getallen
+    ok("FEITEN" in txt and txt.index("FEITEN") < txt.index("SAMENVATTING"), "export begint met FEITEN-blok")
+    fb = txt[txt.index("FEITEN"):txt.index("SAMENVATTING")]
+    pt = pg.evaluate("weekText('2026-11-09')"); pf = pt[pt.index("FEITEN"):pt.index("SAMENVATTING")]
+    ok(all(k in pf for k in ("Lopen km/week, 12 weken:", "grens +30%", "Langste loop deze week", "signaal > 2×", "Uren per sport", "Harde sessies (RPE ≥ 7)", "Trouw per sessietype", "Datakwaliteit deze week")), "FEITEN: volume, sprong, hoogtemeters, uren, intensiteit, trouw, datakwaliteit")
+    ok(not any(k in (fb+pf).lower() for k in (" te hard", "groen", "rood", "oranje", "goed", "slecht")), "FEITEN bevat geen oordelen van de app")
+    ok(fb.count("W") >= 12 and len(fb.splitlines()) <= 12, f"FEITEN blijft compact ({len(fb.splitlines())} regels)")
+    cw = pg.evaluate("weekText(mondayOf(today()))"); ok("week loopt nog: geen vergelijking" in cw, "lopende week: geen procentvergelijking")
     if shots: pg.screenshot(path=str(OUT/"checkin.png"))
     # Lichaam: weekmeting + InBody-import (testdata, geen echte metingen in de repo)
     pg.click("#bodysum"); pg.fill("#b_w", "76,8"); pg.fill("#b_waist", "80"); pg.click("#b_save")

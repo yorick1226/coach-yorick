@@ -78,9 +78,49 @@ function setPains(d, p){ const x = S.daily[d] || (S.daily[d] = {}); if(Object.ke
 function setDaily(d, k, v){ const x = S.daily[d] || (S.daily[d] = {}); if(v===null) delete x[k]; else x[k] = v; x.ts = Date.now(); enqueue('daily', d, d, x); }
 
 /* ---------- export ---------- */
+/* v4.15 (fase 4): FEITEN-blok bovenaan de export. Alleen getallen, geen oordelen; de coach neemt ze over en rekent niet opnieuw. */
+function factsBlock(start){ const L = []; const t = today(); const end = addDays(start, 6), upto = end < t ? end : t;
+  const wk = i => addDays(start, -7*i); const lbl = a => 'W'+weekIdOf(a).split('-W')[1];
+  const runsAll = (STRAVA.activities||[]).filter(x => RUNS.includes(x.sport)).map(x => ({date:x.date, km:x.km||0}))
+    .concat(S.cardio.filter(c => !c.del && ['run','trail'].includes(c.sport) && !(c.sid && (STRAVA.activities||[]).some(a => a.date===c.date && RUNS.includes(a.sport)))).map(c => ({date:c.date, km:c.km||0})));
+  const W = []; for(let i=11;i>=0;i--){ const a = wk(i); W.push(Object.assign({a}, weekDone(a))); }
+  const cur = W[11], prev = W.slice(0,11), avgOf = (xs, k) => xs.length ? xs.reduce((p,x) => p+x[k], 0)/xs.length : 0;
+  const p3 = avgOf(prev.slice(-3), 'km'), p4 = avgOf(prev.slice(-4), 'km'), p11 = avgOf(prev, 'km'); const top = prev.reduce((b,x) => !b || x.km > b.km ? x : b, null);
+  const pct = (a, b) => b > 0 ? (a >= b ? '+' : '')+Math.round((a/b-1)*100)+'%' : 'n.v.t.';
+  L.push('FEITEN (berekend door de app t/m '+fmtDay(upto)+'; neem deze getallen over en reken ze niet opnieuw uit)');
+  if(end >= t) L.push('- Let op: deze week loopt nog; cijfers van deze week zijn tot en met vandaag.');
+  L.push('- Lopen km/week, 12 weken: '+W.map(x => lbl(x.a)+' '+fmtN(x.km)).join(' · '));
+  const part = end >= t;
+  L.push('- Lopen deze week '+fmtN(cur.km)+' km · gem. vorige 3 wk '+fmtN(p3)+(part ? ' (week loopt nog: geen vergelijking)' : ' ('+pct(cur.km, p3)+'; grens +30%)')+' · gem. vorige 4 wk '+fmtN(p4)+' · gem. vorige 11 wk '+fmtN(p11)+' · hoogste week daarvan '+(top ? fmtN(top.km)+' ('+lbl(top.a)+')' : '–'));
+  { const wr = runsAll.filter(r => r.date >= start && r.date <= end).sort((p,q) => q.km - p.km)[0];
+    if(wr){ const pr = runsAll.filter(r => r.date >= addDays(wr.date,-30) && r.date < wr.date).sort((p,q) => q.km - p.km)[0];
+      L.push('- Langste loop deze week '+fmtN(wr.km)+' km ('+fmtDay(wr.date)+') · langste in de 30 dagen ervoor '+(pr ? fmtN(pr.km)+' km ('+fmtDay(pr.date)+') · verhouding '+Math.round(wr.km/pr.km*100)+'% (signaal > 110%)' : 'geen')); }
+    else L.push('- Langste loop deze week: geen loop'); }
+  { const h4 = avgOf(prev.slice(-4), 'hm'); L.push('- Hoogtemeters lopen deze week '+Math.round(cur.hm)+' · gem. vorige 4 wk '+Math.round(h4)+(h4 > 0 && !part ? ' · factor '+fmtN(cur.hm/h4)+'× (signaal > 2×)' : '')); }
+  { const cat = sp => RUNS.includes(sp) || ['run','trail'].includes(sp) ? 'lopen' : /Ride/.test(sp) || sp==='bike' ? 'fietsen' : /Swim/.test(sp) || sp==='swim' ? 'zwemmen' : sp==='WeightTraining' ? 'kracht' : 'overig';
+    const hrs = a => { const b = addDays(a,6), o = {lopen:0, fietsen:0, zwemmen:0, kracht:0, overig:0}; const m = matchWeek(weekByStart(a));
+      for(const x of actsIn(a,b)) o[cat(x.sport)] += (x.sec||0)/3600; for(const c of manualUnlinked(a,b,m)) o[cat(c.sport)] += (c.sec||0)/3600; return o; };
+    const hc = hrs(start), hp = [1,2,3,4].map(i => hrs(wk(i)));
+    L.push('- Uren per sport deze week (gem. vorige 4 wk): '+Object.keys(hc).map(k => k+' '+fmtN(hc[k])+' ('+fmtN(hp.reduce((p,x) => p+x[k], 0)/4)+')').join(' · ')+' · kracht = Strava-krachtsessies'); }
+  { const hard = {}; const w = weekByStart(start);
+    for(const it of weekItems(w)){ const d = S.done[it.s.id]||{}; if(Number(d.rpe) >= 7 && it.date >= start && it.date <= end) hard[it.date] = (hard[it.date]||0)+1; }
+    for(const c of S.cardio) if(!c.del && !c.sid && Number(c.rpe) >= 7 && c.date >= start && c.date <= end) hard[c.date] = (hard[c.date]||0)+1;
+    const ds = Object.keys(hard).sort(); let run = 0, best = 0, prevD = null; for(const d of ds){ run = prevD && addDays(prevD,1)===d ? run+1 : 1; best = Math.max(best, run); prevD = d; }
+    L.push('- Harde sessies (RPE ≥ 7) deze week: '+ds.reduce((p,d) => p+hard[d], 0)+(ds.length ? ' ('+ds.map(fmtDay).join(', ')+')' : '')+' · meeste harde dagen op rij: '+best+' · alleen sessies met ingevulde RPE'); }
+  { const T = {}; for(let i=3;i>=0;i--){ const a = wk(i), w = weekByStart(a); if(!w) continue; const m = matchWeek(w);
+      for(const it of weekItems(w)){ const s = it.s; if(['rest'].includes(s.t) || it.date > upto) continue; const d = S.done[s.id]||{}; const r = T[s.t] || (T[s.t] = {p:0, d:0, v:0});
+        r.p++; if(d.skip) r.v++; else if(d.d || m.by[s.id]) r.d++; } }
+    const nm = {run:'lopen', strength:'kracht', bike:'fietsen', swim:'zwemmen', hyrox:'hyrox', plyo:'plyo', mobility:'mobiliteit', race:'wedstrijd', sport:'sport'};
+    L.push('- Trouw per sessietype, laatste 4 weken t/m vandaag (gedaan/gepland, vervallen): '+(Object.keys(T).length ? Object.entries(T).map(([k,r]) => (nm[k]||k)+' '+r.d+'/'+r.p+(r.v ? ' ('+r.v+' vervallen)' : '')).join(' · ') : 'geen plan')); }
+  { const w = weekByStart(start), m = matchWeek(w); let nd = 0, oc = 0; for(let d = start; d <= upto; d = addDays(d,1)){ nd++; const y = dailyOf(d); if(y.rd!=null || y.sl!=null || y.legs!=null || y.pain!=null || y.pains) oc++; }
+    let done = 0, rpe = 0, noLog = 0; for(const it of weekItems(w)){ const s = it.s, d = S.done[s.id]||{}; if(['rest','mobility'].includes(s.t) || d.skip || !(d.d || m.by[s.id])) continue; done++; if(d.rpe) rpe++;
+      if(hasEx(s) && !S.sets.some(x => x.sid===s.id && !x.del)) noLog++; }
+    L.push('- Datakwaliteit deze week: ochtendcheck '+oc+'/'+nd+' dagen · RPE bij '+rpe+'/'+done+' gedane sessies · krachtsessies zonder gelogde sets '+noLog+' · Strava bijgewerkt '+(STRAVA.updated ? fmtDay(STRAVA.updated) : 'onbekend')+' · hartslag '+(HRSTATE.st==='ok' ? 'leesbaar' : HRSTATE.st)); }
+  return L; }
 function weekText(start){
   const w = weekByStart(start); const wid = weekIdOf(start); const end = addDays(start, 6); const L = []; const m = matchWeek(w);
   L.push('WEEK '+wid+' ('+fmtDay(start)+' – '+fmtDay(end)+')'+(w?' · '+w.phase+' · '+w.status:'')+' · app '+APP_VERSION);
+  L.push(''); L.push(...factsBlock(start));
   if(w && w.days.length){ const st = weekStats(w); const sp = st.split; const pains = {}; for(let i=0;i<7;i++){ const y = dailyOf(addDays(start,i)); for(const [k,v] of Object.entries(y.pains||{})) pains[k] = Math.max(pains[k]||0, v); }
     L.push(''); L.push('SAMENVATTING');
     L.push('- Naleving: '+st.sessDone+'/'+st.sessPlan+' sessies'+(st.skipped?' ('+st.skipped+' vervallen)':'')+' · lopen '+fmtN(st.runDone)+'/'+fmtN(st.runPlan)+' km · '+Math.round(st.vertDone)+' hm · '+fmtH(st.secDone));
