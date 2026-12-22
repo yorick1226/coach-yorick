@@ -665,6 +665,13 @@ def browser_tests(cur, prev):
         p4.evaluate("""(() => { const sid = '2026-11-16-a', code = 'BP'; S.sets.push({id:'t|prev|1', date:'2026-11-09', sid:'2026-11-09-x', code, pc:code, kg:60, reps:8, rir:2, ts:1}); go(() => { ui.tab = 'log'; ui.sid = sid; }); })()""")
         p4.wait_for_selector("#v6step_BP"); p4.fill('[data-rkg="2026-11-16-a|BP|0"]', "62,5"); p4.fill('[data-rreps="2026-11-16-a|BP|0"]', "8"); p4.click('#v6step_BP [data-rset="BP"]'); p4.wait_for_timeout(150)
         ok("+2,5 kg" in p4.inner_text("#ex_BP .stab") and "t.o.v. vorige keer" in p4.inner_text("#toast"), "logger: gelogde set toont het verschil, ook in de melding")
+        ok(p4.locator("#ex_BP .sr.ok.v6fl").count() == 1, "beweging: zojuist gelogde set licht op")
+        p4.wait_for_timeout(1000); p4.evaluate("rerender()"); ok(p4.locator(".sr.v6fl").count() == 0, "beweging: oplichten maar één keer")
+        p4.evaluate("v6Finish('Testsessie')"); ok(p4.locator("#v6fin").count() == 1 and p4.evaluate("getComputedStyle(document.getElementById('v6fin')).pointerEvents") == "none", "afrondmoment verschijnt en blokkeert geen tikken")
+        p4.wait_for_timeout(1500); ok(p4.locator("#v6fin").count() == 0, "afrondmoment verdwijnt vanzelf")
+        bz = p4.evaluate("""(() => { const sid = '2026-11-24-b', f = sessById(sid); if(!f) return null; const m = matchWeek(f.w); const before = v6Spec(f, m).includes('v6live');
+            S.sets.push({id:'t|bz|1', date:f.date, sid, code:'BP', pc:'BP', kg:60, reps:8, ts:2}); const after = v6Spec(f, m).includes('v6live'); S.sets = S.sets.filter(x => x.id !== 't|bz|1'); return [before, after]; })()""")
+        if bz: ok(bz == [False, True], f"sessie met gelogde sets maar nog niet gedaan heet 'bezig' ({bz})")
         vp = p4.viewport_size; p4.set_viewport_size({"width": 1366, "height": 860}); p4.click('#tabs [data-tab="vandaag"]'); p4.wait_for_timeout(250)
         nb = p4.evaluate("(() => { const r = document.getElementById('tabs').getBoundingClientRect(); return [r.left, r.width, r.height]; })()")
         ok(p4.locator(".v6cols .v6col.side").count() == 1 and nb[0] == 0 and nb[1] < 260 and nb[2] > 700 and p4.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"desktop: zijbalk links en Vandaag in twee kolommen ({nb})")

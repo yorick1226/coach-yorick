@@ -15,7 +15,7 @@ function v6Dial(v, band, low){
   const arc = (p0, p1, r) => { const a = pt(p0, r), b = pt(p1, r), large = (p1-p0)*2.7 > 180 ? 1 : 0; return 'M'+a[0].toFixed(1)+','+a[1].toFixed(1)+'A'+r+','+r+' 0 '+large+' 1 '+b[0].toFixed(1)+','+b[1].toFixed(1); };
   const col = low ? 'var(--warn)' : 'var(--pur)';
   if(band) t += '<path d="'+arc(band[0], band[1], R-13)+'" fill="none" stroke="color-mix(in srgb, var(--pur2) 30%, transparent)" stroke-width="6" stroke-linecap="round"/>';
-  if(v != null){ const m = pt(v, R-13); t += '<path d="'+arc(0, Math.max(.5, v), R-13)+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round"/><circle cx="'+m[0].toFixed(1)+'" cy="'+m[1].toFixed(1)+'" r="3.5" fill="'+col+'"/>'; }
+  if(v != null){ const m = pt(v, R-13); const an = !ui.v6dialed ? ' class="v6dv" pathLength="1"' : ''; ui.v6dialed = true; t += '<path'+an+' d="'+arc(0, Math.max(.5, v), R-13)+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round"/><circle cx="'+m[0].toFixed(1)+'" cy="'+m[1].toFixed(1)+'" r="3.5" fill="'+col+'"/>'; }
   t += '<text x="'+c+'" y="'+(c+5)+'" text-anchor="middle" class="v6dn">'+(v==null?'–':v)+'</text><text x="'+c+'" y="'+(c+21)+'" text-anchor="middle" class="v6ds">readiness</text>';
   return '<svg class="v6dial" viewBox="0 0 '+S0+' '+S0+'" width="'+S0+'" height="'+S0+'" aria-hidden="true">'+t+'</svg>';
 }
@@ -121,7 +121,7 @@ function v6Targets(s, a){ const t = [], d = s.detail || '';
 function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], done = !st.skip && (st.d || !!a);
   const race = s.t === 'race', alt = st.alt && !done, tt = alt ? [] : v6Targets(s, done ? a : null);
   const kick = (TYPE_ICON[s.t]||'')+'<span>'+(race ? 'Wedstrijd' : TYPE_LABEL[s.t] || s.t)+'</span>'
-    + (st.skip ? '<span class="pill o">vervallen</span>' : done ? '<span class="pill g">gedaan</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '');
+    + (st.skip ? '<span class="pill o">vervallen</span>' : done ? '<span class="pill g">gedaan</span>' : S.sets.some(x => x.sid===s.id && !x.del) ? '<span class="pill v6live"><i></i>bezig</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '');
   const cta = [];
   if(!o.dim && !st.skip){
     if(hasEx(s)) cta.push('<button class="btn pri" data-logger="'+s.id+'">'+(done ? 'Logger' : 'Start logger')+'</button>');
@@ -242,3 +242,11 @@ const V6MQ = window.matchMedia ? matchMedia('(min-width:1024px)') : null;
 function v6Wide(){ return !!(V6MQ && V6MQ.matches); }
 if(V6MQ){ const f = () => { if(v6On() && ui.tab === 'vandaag' && typeof rerender === 'function'){ const a = document.activeElement; if(!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) rerender(); } };
   if(V6MQ.addEventListener) V6MQ.addEventListener('change', f); else if(V6MQ.addListener) V6MQ.addListener(f); }
+
+/* v4.34: afrondmoment. Kort scherm met een getekend vinkje als je een sessie op Vandaag of in de logger afrondt.
+   Blokkeert geen tikken (pointer-events: none) en verdwijnt na ruim een seconde; niet bij minder beweging. */
+function v6Finish(title){ if(!v6On() || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const old = document.getElementById('v6fin'); if(old) old.remove();
+  const el = document.createElement('div'); el.id = 'v6fin'; el.className = 'v6fin'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<svg viewBox="0 0 64 64" width="72" height="72"><circle class="r" cx="32" cy="32" r="29" pathLength="1"/><path d="M20 33l8 8 16-17" pathLength="1"/></svg><b>Gedaan</b><span>'+esc(title)+'</span>';
+  document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1000); setTimeout(() => el.remove(), 1400); }

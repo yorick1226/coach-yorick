@@ -417,7 +417,7 @@ function setTable(s, e, code, now, prev, sug){ const u = unitOf(code), X = EXN(c
   if(showT) h += '<div class="stab'+(hasKg?'':' nokg')+'"><div class="sh"><span>Set</span><span>Vorige</span>'+(hasKg?'<span>kg</span>':'')+'<span>'+ul+'</span><span></span></div>';
   let wn = 0, kn = 0; const pvStr = x => x ? (x.kg?fmtKg(x.kg)+'×':'')+x.reps : '–';
   for(const x of now){ const lab = x.wu ? 'W'+(++wn) : String(++kn); const p = prev && !x.wu ? prev[kn-1] : null;
-    h += '<div class="sr ok'+(x.wu?' wu':'')+'"><span class="sn">'+lab+'</span><span class="pv">'+pvStr(p)+v6DeltaHtml(x, p)+'</span>'+(hasKg?'<span class="v">'+(x.kg!=null?fmtKg(x.kg):'–')+'</span>':'')+'<span class="v">'+x.reps+(x.rir!=null?'<i>@'+x.rir+'</i>':'')+'</span><button class="sx" data-del="'+x.id+'" aria-label="Set verwijderen">×</button></div>'; }
+    h += '<div class="sr ok'+(x.wu?' wu':'')+(x.id===ui.v6flash?' v6fl':'')+'"><span class="sn">'+lab+'</span><span class="pv">'+pvStr(p)+v6DeltaHtml(x, p)+'</span>'+(hasKg?'<span class="v">'+(x.kg!=null?fmtKg(x.kg):'–')+'</span>':'')+'<span class="v">'+x.reps+(x.rir!=null?'<i>@'+x.rir+'</i>':'')+'</span><button class="sx" data-del="'+x.id+'" aria-label="Set verwijderen">×</button></div>'; }
   const v6 = v6On();
   if(!v6) R.forEach((r, k) => { const p = prev ? prev[kn + k] || null : null; const lab = r.wu ? 'W' : String(kn + k + 1);
     h += '<div class="sr'+(r.wu?' wu':'')+'" data-row="'+rk+'|'+k+'"><button class="sn" data-rwu="'+rk+'|'+k+'" aria-label="Opwarmset aan/uit">'+lab+'</button><span class="pv">'+pvStr(p)+'</span>'+(hasKg?'<input type="text" inputmode="decimal" data-rkg="'+rk+'|'+k+'" value="'+esc(r.kg==null?'':String(r.kg).replace('.', ','))+'" placeholder="'+(X.eq==='bw'?'0':'kg')+'">':'')+'<input type="text" inputmode="numeric" data-rreps="'+rk+'|'+k+'" value="'+esc(r.reps==null?'':String(r.reps))+'"><button class="sok" data-rset="'+code+'" data-k="'+k+'" aria-label="Set loggen">✓</button></div>'; });
@@ -440,6 +440,7 @@ function logSet(code, reps, extra, opt){
   const e = sessEx(f.s).find(x => cOf(f.s.id, x)===code) || {};
   const inp = document.querySelector('[data-kg="'+code+'"]'); const kg = opt ? opt.kg : inp ? num(inp.value) : null;
   const ts = Date.now(); const id = f.s.id+'|'+code+'|'+ts; const rk = f.s.id+'|'+code;
+  ui.v6flash = id; setTimeout(() => { if(ui.v6flash === id) ui.v6flash = null; }, 900);
   const rec = Object.assign({id, date:f.date, sid:f.s.id, code, pc:e.c, kg, reps:Number(reps), ts}, extra||{});
   if(opt ? opt.wu : ui.wu[rk]) rec.wu = true;
   else if(unitOf(code)==='kg' && !EXN(code).time && e.rir!==0) rec.rir = ui.rir[rk] ?? e.rir;

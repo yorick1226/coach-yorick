@@ -545,3 +545,26 @@ html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weigh
  .v6col.side{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding-right:4px}
  .v6col.side > .secttl:first-child{margin-top:0}
 }
+/* v4.34 nieuw ontwerp: reactie op tikken en beweging, uit bij 'minder beweging' */
+.pill.v6live{color:var(--pur2);background:color-mix(in srgb, var(--pur) 16%, transparent);display:inline-flex;align-items:center;gap:5px}
+.pill.v6live i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.v6fin{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:10px;pointer-events:none;background:color-mix(in srgb, var(--bg) 82%, transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-align:center;padding:24px}
+.v6fin svg{fill:none;stroke:var(--moss);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.v6fin b{font-size:24px;font-weight:600}.v6fin span{font-size:15px;color:var(--tx2);max-width:300px}
+@media (prefers-reduced-motion: no-preference){
+ html[data-look="amethyst"] .btn,html[data-look="amethyst"] .v6b,html[data-look="amethyst"] .v6rchk,html[data-look="amethyst"] nav.tabs button,html[data-look="amethyst"] .v6tb{transition:transform 120ms cubic-bezier(.2,.8,.2,1),background-color 120ms,border-color 120ms}
+ html[data-look="amethyst"] .btn:active,html[data-look="amethyst"] .v6rchk:active,html[data-look="amethyst"] nav.tabs button:active{transform:scale(.97)}
+ html[data-look="amethyst"] .v6b:active{transform:scale(.94)}
+ .v6dial .v6dv{stroke-dasharray:1;stroke-dashoffset:1;animation:v6draw 900ms 80ms cubic-bezier(.2,.8,.2,1) forwards}
+ .stab .sr.v6fl{animation:v6flash 900ms cubic-bezier(.2,.8,.2,1)}
+ .pill.v6live i{animation:v6beat 1.6s cubic-bezier(.2,.8,.2,1) infinite}
+ .v6fin{animation:v6fade 220ms cubic-bezier(.2,.8,.2,1)}
+ .v6fin.out{opacity:0;transition:opacity 380ms}
+ .v6fin .r{stroke-dasharray:1;stroke-dashoffset:1;animation:v6draw 600ms cubic-bezier(.2,.8,.2,1) forwards}
+ .v6fin path{stroke-dasharray:1;stroke-dashoffset:1;animation:v6draw 380ms 420ms cubic-bezier(.2,.8,.2,1) forwards}
+}
+@keyframes v6draw{to{stroke-dashoffset:0}}
+@keyframes v6flash{0%{background:color-mix(in srgb, var(--pur) 28%, transparent)}100%{background:transparent}}
+@keyframes v6beat{50%{opacity:.35}}
+@keyframes v6fade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){.v6fin{display:none}}
