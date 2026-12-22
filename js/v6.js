@@ -180,3 +180,47 @@ function v6PlanDay(dd, di, m, t){
   for(const it of di) h += v6Row(it, m);
   for(const a of m.extra.filter(x => x.date===dd)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';
   return h+'</div></section>'; }
+
+/* v4.29: Voortgang met vraag en antwoord. Elk antwoord is een feitelijke vergelijking uit dezelfde data als de grafiek
+   (laatste 4 volle weken tegen de 4 weken daarvoor, of een doel dat de app al gebruikt). Geen oordeel, geen voorspelling. */
+function v6Insight(){
+  const t = today(), mon = mondayOf(t), wk = k => addDays(mon, -7*k);
+  const A = [4,3,2,1].map(wk), B = [8,7,6,5].map(wk);            /* volle weken */
+  const from = a => a[0], to = a => addDays(a[a.length-1], 6);
+  const avg = (ws, f) => ws.reduce((p, a) => p + f(a), 0) / ws.length;
+  const cmp = (x, y, unit, dec) => { const f = v => dec ? fmtN(v) : Math.round(v); if(!(y > 0)) return f(x)+unit+' per week '+per+'; de 4 weken daarvoor geen gegevens.';
+    if(!(x > 0)) return 'Nee: '+per+' niets, tegen '+f(y)+unit+' per week de 4 weken daarvoor.';
+    const d = (x - y) / y; const w = Math.abs(d) < 0.05 ? 'Ongeveer gelijk' : d > 0 ? 'Ja, '+Math.round(d*100)+'% meer' : 'Nee, '+Math.round(-d*100)+'% minder';
+    return w+': '+f(x)+unit+' per week '+per+', tegen '+f(y)+unit+' de 4 weken daarvoor.'; };
+  const per = 'van '+fmtDay(from(A))+' t/m '+fmtDay(to(A));
+  const Q = [];
+  /* lopen */
+  { const x = avg(A, a => weekDone(a).km), y = avg(B, a => weekDone(a).km); if(x || y) Q.push(['#runwk', 'Loop je meer dan de maand ervoor?', cmp(x, y, ' km', true)]); }
+  { const sp = intensitySplit(actsIn(from(A), to(A))); if(sp.tot) { const r = Math.round(sp.t.rustig/sp.tot*100);
+      Q.push(['h3:Looptijd rustig', 'Loop je rustig genoeg?', (r >= 75 ? 'Ja' : 'Nog niet')+': '+r+'% van je looptijd rustig '+per+'. Doel van de app: minstens 75%.']); } }
+  { const x = avg(A, a => weekDone(a).hm), y = avg(B, a => weekDone(a).hm); if(x || y) Q.push(['h3:Hoogtemeters', 'Klim je meer dan de maand ervoor?', cmp(x, y, ' hm', false)]); }
+  /* fietsen */
+  { const bh = a => actsIn(a, addDays(a, 6)).filter(z => /Ride/.test(z.sport||'')).reduce((p, z) => p + (z.sec||0)/3600, 0);
+    const x = avg(A, bh), y = avg(B, bh); if(x || y) Q.push(['#bikewk', 'Fiets je meer dan de maand ervoor?', cmp(x, y, ' u', true)]); }
+  /* kracht: zelfde telling als de grafiek (werksets, RIR ≤ 4, zonder plyo en hyrox) */
+  { const hs = a => { const b = addDays(a, 6); return S.sets.filter(z => work(z) && z.date >= a && z.date <= b && (z.rir==null || z.rir <= 4) && !['plyo','hyrox'].includes(EXN(z.code).g)).length; };
+    const x = avg(A, hs), y = avg(B, hs); if(x || y) Q.push(['#volins', 'Doe je meer harde krachtsets dan de maand ervoor?', cmp(x, y, ' sets', true)]); }
+  /* belasting */
+  { const s = loadSeries(84); const L = s[s.length-1]; if(L && s.some(z => z.x)) { const tsb = Math.round(L.ctl - L.atl);
+      Q.push(['#loadcurve', 'Ben je fris of vermoeid?', (tsb >= 0 ? 'Meer fitheid dan vermoeidheid' : 'Meer vermoeidheid dan fitheid')+': fitheid '+Math.round(L.ctl)+', vermoeidheid '+Math.round(L.atl)+', verschil '+(tsb > 0 ? '+' : '')+tsb+'.']); } }
+  /* herstel */
+  { const rd = (a, n) => { const v = []; for(let i = 0; i < n; i++){ const y = dailyOf(addDays(a, i)).rd; if(y != null) v.push(y); } return v; };
+    const r7 = rd(addDays(t, -6), 7), r21 = rd(addDays(t, -27), 21); const m = v => v.reduce((p, q) => p + q, 0) / v.length;
+    if(r7.length >= 3 && r21.length >= 7){ const x = m(r7), y = m(r21), d = Math.round(x - y);
+      Q.push(['h3:Oura', 'Herstel je beter of slechter dan eerder?', (Math.abs(d) < 3 ? 'Ongeveer gelijk' : d > 0 ? 'Beter' : 'Slechter')+': readiness gemiddeld '+Math.round(x)+' de laatste 7 dagen, tegen '+Math.round(y)+' de 21 dagen daarvoor.']); } }
+  let n = 0;
+  for(const [sel, q, a] of Q){
+    let card = null;
+    if(sel[0] === '#') card = document.querySelector(sel);
+    else { const h3 = [...document.querySelectorAll('#view .card h3')].find(x => x.textContent.startsWith(sel.slice(3))); card = h3 && h3.closest('.card'); }
+    if(!card || card.querySelector('.v6qa')) continue;
+    const h3 = card.querySelector('h3'); if(!h3) continue;
+    h3.insertAdjacentHTML('afterend', '<p class="v6qa"><span class="q">'+esc(q)+'</span><span class="a">'+esc(a)+'</span></p>'); n++; }
+  if(n && !document.getElementById('v6qanote')) { const v = $('view'); const first = v.querySelector('.v6qa'); const card = first && first.closest('.card');
+    if(card) card.insertAdjacentHTML('beforebegin', '<p class="v6auto" id="v6qanote">De antwoorden zijn berekend uit je eigen data over volle weken, geen oordeel van je coach.</p>'); }
+}

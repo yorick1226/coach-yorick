@@ -236,6 +236,7 @@ function rInsight(){
   const TABS = [['overzicht','Overzicht'],['seizoen','Seizoen'],['lopen','Lopen'],['fietsen','Fiets'],['kracht','Kracht'],['lichaam','Lichaam']];
   let top = '<div class="seg" role="tablist">'+TABS.map(([k,l]) => '<button role="tab" class="'+(IT===k?'on':'')+'" data-ins="'+k+'">'+l+'</button>').join('')+'</div>';
   $('view').innerHTML = top + ((B[IT]||'').trim() || '<div class="card mut">Nog geen gegevens hier.</div>');
+  if(v6On()) v6Insight();
 }
 const STD = [['1 km',1],['1 mijl',1.609],['5 km',5],['10 km',10],['15 km',15],['21,1 km',21.0975],['30 km',30],['42,2 km',42.195],['50 km',50]];
 function blocks(){ const bl = []; for(const w of PLAN.weeks){ const n = w.phase.split(' · ')[0].replace(/ (taper|deload).*$/,'').trim(); let b = bl.find(x => x.n===n); if(!b){ b = {n, weeks:[]}; bl.push(b); } b.weeks.push(w); } return bl.filter(b => b.weeks[0].start <= today()); }

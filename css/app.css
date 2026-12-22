@@ -520,3 +520,9 @@ html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grad
 /* v4.28 nieuw ontwerp: kerncijfers in het weekrapport */
 .v6rstat{margin:10px 0 12px;padding:10px 0}
 html[data-look="amethyst"] .review .rvhd>b{font-size:24px;font-weight:600;font-stretch:94%;line-height:1.15}
+/* v4.29 nieuw ontwerp: vraag en antwoord bij grafieken op Voortgang */
+.v6qa{margin:2px 0 10px;display:flex;flex-direction:column;gap:2px}
+.v6qa .q{font-size:15px;font-weight:600;color:var(--tx)}
+.v6qa .a{font-size:14px;color:var(--tx2);font-variant-numeric:tabular-nums}
+html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weight:500;color:var(--mut);margin-bottom:2px}
+#v6qanote{margin:4px 2px 10px}
