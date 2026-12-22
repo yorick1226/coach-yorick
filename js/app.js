@@ -153,7 +153,7 @@ document.addEventListener('click', ev => {
       const tp = tmParse($('s_tpace').value, 's'); S.settings.tpace = isNaN(tp) ? null : tp; S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim();
       S.settings.sheetV = null; S.settings.syncErr = ''; const hk = $('s_hrkey') ? hrKeyClean($('s_hrkey').value) : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
       if(hkNew) loadData().then(() => { toast(HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
-    case 's_look': { S.settings.look = S.settings.look === 'amethyst' ? '' : 'amethyst'; save(); applyLook(); toast(S.settings.look ? 'Amethyst-palet aan' : 'Huidig palet terug'); rerender(); return; }
+    case 's_look': { S.settings.look = S.settings.look === 'amethyst' ? '' : 'amethyst'; save(); applyLook(); toast(S.settings.look ? 'Nieuw ontwerp aan' : 'Huidig ontwerp terug'); rerender(); return; }
     case 's_sync': if(!S.settings.sheetUrl){ toast('Vul eerst je Google Sheet-URL in'); return; }
       flush(true).then(()=> toast(S.settings.syncErr ? 'Sync mislukt: '+S.settings.syncErr : S.settings.sheetV===1 ? 'Verstuurd, maar je script is een oude versie' : S.queue.length ? 'Nog '+S.queue.length+' in wachtrij' : 'Bevestigd door je Sheet')); return;
   }
@@ -164,7 +164,7 @@ document.addEventListener('change', ev => { const t = ev.target, ds = t.dataset;
   if(ds.note) setDone(ds.note, {note:t.value});
   if(ds.ijhr) setDone(ds.ijhr, {ijhr:t.value || null});
   if(ds.ct) setAns(ds.ct, t.value);
-  if(ds.dly){ ui.dailyEdit[ui.day || today()] = true; setDaily(ui.day || today(), ds.dly, num(t.value)); if(['rd','sl'].includes(ds.dly)) rerender(); }
+  if(ds.dly){ ui.dailyEdit[ui.day || today()] = true; setDaily(ui.day || today(), ds.dly, num(t.value)); if(['rd','sl'].includes(ds.dly)) setTimeout(() => { const a = document.activeElement; if(!(a && a.dataset && a.dataset.dly)) rerender(); }, 0); }
   if(ds.avmin) setAvail(ds.avmin, ds.i, {min:t.value});
   if(ds.avnote) setAvail(ds.avnote, ds.i, {note:t.value});
   if(ds.avn) setAvail(ds.avn, null, {n:t.value});

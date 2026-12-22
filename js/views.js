@@ -232,9 +232,9 @@ function adaptBtn(d, lvl){ if(d!==today() || lvl==='groen') return '';
   if(done.length) return '<div class="row" style="margin-top:8px"><span style="flex:3;color:inherit">✓ Aangepast: '+done.map(([sid]) => esc(sessById(sid).s.title)).join(', ')+'</span><button class="btn sm" data-unadapt="'+d+'">Terug naar plan</button></div>';
   const pl = adaptPlan(d, lvl); if(!pl.length) return '';
   return '<div class="adapt"><div class="small" style="color:inherit;margin-top:8px">Voorstel:</div>'+pl.map(p => '<div class="small" style="color:inherit">· <b>'+esc(p.it.s.title)+'</b> → '+esc(p.alt)+'</div>').join('')+'<div class="row" style="margin-top:6px"><button class="btn sm pri" data-adapt="'+d+'" data-lvl="'+lvl+'">Pas vandaag aan</button></div></div>'; }
-function dailyCard(d, isT){ const x = dailyOf(d); const filled = x.rd!=null || x.sl!=null; let h = '';
+function dailyCard(d, isT, noSum){ const x = dailyOf(d); const filled = x.rd!=null || x.sl!=null; let h = '';
   if(filled && !ui.dailyEdit[d]){ const ad0 = advice(d); const tone = ad0 ? ({groen:'g',oranje:'o',rood:'r'})[ad0.lvl] : '';
-    h += '<div class="card" id="dailysum" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><span class="small">Ochtendcheck'+(x.src==='oura'?' · uit Oura':'')+'</span><br>Readiness <b>'+(x.rd??'–')+'</b> · Slaap <b>'+(x.sl??'–')+'</b>'+(x.legs!=null?' · benen '+x.legs:'')+(x.pains?' · pijn: '+esc(Object.keys(x.pains).join(', ')):'')+(ad0?' <span class="pill '+tone+'">'+ad0.lvl+'</span>':'')+'</div><button class="btn sm" data-dailyedit="'+d+'">Wijzig</button></div>';
+    if(!noSum) h += '<div class="card" id="dailysum" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><span class="small">Ochtendcheck'+(x.src==='oura'?' · uit Oura':'')+'</span><br>Readiness <b>'+(x.rd??'–')+'</b> · Slaap <b>'+(x.sl??'–')+'</b>'+(x.legs!=null?' · benen '+x.legs:'')+(x.pains?' · pijn: '+esc(Object.keys(x.pains).join(', ')):'')+(ad0?' <span class="pill '+tone+'">'+ad0.lvl+'</span>':'')+'</div><button class="btn sm" data-dailyedit="'+d+'">Wijzig</button></div>';
     if(isT && x.legs==null) h += '<div class="card legs" id="legsask" style="margin-top:-4px"><span class="small">Benen vandaag?</span><div class="chips xs">'+[1,2,3,4,5].map(v=>'<button class="chip" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div><button class="btn link" data-painopen="1" data-dailyedit="'+d+'">Pijn?</button></div>';
     if(ad0 && ad0.lvl!=='groen') h += '<div class="banner '+ad0.lvl+'" id="advice">'+ad0.txt+adaptBtn(d, ad0.lvl)+'</div>';
     return h; }
@@ -253,13 +253,15 @@ function dailyCard(d, isT){ const x = dailyOf(d); const filled = x.rd!=null || x
 function rToday(){
   const t = today(); const d = ui.day || t; const isT = d===t;
   $('htitle').textContent = (isT ? 'Vandaag, ' : '')+fmtDay(d)+' · week '+Number(weekIdOf(mondayOf(d)).split('-W')[1]);
-  let h = weekStrip(mondayOf(d), d, 'day');
+  const v6 = v6On() && isT;
+  let h = v6 ? '' : weekStrip(mondayOf(d), d, 'day');
   const chips = []; const nr = nextRace(); if(nr) chips.push(nr);
   const pv = PLAN.version+'/'+PLAN.updated; if(S.settings.seenPlan !== pv) chips.push('<button class="hchip info" data-seen="1">Plan bijgewerkt · '+esc(PLAN.updated)+' ✕</button>');
   { const lag = isT ? syncLag() : null; if(lag != null && lag >= 48) chips.push('<button class="hchip warn" data-gomeer="1">Back-up naar Sheet loopt achter'+(S.queue.length ? ' ('+S.queue.length+')' : '')+' ›</button>'); }
   if(chips.length) h += '<div class="hchips">'+chips.join('')+'</div>';
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);
+  if(v6){ h += v6Status(d, items, m) + dailyCard(d, isT, true); }
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
   else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !['rest','mobility'].includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }
@@ -271,13 +273,14 @@ function rToday(){
       h += '<div class="card" id="rpeask_'+it.s.id+'"><div class="small">'+(it.date===d?'Vandaag':'Gisteren')+' · uit Strava: '+(a.km?fmtN(a.km)+' km · ':'')+fmtSec(a.el||a.sec)+'</div><b>Hoe zwaar was '+esc(it.s.title)+'?</b> <span class="small">RPE 1–10</span>'+infoBtn('rpe')+infoBox('rpe')+'<div class="chips xs" style="margin-top:6px">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-srpe="'+it.s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div><button class="btn link" data-norpe="'+it.s.id+'">Overslaan</button></div>'; }
     for(const it of fuelTodo()) h += '<div class="card"><b>Voeding loggen</b> <span class="small">'+esc(it.s.title)+' · '+fmtDay(it.date)+'</span><div class="small">Hoeveel g KH/uur en hoe ging je maag?</div><div class="row"><button class="btn sm" data-cardio="'+it.s.id+'">Log voeding</button></div></div>'; }
   if(isT && isFresh()) h += '<div class="card" id="freshcard"><b>Nieuwe installatie?</b><div class="small">Zet al je gegevens terug uit je Google Sheet. Back-upcode plakken kan ook: Meer → Herstellen.</div><input id="fr_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" style="margin-top:8px"><input id="fr_key" type="text" autocomplete="off" autocapitalize="off" placeholder="geheime sleutel" style="margin-top:6px"><div class="row"><button class="btn pri" id="fr_go">Alles terugzetten</button></div></div>';
-  h += dailyCard(d, isT);
+  if(!v6) h += dailyCard(d, isT);
   { const dow = (parseD(d).getDay()+6)%7; const wid = weekIdOf(mondayOf(d)); const ci = S.checkins[wid] || {};
     if(isT && dow >= 5 && !ci.cijfer && w) h += '<div class="card" id="checkcard" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Weekcheck-in</b><div class="small">1 minuut · cijfer, benen, richting en beschikbaarheid volgende week</div></div><button class="btn sm pri" data-tab="check">Start</button></div>'; }
   h += routinesCard(d, items);
   const tm = addDays(d,1); const items2 = weekItems(weekByStart(mondayOf(tm))).filter(i => i.date===tm);
   if(items2.length) h += '<div class="secttl">'+(isT?'Morgen':fmtDay(tm))+'</div><div class="list" id="tomorrow">'+items2.map(i => '<div class="li">'+(TYPE_ICON[i.s.t]||'')+' <span>'+esc(i.s.title)+'</span><span class="r">'+esc(planLine(i.s))+'</span></div>').join('')+'</div>';
   if(!isT) h += '<div class="row"><button class="btn" data-strip="'+t+'" data-mode="day">↩ Terug naar vandaag</button></div>';
+  if(v6) h += '<div class="secttl">Deze week</div>'+weekStrip(mondayOf(d), d, 'day');
   $('view').innerHTML = h;
 }
 

@@ -404,3 +404,25 @@ details.fold[open]>summary{margin-bottom:6px}
 /* v4.17 ijkmomenten */
 .ijkbox{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
 .ijkbox .chips .chip{min-height:36px;min-width:0;font-size:13px;font-weight:600}
+/* v4.19 nieuw ontwerp, fase 2: statusblok op Vandaag (alleen met Weergave → nieuw ontwerp) */
+.v6sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.v6status{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start;margin:4px 2px 18px}
+.v6dial{display:block}
+.v6dn{font:300 30px Archivo,sans-serif;font-stretch:108%;fill:var(--tx);font-variant-numeric:tabular-nums}
+.v6ds{font:500 10px Archivo,sans-serif;fill:var(--mut)}
+.v6h1{font-size:22px;line-height:1.2;margin:2px 0 0;font-weight:600;font-stretch:96%}
+.v6sub{margin:4px 0 0;font-size:var(--fs-s);color:var(--tx2)}
+.v6vit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.v6v dt{font-size:12px;color:var(--mut)}
+.v6v dd{margin:0}
+.v6v .n{font-size:18px;font-stretch:108%;font-weight:380;font-variant-numeric:tabular-nums}
+.v6v .u{font-size:11px;color:var(--mut);margin-left:2px}
+.v6v.out .n{color:var(--warn)}
+.v6v .t{position:relative;height:8px;margin-top:5px}
+.v6v .t::before{content:'';position:absolute;left:0;right:0;top:3.5px;height:1px;background:var(--line)}
+.v6v .t .bd{position:absolute;top:1px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--pur2) 35%,transparent)}
+.v6v .t .mk{position:absolute;top:-2px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--tx)}
+.v6v.out .t .mk{background:var(--warn)}
+.v6src{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0;font-size:12px;color:var(--mut)}
+.v6src .btn.link{min-height:36px;font-size:13px}
+@media (max-width:359px){.v6status{grid-template-columns:76px minmax(0,1fr);gap:10px}.v6dial{width:76px;height:76px}}

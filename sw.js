@@ -1,6 +1,6 @@
 // Cachenummer ophogen bij ELKE release (zie ONDERHOUD.md).
-const CACHE = 'coach-v77';
-const CORE = ['./', 'index.html', 'css/app.css', 'fonts/archivo.woff2', 'js/core.js', 'js/views.js', 'js/insight.js', 'js/coach.js', 'js/checkin.js', 'js/app.js', 'plan.json', 'strava.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'coach-v78';
+const CORE = ['./', 'index.html', 'css/app.css', 'fonts/archivo.woff2', 'js/core.js', 'js/views.js', 'js/v6.js', 'js/insight.js', 'js/coach.js', 'js/checkin.js', 'js/app.js', 'plan.json', 'strava.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   // cache: 'reload' → nooit uit de browsercache (GitHub Pages: max-age 10 min), anders kan een nieuwe versie oude bestanden opslaan
