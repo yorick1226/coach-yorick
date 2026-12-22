@@ -756,6 +756,20 @@ def browser_tests(cur, prev):
         nx = p4.evaluate("(() => { const n = addDays(mondayOf(today()), 7), w = weekByStart(n); if(!w || !w.days.length) return null; const i = [0,1,2,3,4,5,6].find(k => weekItems(w).some(it => it.date === addDays(n, k) && it.s.t !== 'rest')); if(i == null) return null; const id = weekIdOf(n); S.avail[id] = {d: {[i]: {no: true}}, n: ''}; rerender(); return id; })()")
         if nx: p4.wait_for_timeout(150); ok(p4.locator("#v6avcf").count() == 1, "weekcheck: botsing tussen beschikbaarheid en het klaarstaande schema zichtbaar"); p4.evaluate(f"delete S.avail['{nx}']; rerender()")
         p4.click("#x_view"); ok("FEITEN" in p4.input_value("#x_out"), "weekcheck: weektekst eerst bekijken zonder te kopiëren")
+        FS = """(() => { const OK = ['12px','13px','15px','17px','20px','24px','30px','40px','56px'], bad = {};
+          for(const e of document.querySelectorAll('#view *, header *, #tabs *')){ if(e.closest('svg')) continue; if(![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+            if(!e.getClientRects().length) continue; const f = getComputedStyle(e).fontSize; if(!OK.includes(f)) bad[f + ' ' + (e.className || e.tagName)] = 1; } return Object.keys(bad); })()"""
+        offs = []
+        for t_, ins_ in (("vandaag", ""), ("week", ""), ("coach", ""), ("inzicht", "overzicht"), ("inzicht", "lopen"), ("inzicht", "fietsen"), ("inzicht", "kracht"), ("inzicht", "lichaam"), ("seizoen", ""), ("meer", ""), ("check", ""), ("log", ""), ("mcheck", "")):
+            p4.evaluate(f"go(() => {{ ui.tab = '{t_}'; if('{ins_}') ui.ins = '{ins_}'; if('{t_}' === 'mcheck') ui.mday = today(); }})"); p4.wait_for_timeout(150)
+            offs += [t_ + (('/' + ins_) if ins_ else '') + ': ' + x for x in p4.evaluate(FS)]
+        for sid_ in p4.evaluate("weekItems(weekByStart(mondayOf(today()))).map(i => i.s.id).slice(0, 4)"):
+            for st_ in ("prep", "start", "log", "eval"):
+                p4.evaluate(f"go(() => {{ ui.tab = 'brief'; ui.sid = '{sid_}'; ui.sstep = '{st_}'; ui.sstepFor = '{sid_}'; }})"); p4.wait_for_timeout(80)
+                offs += [f"sessie {st_}: " + x for x in p4.evaluate(FS)]
+        p4.evaluate("go(() => { ui.tab = 'review'; ui.week = addDays(mondayOf(today()), -7); })"); p4.wait_for_timeout(120); offs += ["rapport: " + x for x in p4.evaluate(FS)]
+        p4.evaluate("ui.v6live = {}")
+        ok(not offs, f"letterschaal: alle tekst op de negen stappen (12–56 px) {offs[:6]}")
         p4.click('#tabs [data-tab="seizoen"]'); p4.wait_for_selector("#v6season")
         ok(p4.locator("#v6hero").count() == 1 and "Mozart" in p4.inner_text("#v6hero") and p4.locator("#phases").count() == 1, "seizoen-tab: hoofddoel en daaronder het seizoen uit het plan")
         p4.click('#tabs [data-tab="coach"]'); p4.wait_for_selector("#v6coach")

@@ -642,3 +642,27 @@ html[data-look="amethyst"] nav.tabs button{font-size:11px;letter-spacing:-.01em}
 .v6mi .v6mt .small{color:var(--mut)}
 .v6mi .v6mtail{color:var(--pur);font-size:18px}
 .v6cf{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--trail) 14%,transparent);color:var(--tx)}
+/* v4.41 letterschaal (nieuw ontwerp): negen stappen, zoals in het prototype. Alleen html[data-look="amethyst"];
+   het oude ontwerp houdt zijn maten. Grafieklabels in SVG vallen erbuiten (die schalen mee met de grafiek). */
+html[data-look="amethyst"]{--fs-xs:12px;--fs-sm:13px;--fs-md:15px;--fs-lg:17px;--fs-xl:20px;--fs-2x:24px;--fs-3x:30px;--fs-4x:40px;--fs-5x:56px}
+html[data-look="amethyst"] nav.tabs button,
+html[data-look="amethyst"] .v6wbar:has(> .v6m:nth-child(4)) dt,
+html[data-look="amethyst"] .v6dl .v6dm,html[data-look="amethyst"] .v6dl em{font-size:var(--fs-xs)}
+html[data-look="amethyst"] label.f,html[data-look="amethyst"] .seg button,html[data-look="amethyst"] .chip,
+html[data-look="amethyst"] #blockrep .chip{font-size:var(--fs-sm) !important}
+html[data-look="amethyst"] .mut,html[data-look="amethyst"] .v6qa .a,html[data-look="amethyst"] .io,html[data-look="amethyst"] .io b,
+html[data-look="amethyst"] .banner,html[data-look="amethyst"] .banner b,html[data-look="amethyst"] .v6mcd,
+html[data-look="amethyst"] #blockrep .det{font-size:var(--fs-md) !important}
+html[data-look="amethyst"] .v6mic,html[data-look="amethyst"] .v6rchk{font-size:var(--fs-md)}
+html[data-look="amethyst"] .v6rt b,html[data-look="amethyst"] .gs b,html[data-look="amethyst"] .chev,html[data-look="amethyst"] .v6mtail,
+html[data-look="amethyst"] .v6wbar:has(> .v6m:nth-child(4)) .n{font-size:var(--fs-lg)}
+html[data-look="amethyst"] .card h3,html[data-look="amethyst"] .v6hd h3,html[data-look="amethyst"] .pn{font-size:var(--fs-xl)}
+html[data-look="amethyst"] .subk b,html[data-look="amethyst"] .v6dvn,html[data-look="amethyst"] .v6tg dd,
+html[data-look="amethyst"] .v6dl b,html[data-look="amethyst"] .v6h1,html[data-look="amethyst"] .v6tb{font-size:var(--fs-2x)}
+html[data-look="amethyst"] .grade b{font-size:var(--fs-3x)}
+html[data-look="amethyst"] .v6hero h2{font-size:var(--fs-4x)}
+html[data-look="amethyst"] .sshd b,html[data-look="amethyst"] .wkhero .big b{font-size:var(--fs-5x)}
+html[data-look="amethyst"] .v6sth{font-size:var(--fs-3x)}
+html[data-look="amethyst"] .cmp b,html[data-look="amethyst"] .cmp span,html[data-look="amethyst"] .ifs .if b,html[data-look="amethyst"] .ifs .if span,
+html[data-look="amethyst"] .keys>div,html[data-look="amethyst"] .keys>div>span{font-size:var(--fs-md)}
+html[data-look="amethyst"] .lims>div>b{font-size:var(--fs-2x)}
