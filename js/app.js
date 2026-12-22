@@ -151,6 +151,7 @@ document.addEventListener('click', ev => {
     case 'ib_import': importBody($('ib_code').value); rerender(); return;
     case 'x_block': copy(blockReport(blocks()[Number(b.dataset.bi)])); return;
     case 'x_text': copy(weekText($('x_week').value)); return;
+    case 'x_view': { const o = $('x_out'); if(o){ o.value = weekText(ui.chkWeek||mondayOf(today())); o.style.minHeight = '260px'; } return; }
     case 'x_sunday': copy(weekText(ui.chkWeek||mondayOf(today()))); return;
     case 'x_json': S.settings.lastBackup = Date.now(); save(); copy(backupCode()); return;
     case 'r_go': { if(!ui.restoreArmed){ try { parseBackup($('r_in').value); } catch(e){ toast('Ongeldige code'); return; } ui.restoreArmed = true; const v = $('r_in').value; rMeer(); $('r_in').value = v; return; }

@@ -437,3 +437,23 @@ function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
   return '<section class="card" id="v6dev"><div class="v6hd"><h3>Wat wijkt af?</h3>'+v6Src('auto')+'</div>'
     + '<p class="small">De laatste 12 volle weken per kerncijfer, tegen je eigen band uit het halfjaar ervoor (je gemiddelde plus en min de gewone schommeling). Oranje stippen vallen erbuiten. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume en fitheid niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal is de laatste 4 weken tegen de 4 weken daarvoor.</p>'
     + '<div class="v6dvg">'+cells.join('')+'</div><p class="small">Buiten je band is een signaal om naar te kijken, geen oordeel. Fitheid is een model uit je belasting, geen meting.</p></section>'; }
+
+/* v4.40: Meer als lijst (nieuw ontwerp). Snel loggen, routines van vandaag (uit plan.json, zelfde keuze als op Vandaag),
+   koppelingen met de echte laatste update. Alles daaronder (export, agenda, herstel, instellingen) blijft zoals het was. */
+function v6Li(attrs, ic, t, sub, tail){ return '<button class="v6li v6mi" '+attrs+'><span class="v6mic" aria-hidden="true">'+ic+'</span><span class="v6mt"><b>'+esc(t)+'</b><span class="small">'+sub+'</span></span><span class="v6mtail" aria-hidden="true">'+(tail||'›')+'</span></button>'; }
+function v6MeerTop(){ const t = today(), st = S.settings, dx = dailyOf(t), mchk = dx.rd != null || dx.sl != null;
+  const ag = ms => { if(!ms) return 'nog nooit'; const d = new Date(ms); return (iso(d) === t ? 'vandaag ' : fmtDay(iso(d))+' ')+d.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'}); };
+  let h = '<section class="card v6menu" id="v6quick"><h3>Snel loggen</h3>'
+    + v6Li('data-tab="log"', '⇄', 'Krachtsessie loggen', 'opent de logger')
+    + v6Li('data-manual="1"', '⟿', 'Duursessie handmatig', 'als Strava niets heeft')
+    + v6Li('data-mcheck="'+t+'"', '☼', 'Ochtendcheck', mchk ? 'vandaag ingevuld, tik om te wijzigen' : 'nog niet ingevuld vandaag')
+    + v6Li('data-tab="check"', '▦', 'Weekcheck-in', 'zondag, voor de coach, met je beschikbaarheid')+'</section>';
+  const ids = dailyList(t).concat(['REC_ROLL', 'REC_DOWN']).filter((x, i, a) => a.indexOf(x) === i && rtDef(x, t));
+  if(ids.length) h += '<section class="card v6menu" id="v6rts"><h3>Routines</h3>' + ids.map(id => { const r = rtDef(id, t), on = rtDone(t, id), n = weekCount(t, id);
+      return v6Li('data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+t+'"', on ? '✓' : '▷', r.n.replace('Mobiliteit · ', 'Mobiliteit ').replace(/ \(.*\)/, ''), r.min+' min'+(n ? ', '+n+' keer deze week' : '')+(on ? ', vandaag gedaan' : ''), '▶'); }).join('') + '</section>';
+  const sv = STRAVA.updated ? esc(String(STRAVA.updated).replace('T', ' ').slice(0, 16)) : 'onbekend';
+  h += '<section class="card v6menu" id="v6links"><h3>Koppelingen</h3>'
+    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⟳</span><span class="v6mt"><b>Strava</b><span class="small">bijgewerkt '+sv+' (elke avond)</span></span></div>'
+    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">◉</span><span class="v6mt"><b>Oura via je Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : st.oura ? 'laatst opgehaald '+esc(ag(st.ouraLast)) : 'uit')+'</span></span></div>'
+    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⇅</span><span class="v6mt"><b>Google Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : S.queue.length ? S.queue.length+' wijziging(en) wachten op sync' : 'alles verstuurd')+'</span></span></div></section>';
+  return h; }

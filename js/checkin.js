@@ -51,7 +51,8 @@ function rCheck(){
   h += bodyCard();
   const w = weekByStart(ui.chkWeek); const st = w && w.days.length ? weekStats(w) : null;
   if(st) h += '<div class="card small">Automatisch: sessies '+st.sessDone+'/'+st.sessPlan+' · '+fmtN(st.runDone)+' km · '+Math.round(st.vertDone)+' hm · belasting '+Math.round(st.load)+(st.rd.length?' · Oura readiness gem. '+avg(st.rd):'')+(st.sl.length?' · slaap '+avg(st.sl):'')+'</div>';
-  h += '<div class="row"><button class="btn pri" id="x_sunday">📋 Kopieer zondag-export</button></div><textarea id="x_out" readonly style="margin-top:10px;min-height:90px" placeholder="Export verschijnt hier; plak hem in de chat."></textarea>';
+  if(v6On()) h += '<div class="v6hd" style="margin:16px 2px 4px"><h3 style="margin:0">Weektekst voor de coach</h3></div><p class="small" style="margin:0 2px 8px">Dit plak je in het gesprek met Claude. Eerst de feiten uit je data, daarna jouw input, apart van elkaar.</p>';
+  h += '<div class="row"><button class="btn pri" id="x_sunday">'+(v6On() ? 'Kopieer weektekst' : '📋 Kopieer zondag-export')+'</button>'+(v6On() ? '<button class="btn" id="x_view">Bekijk eerst</button>' : '')+'</div><textarea id="x_out" readonly style="margin-top:10px;min-height:90px" placeholder="Export verschijnt hier; plak hem in de chat."></textarea>';
   $('view').innerHTML = h;
 }
 const SLOT_SHORT = {'Alleen ochtend':'Ochtend', 'Alleen avond':'Avond'};
@@ -63,7 +64,9 @@ function availHtml(nextMon){
   for(let i=0;i<7;i++){ const dd = addDays(nextMon,i); const x = (av.d||{})[i] || {};
     const c = (k, lbl) => '<button class="chip'+(x[k]?' on':'')+'" data-avt="'+k+'" data-av="'+nid+'" data-i="'+i+'">'+lbl+'</button>';
     h += '<div class="avday"><b>'+fmtDay(dd)+'</b><div class="avrow3">'+c('am','Ochtend')+c('pm','Avond')+c('no','Niet')+'</div></div>'; }
-  h += '<label class="f">Bijzonderheden (optioneel)</label><input type="text" data-avn="'+nid+'" value="'+esc(av.n||'')+'" placeholder="bijv. do pas na 20:00, za bruiloft"></div>';
+  h += '<label class="f">Bijzonderheden (optioneel)</label><input type="text" data-avn="'+nid+'" value="'+esc(av.n||'')+'" placeholder="bijv. do pas na 20:00, za bruiloft">';
+  { const nw = v6On() && weekByStart(nextMon); const cf = nw && nw.days.length ? availConflicts(nw) : []; if(cf.length) h += '<div class="small v6cf" id="v6avcf"><b>Past niet bij het schema dat al klaarstaat:</b> '+cf.map(esc).join(' ')+' De coach ziet dit in de weektekst.</div>'; }
+  h += '</div>';
   return h;
 }
 function availConflicts(w){ const av = S.avail[w.id]; if(!av || !av.d) return []; const out = [];
@@ -211,7 +214,7 @@ function rMeer(){
   $('htitle').textContent = 'Meer';
   const st = S.settings; const wk = mondayOf(today());
   const base = location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
-  let h = '<div class="card"><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="check">Weekcheck-in en beschikbaarheid</button><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="log">Krachtsessie loggen</button><button class="btn" style="width:100%;text-align:left" data-manual="1">Duursessie handmatig loggen</button></div>';
+  let h = v6On() ? v6MeerTop() : '<div class="card"><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="check">Weekcheck-in en beschikbaarheid</button><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="log">Krachtsessie loggen</button><button class="btn" style="width:100%;text-align:left" data-manual="1">Duursessie handmatig loggen</button></div>'+'';
   { const on = !!st.oura; h += '<div class="card" id="ouracard"><h3>Oura</h3>';
     if(!st.sheetUrl) h += '<div class="mut">Werkt via je Google Sheet-script: vul eerst onder Instellingen de web-app-URL in.</div>';
     else h += '<div class="mut">'+(on ? 'Verbonden. Readiness, slaap, HRV en rust-HF komen elke ochtend vanzelf in je ochtendcheck'+(st.ouraLast?' (laatst opgehaald '+new Date(st.ouraLast).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'. Zelf ingevulde waarden worden nooit overschreven.' : 'Niet verbonden. Na verbinden vult de app je ochtendcheck zelf in.')+'</div><div class="row"><button class="btn '+(on?'':'pri')+'" data-oura="1">'+(on?'Opnieuw verbinden':'Verbind Oura')+'</button>'+(on?'<button class="btn" data-ourapull="1">Nu ophalen</button>':'')+'</div>';

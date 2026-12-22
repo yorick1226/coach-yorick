@@ -634,3 +634,11 @@ html[data-look="amethyst"] nav.tabs button{font-size:11px;letter-spacing:-.01em}
 .v6dvs .p{fill:var(--pur)}.v6dvs .o{fill:var(--trail)}
 .v6dvt{margin:4px 0 0;font-size:12px;color:var(--mut)}
 .v6dvc.off .v6dvt{color:var(--trail)}
+/* v4.40 Meer en weekcheck-in */
+.v6menu h3{margin:0 0 4px}
+.v6mi{gap:12px;justify-content:flex-start;min-height:56px}
+.v6mi .v6mic{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--tx2);font-size:16px}
+.v6mi .v6mt{flex:1;display:flex;flex-direction:column;min-width:0}
+.v6mi .v6mt .small{color:var(--mut)}
+.v6mi .v6mtail{color:var(--pur);font-size:18px}
+.v6cf{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--trail) 14%,transparent);color:var(--tx)}
