@@ -58,6 +58,12 @@ document.addEventListener('click', ev => {
   if(ds.block){ ui.block = Number(ds.block); rerender(); return; }
   if(ds.ins){ ui.ins = ds.ins; rerender(); window.scrollTo(0,0); return; }
   if(ds.brief){ go(() => { ui.tab = 'brief'; ui.sid = ds.brief; }); return; }
+  if(ds.sstep != null && ui.tab === 'brief'){ ui.sstep = ds.sstep; render(); window.scrollTo(0, 0); return; }
+  if(ds.v6lp){ const L = v6Live(ds.v6lp); if(L){ if(L.paused){ L.t0 = Date.now(); L.paused = false; } else { L.acc += Date.now() - L.t0; L.paused = true; } } render(); return; }
+  if(ds.v6save){ const f = sessById(ds.v6save); const st = S.done[ds.v6save]||{}; const a = f && matchWeek(f.w).by[ds.v6save];
+    const mi = document.getElementById('v6min'); if(mi && mi.value && st.min == null) setDone(ds.v6save, {min: mi.value});
+    if(!st.d && !a){ setDone(ds.v6save, {d:true}); if(f) v6Finish(f.s.title); }
+    if(ui.v6live) delete ui.v6live[ds.v6save]; ui.sstep = 'eval'; render(); window.scrollTo(0, 0); return; }
   if(ds.review){ go(() => { ui.tab = 'review'; ui.week = ds.review; }); return; }
   if(ds.rvweek){ ui.week = ds.rvweek; render(); window.scrollTo(0,0); return; }
   if(ds.range){ ui.range = Number(ds.range); rerender(); return; }

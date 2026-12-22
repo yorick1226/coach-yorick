@@ -60,15 +60,22 @@ function briefRules(s, d, k){ const r = []; const lt = lthrOf(); const isT = d==
   r.push(['Pijn die tijdens de sessie erger wordt'+(isT && pains.length ? ' (vandaag '+pains.map(([l,v]) => l+' '+v).join(', ')+')' : ''), 'Stoppen of omzetten naar fietsen; geen pijn wegtrainen', hit(isT && pains.length)]);
   const al = altOptions(s); if(al.length && QUALK.includes(k)) r.push(['Geen tijd of geen heuvel/loopband', al[0], '']);
   return (s.ifthen||[]).map(x => [x[0], x[1], '']).concat(r).slice(0, 5); }
-function rBrief(){ const f = sessById(ui.sid); $('htitle').textContent = 'Training vooraf';
+function rBrief(){ const f = sessById(ui.sid);
+  if(f && v6On()) return v6Session(f);
+  $('htitle').textContent = 'Training vooraf';
   if(!f){ $('view').innerHTML = '<div class="card mut">Sessie niet gevonden.</div>'; return; }
-  const s = f.s, d = f.date, k = sessKind(s), K = KIND[k] || KIND.easy; const st = S.done[s.id]||{}; const a = matchWeek(f.w).by[s.id];
-  const pp = planPace(s); const rpe = ((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe;
-  let h = '<div class="brief" id="brief"><div class="bhd" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><span class="meta-l">'+fullDay(d)+', '+esc(K.l.toLowerCase())+'</span><h2>'+esc(s.title)+'</h2>';
-  const stat = []; if(s.km) stat.push([fmtN(s.km), 'km']); if(s.min) stat.push([String(s.min), 'min']); if(s.hm) stat.push([String(s.hm), 'hm']); stat.push([rpe, /RIR/.test(rpe) ? '' : 'RPE']);
-  h += '<div class="bstats">'+stat.map(([v,l]) => '<div><b>'+esc(v)+'</b><span>'+l+'</span></div>').join('')+'</div></div>';
-  if(s.detail) h += '<div class="card"><span class="eyebrow">Opbouw</span><div class="det">'+esc(s.detail)+'</div>'+(hasEx(s) ? '<div class="small" style="margin-top:6px">'+sessEx(s).length+' oefeningen, details in de logger.</div>' : '')+'</div>';
-  h += '<div class="card coach"><span class="eyebrow">Waarom deze training</span><div>'+esc(s.why || K.why)+'</div></div>';
+  const s = f.s; let h = briefHtml(f, false); const st = S.done[s.id]||{}; const a = matchWeek(f.w).by[s.id];
+  const done = !st.skip && (st.d || !!a);
+  h += '<div class="row"><button class="btn'+(done?'':' pri')+'" data-done="'+s.id+'">'+(done ? '✓ Gedaan' : 'Afvinken')+'</button>'+(hasEx(s) ? '<button class="btn" data-logger="'+s.id+'">Logger</button>' : '')+'</div>';
+  $('view').innerHTML = h+'</div>'; }
+/* lessen uit een uitgevoerde sessie voor de volgende van dezelfde soort (dezelfde regels als in de voorbereiding) */
+function briefLessons(ps, pa, pp){ const k = sessKind(ps), out = []; if(!pa) return out; const iv = intervalEval(ps, pa);
+  if(iv && !iv.good && /te snel/.test(iv.txt)) out.push('Vorige keer te snel gestart. Vandaag blok 1 op '+(pp ? fmtPace(pp[1]) : 'de trage kant')+' en pas vanaf de helft naar het midden van de range.');
+  if(['easy','lang'].includes(k) && easyFlag(ps, pa)) out.push('Vorige keer te hard voor rustig (gem. HF '+Math.round(pa.hr)+'). Vandaag hartslagscherm op je horloge.');
+  if(k==='lang' && pa.dec != null && pa.dec >= 5) out.push('Vorige lange duur liep de hartslag '+fmtN(pa.dec)+'% op. Begin langzamer en eet eerder.');
+  return out; }
+/* grenzen voor een sessie: tempo, hartslag, vermogen, gevoel */
+function briefLims(s, k){ const K = KIND[k] || KIND.easy; const pp = planPace(s); const rpe = ((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe;
   const lim = []; if(pp) lim.push(['Tempo', fmtPace(pp[0])+'–'+fmtPace(pp[1]), 'per km']);
   const hd = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/); const lt = lthrOf();
   if(hd) lim.push(['Hartslag', '≤ '+hd[1], 'gemiddeld']);
@@ -77,12 +84,19 @@ function rBrief(){ const f = sessById(ui.sid); $('htitle').textContent = 'Traini
   else if(k==='interval') lim.push(['Hartslag', '> '+(lt-3), 'mag, eind rep']);
   const w = (s.detail||'').match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(w) lim.push(['Vermogen', w[1]+'–'+w[2], 'watt']);
   lim.push(['Gevoel', rpe, /RIR/.test(rpe) ? 'reps in reserve' : k==='drempel' ? 'korte zinnen' : k==='interval' ? 'losse woorden' : ['easy','lang','herstel','fietsz2'].includes(k) ? 'praattempo' : 'RPE']);
+  return lim; }
+function briefHtml(f, noHead){
+  const s = f.s, d = f.date, k = sessKind(s), K = KIND[k] || KIND.easy; const st = S.done[s.id]||{}; const a = matchWeek(f.w).by[s.id];
+  const pp = planPace(s); const rpe = ((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe;
+  let h = '<div class="brief" id="brief">'; if(!noHead){ h += '<div class="bhd" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><span class="meta-l">'+fullDay(d)+', '+esc(K.l.toLowerCase())+'</span><h2>'+esc(s.title)+'</h2>';
+  const stat = []; if(s.km) stat.push([fmtN(s.km), 'km']); if(s.min) stat.push([String(s.min), 'min']); if(s.hm) stat.push([String(s.hm), 'hm']); stat.push([rpe, /RIR/.test(rpe) ? '' : 'RPE']);
+  h += '<div class="bstats">'+stat.map(([v,l]) => '<div><b>'+esc(v)+'</b><span>'+l+'</span></div>').join('')+'</div></div>'; }
+  if(s.detail) h += '<div class="card"><span class="eyebrow">Opbouw</span><div class="det">'+esc(s.detail)+'</div>'+(hasEx(s) ? '<div class="small" style="margin-top:6px">'+sessEx(s).length+' oefeningen, details in de logger.</div>' : '')+'</div>';
+  h += '<div class="card coach"><span class="eyebrow">Waarom deze training</span><div>'+esc(s.why || K.why)+'</div></div>';
+  const lim = briefLims(s, k);
   h += '<div class="card"><span class="eyebrow">Binnen deze grenzen</span><div class="lims">'+lim.map(([l,v,u]) => '<div><span>'+l+'</span><b>'+esc(v)+'</b><i>'+esc(u)+'</i></div>').join('')+'</div></div>';
   const pv = prevOfKind(s, d); const cues = (s.cues || K.cues).slice();
-  let pvIv = null; if(pv && pv.a){ pvIv = intervalEval(pv.it.s, pv.a);
-    if(pvIv && !pvIv.good && /te snel/.test(pvIv.txt)) cues.unshift('Vorige keer te snel gestart. Vandaag blok 1 op '+(pp ? fmtPace(pp[1]) : 'de trage kant')+' en pas vanaf de helft naar het midden van de range.');
-    if(['easy','lang'].includes(k) && easyFlag(pv.it.s, pv.a)) cues.unshift('Vorige keer te hard voor rustig (gem. HF '+Math.round(pv.a.hr)+'). Vandaag hartslagscherm op je horloge.');
-    if(k==='lang' && pv.a.dec != null && pv.a.dec >= 5) cues.unshift('Vorige lange duur liep de hartslag '+fmtN(pv.a.dec)+'% op. Begin langzamer en eet eerder.'); }
+  let pvIv = null; if(pv && pv.a){ pvIv = intervalEval(pv.it.s, pv.a); for(const x of briefLessons(pv.it.s, pv.a, pp)) cues.unshift(x); }
   /* inklapbaar: open als er iets persoonlijks speelt (les van vorige keer, regel die vandaag geldt) */
   const own = cues.length > (s.cues || K.cues).length;
   if(cues.length) h += '<details class="card fold" id="bcues"'+(own?' open':'')+'><summary><span class="eyebrow">Let op</span><span class="small">'+(own ? 'les van vorige keer' : Math.min(3, cues.length)+(cues.length > 1 ? ' punten' : ' punt'))+'</span></summary><ol class="cues">'+cues.slice(0,3).map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></details>';
@@ -91,9 +105,7 @@ function rBrief(){ const f = sessById(ui.sid); $('htitle').textContent = 'Traini
   if(pv) h += '<div class="card" id="bprev"><span class="eyebrow">Vorige keer: '+esc(pv.it.s.title)+'</span><span class="meta-l">'+fullDay(pv.it.date)+'</span>'+(pv.a ? '<div class="small" style="margin-top:4px">'+actLine(pv.a)+'</div>' : '<div class="small">Afgevinkt, geen Strava-data.</div>')+(pvIv ? '<div class="banner '+ivCls(pvIv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(pvIv.txt)+'</div>'+ivBars(pvIv) : '')+((S.done[pv.it.s.id]||{}).rpe ? '<div class="small">RPE '+S.done[pv.it.s.id].rpe+'</div>' : '')+'</div>';
   h += '<div class="card ok" id="bok"><span class="eyebrow">Geslaagd als</span><div>'+esc(fill(s.success || K.ok, s))+'</div></div>';
   if(a){ const iv = intervalEval(s, a), ef = easyFlag(s, a); h += '<div class="card"><span class="eyebrow">Uitgevoerd</span><div class="small">'+actLine(a)+'</div>'+(iv ? '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(iv.txt)+'</div>'+ivBars(iv) : '')+(ef ? '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(ef)+'</div>' : '')+planVsDone(s, a)+'</div>'; }
-  const done = !st.skip && (st.d || !!a);
-  h += '<div class="row"><button class="btn'+(done?'':' pri')+'" data-done="'+s.id+'">'+(done ? '✓ Gedaan' : 'Afvinken')+'</button>'+(hasEx(s) ? '<button class="btn" data-logger="'+s.id+'">Logger</button>' : '')+'</div>';
-  $('view').innerHTML = h+'</div>'; }
+  return h; }
 
 /* ---------- weekevaluatie ---------- */
 function weekReview(a){ const w = weekByStart(a); if(!w || !w.days.length) return null;

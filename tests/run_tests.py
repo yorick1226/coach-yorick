@@ -128,6 +128,12 @@ def check_upgrade(pg, before):
     ok(after["settings"]["ftp"] == 228, "instelling bewaard")
     ok(all(k in after for k in before), "geen velden verloren na migratie")
 
+def to_prep(pg):
+    """Nieuw ontwerp: een afgeronde sessie opent bij Evalueren; voor de voorbereidingschecks naar stap 1."""
+    pg.wait_for_selector("#brief, #v6sess")
+    if pg.locator("#v6sess").count() and pg.locator("#brief").count() == 0: pg.click('.v6jr [data-sstep=""]')
+    pg.wait_for_selector("#brief")
+
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
     Waar de twee ontwerpen bewust verschillen, staat per check welk ontwerp wat verwacht."""
@@ -333,7 +339,7 @@ def features(pg, shots=True, v6=False):
     # v4.5: coachschermen
     ks = pg.evaluate("['2026-11-19-a','2026-11-21-a','2026-11-17-a','2026-11-19-a','2026-11-24-a','2026-11-26-a','2026-11-10-a'].map(i => sessKind(sessById(i).s))")
     ok(ks == ["drempel","lang","easy","drempel","heuvel","activatie","drempel"], f"sessietype herkend {ks}")
-    pg.evaluate("go(() => { ui.tab='brief'; ui.sid='2026-11-19-a'; })"); pg.wait_for_selector("#brief")
+    pg.evaluate("go(() => { ui.tab='brief'; ui.sid='2026-11-19-a'; })"); to_prep(pg)
     bt = pg.inner_text("#brief")
     ok(all(x in bt for x in ("Waarom deze training","Binnen deze grenzen","Als het anders loopt","Geslaagd als","4:22–4:28")), "training vooraf: waarom, grenzen, als-dan, geslaagd")
     ok(pg.locator("details#bifs").count() == 1 and pg.locator("#flash").inner_text() == "Rust voorbij", "als-dan inklapbaar; geen hoofdletterlabel bij rust voorbij")
@@ -342,9 +348,9 @@ def features(pg, shots=True, v6=False):
     if shots: pg.screenshot(path=str(OUT/"vooraf.png"), full_page=True)
     pg.click("#back"); pg.wait_for_timeout(100)
     tab(pg, "vandaag"); ok(pg.locator(".sess.hero").count() >= 1 and pg.locator("#tomorrow .li").count() >= 1, "vandaag: sessie groot zonder kader, morgen als lijst")
-    ensure_open(pg, "2026-11-17-a"); ok(pg.locator('[data-brief="2026-11-17-a"]').count() == 1, "knop 'Bekijk voorbereiding' op de sessiekaart")
+    ensure_open(pg, "2026-11-17-a"); ok(pg.locator('[data-brief="2026-11-17-a"]').count() >= 1, "knop naar voorbereiding of evaluatie op de sessiekaart")
     ff = pg.evaluate("getComputedStyle(document.body).fontFamily"); ok("Archivo" in ff, f"lettertype Archivo actief ({ff})")
-    pg.click('[data-brief="2026-11-17-a"]'); pg.wait_for_selector("#brief"); ok("ROOD" not in pg.inner_text("#brief") and pg.locator(".ifs .if.hit").count() >= 1, "vooraf: als-dan-regel licht op bij lage readiness/pijn vandaag")
+    pg.click('[data-brief="2026-11-17-a"]'); to_prep(pg); ok("ROOD" not in pg.inner_text("#brief") and pg.locator(".ifs .if.hit").count() >= 1, "vooraf: als-dan-regel licht op bij lage readiness/pijn vandaag")
     ok(pg.locator("details#bifs[open]").count() == 1, "als-dan-kaart klapt open als een regel vandaag geldt")
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     rv = pg.inner_text("#view"); ok("In cijfers" in rv and "COACH" in rv.upper() and pg.locator(".pm").count() >= 2, "weekevaluatie: oordeel, plus/min en meetpunten")
@@ -678,6 +684,22 @@ def browser_tests(cur, prev):
         p4.screenshot(path=str(OUT/"ui_amethyst_desktop.png"))
         p4.set_viewport_size(vp); p4.wait_for_timeout(250)
         ok(p4.locator(".v6cols").count() == 0, "desktop: terug op telefoonbreedte weer één kolom")
+        # v4.35 sessiescherm in vier stappen (duurloop zonder Strava, nog niet gedaan)
+        sid = p4.evaluate("(() => { for(const w of PLAN.weeks) for(const it of weekItems(w)) if(it.s.t==='run' && it.date > today() && !matchWeek(w).by[it.s.id] && !(S.done[it.s.id]||{}).d) return it.s.id; return null; })()")
+        p4.evaluate(f"go(() => {{ ui.tab = 'brief'; ui.sid = '{sid}'; }})"); p4.wait_for_selector("#v6sess")
+        ok(p4.locator(".v6jr > *").count() == 4 and p4.locator(".v6jr button").count() == 2 and p4.locator("#brief #bifs").count() == 1, "sessie: vier stappen, registreren en evalueren pas later; voorbereiding met als-dan")
+        p4.click('.v6dock [data-sstep="start"]'); p4.wait_for_selector("#v6clock")
+        p4.evaluate(f"ui.v6live['{sid}'].t0 -= 65000")   # de testklok staat stil; doe alsof er ruim een minuut voorbij is
+        p4.wait_for_timeout(1100); ok(p4.inner_text("#v6clock") == "1:05" and p4.locator(".v6jr button").count() == 3, f"sessie: trainen met lopende klok ({p4.inner_text('#v6clock')}), registreren nu open")
+        p4.click('[data-v6lp]'); t1 = p4.inner_text("#v6clock"); p4.wait_for_timeout(1100); ok(p4.inner_text("#v6clock") == t1 and "Hervat" in p4.inner_text(".v6dock"), "sessie: pauze zet de klok stil")
+        p4.click('.v6dock [data-sstep="log"]'); p4.wait_for_selector('[data-srpe]')
+        p4.click(f'[data-srpe="{sid}"][data-v="3"]'); p4.fill("#v6min", "42"); p4.dispatch_event("#v6min", "input"); p4.fill("#v6note", "soepel"); p4.dispatch_event("#v6note", "input")
+        p4.click(f'[data-v6save="{sid}"]'); p4.wait_for_selector("#v6plan")
+        d5 = store(p4)["done"].get(sid, {})
+        ok(d5.get("d") is True and d5.get("rpe") == 3 and str(d5.get("min")) == "42" and d5.get("note") == "soepel", f"sessie: afronden slaat gedaan, RPE, duur en notitie op ({d5})")
+        ok("Nog niet beoordeeld door je coach" in p4.inner_text("#v6sess") and p4.locator("#v6auto").count() == 1 and "42 min" in p4.inner_text("#v6plan"), "sessie: evaluatie met plan tegen uitvoering, automatische analyse en eerlijke coachregel")
+        p4.screenshot(path=str(OUT/"ui_amethyst_sessie_eval.png"), full_page=True)
+        p4.evaluate(f"S.done['{sid}'] = {{}}; save()")
         p4.click('#tabs [data-tab="week"]'); p4.wait_for_selector("#v6wbar")
         wb4 = p4.evaluate("(() => { const w = weekByStart(ui.week), st = weekStats(w); return [st.sessDone, st.sessPlan]; })()")
         ok(f"{wb4[0]}" in p4.inner_text("#v6wbar") and f"van {wb4[1]}" in p4.inner_text("#v6wbar") and p4.locator(".v6day .v6row").count() >= 1, f"plan: weekbalk met echte cijfers ({wb4[0]} van {wb4[1]} sessies), dagen blijven")

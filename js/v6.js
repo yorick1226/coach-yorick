@@ -128,6 +128,7 @@ function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {},
     else if(s.rt) cta.push('<button class="btn pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">Start routine</button>');
     else if(!['rest','mobility'].includes(s.t) && !done && !alt) cta.push('<button class="btn pri" data-brief="'+s.id+'">Voorbereiding</button>');
     if(!done) cta.push('<button class="btn'+(alt?' pri':'')+'" data-done="'+s.id+'">Gedaan</button>');
+    else if(!['rest','mobility'].includes(s.t)) cta.push('<button class="btn" data-brief="'+s.id+'">Evaluatie</button>');
     if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>');
     const open = !!ui.open[s.id]; cta.push('<button class="btn link" data-open="'+s.id+'" data-isopen="'+(open?1:0)+'" aria-expanded="'+open+'">'+(open ? 'Minder' : 'Details en opties')+'</button>'); }
   const L = s.title.length;
@@ -250,3 +251,80 @@ function v6Finish(title){ if(!v6On() || (window.matchMedia && matchMedia('(prefe
   const el = document.createElement('div'); el.id = 'v6fin'; el.className = 'v6fin'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<svg viewBox="0 0 64 64" width="72" height="72"><circle class="r" cx="32" cy="32" r="29" pathLength="1"/><path d="M20 33l8 8 16-17" pathLength="1"/></svg><b>Gedaan</b><span>'+esc(title)+'</span>';
   document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1000); setTimeout(() => el.remove(), 1400); }
+
+/* v4.35: sessiescherm in vier stappen (nieuw ontwerp): voorbereiden, trainen, registreren, evalueren.
+   Alle inhoud komt uit bestaande regels en data (briefHtml, briefLims, briefRules, intervalEval, easyFlag, planVsDone).
+   Geen eigen oordeel: de coach beoordeelt in de weekcheck-in. */
+const V6STEPS = [['', 'Voorbereiden'], ['start', 'Trainen'], ['log', 'Registreren'], ['eval', 'Evalueren']];
+let v6clockT = null;
+function v6Live(sid){ ui.v6live = ui.v6live || {}; return ui.v6live[sid]; }
+function v6El(L){ return Math.max(0, Math.round((L.acc + (L.paused ? 0 : Date.now() - L.t0)) / 1000)); }
+function v6Session(f){ const s = f.s, sid = s.id, st = S.done[sid] || {}, m = matchWeek(f.w), a = m.by[sid], done = !st.skip && (st.d || !!a);
+  const k = sessKind(s), K = KIND[k] || KIND.easy, str = hasEx(s), logged = S.sets.filter(x => x.sid===sid && !x.del);
+  if(ui.sstepFor !== sid){ ui.sstepFor = sid; ui.sstep = done ? 'eval' : ''; }
+  let cur = ui.sstep || ''; if(cur === 'start' && !str && !done && !v6Live(sid)) ui.v6live[sid] = {t0: Date.now(), acc: 0, paused: false};
+  const started = done || !!v6Live(sid) || logged.length > 0;
+  if(cur === 'eval' && !done) cur = ''; if(cur === 'log' && !started) cur = '';
+  if(v6clockT){ clearInterval(v6clockT); v6clockT = null; }
+  $('htitle').textContent = 'Training';
+  const pill = st.skip ? '<span class="pill o">vervallen</span>' : done ? '<span class="pill g">gedaan</span>' : started ? '<span class="pill v6live"><i></i>bezig</span>' : '<span class="pill">gepland</span>';
+  let h = '<div class="v6sess" id="v6sess" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><div class="v6k">'+(TYPE_ICON[s.t]||'')+'<span>'+esc((s.t==='race' ? 'Wedstrijd' : TYPE_LABEL[s.t] || s.t)+', '+fullDay(f.date).toLowerCase())+'</span>'+pill+'</div>';
+  h += '<h2 class="v6sh">'+esc(st.alt && !done ? st.alt : s.title)+'</h2>'+(st.alt && !done ? '<p class="small">Aangepast, was '+esc(s.title)+'</p>' : '');
+  h += '<nav class="v6jr" aria-label="Trainingsstappen">'+V6STEPS.map(([key, l], i) => { const ok = i < 2 || (i === 2 && started) || (i === 3 && done);
+    const on = key === cur; const att = str && key === 'start' ? 'data-logger="'+sid+'"' : 'data-sstep="'+key+'"';
+    return ok ? '<button '+att+(on ? ' aria-current="step" class="on"' : '')+'><b>'+(i+1)+'</b>'+l+'</button>' : '<span aria-disabled="true" title="'+(i === 3 ? 'Pas na afronden of Strava' : 'Eerst starten')+'"><b>'+(i+1)+'</b>'+l+'</span>'; }).join('')+'</nav>';
+  let body = '', dock = '';
+  if(cur === ''){
+    body = briefHtml(f, true)+'</div>';
+    if(st.skip) dock = '';
+    else if(done) dock = '<button class="btn pri" data-sstep="eval">Evaluatie bekijken</button>';
+    else if(str) dock = '<button class="btn pri" data-logger="'+sid+'">Start logger</button>';
+    else if(s.rt) dock = '<button class="btn pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+f.date+'">Start routine</button>';
+    else if(!['rest'].includes(s.t)) dock = '<button class="btn pri" data-sstep="start">'+(s.t==='race' ? 'Start wedstrijdmodus' : 'Start training')+'</button>';
+  } else if(cur === 'start'){
+    let L = v6Live(sid); if(!L){ ui.v6live = ui.v6live || {}; L = ui.v6live[sid] = {t0: Date.now(), acc: 0, paused: false}; }
+    const lim = briefLims(s, k), rules = briefRules(s, f.date, k), cues = (s.cues || K.cues).slice(0, 2);
+    body = '<div class="v6now"><span class="small">Verstreken</span><div class="v6clock" id="v6clock" aria-live="off">'+fmtSec(v6El(L))+'</div>'
+      +'<div class="v6lims">'+lim.map(([l, v, u]) => '<div><span>'+esc(l)+'</span><b>'+esc(v)+'</b><i>'+esc(u)+'</i></div>').join('')+'</div></div>'
+      +(s.detail ? '<div class="card"><span class="eyebrow">Opbouw</span><div class="det">'+esc(s.detail)+'</div></div>' : '')
+      +(cues.length ? '<div class="card"><span class="eyebrow">Let op</span><ol class="cues">'+cues.map(c => '<li>'+esc(fill(c, s))+'</li>').join('')+'</ol></div>' : '')
+      +'<div class="card"><span class="eyebrow">Als het anders loopt</span><div class="ifs">'+rules.map(([x, y, c]) => '<div class="if'+c+'"><span>'+esc(x)+'</span><b>'+esc(y)+'</b></div>').join('')+'</div></div>'
+      +'<p class="small">Deze klok loopt alleen zolang de app open is. De meting zelf komt van je horloge en Strava.</p>';
+    dock = '<div class="row nw"><button class="btn" data-v6lp="'+sid+'">'+(L.paused ? 'Hervat' : 'Pauze')+'</button><button class="btn pri" data-sstep="log">Training afronden</button></div>';
+    if(!L.paused) v6clockT = setInterval(() => { const el = document.getElementById('v6clock'); const LL = v6Live(sid); if(!el || !LL){ clearInterval(v6clockT); v6clockT = null; return; } el.textContent = fmtSec(v6El(LL)); }, 1000);
+  } else if(cur === 'log'){
+    let data = '';
+    if(str){ const ws = logged.filter(x => work(x) && !x.wu), vol = ws.reduce((p, x) => p + (Number(x.kg)||0)*(Number(x.reps)||0), 0);
+      data = '<div class="card"><span class="eyebrow">Uit de logger</span><dl class="v6wbar"><div class="v6m"><dt>Werksets</dt><dd class="n">'+ws.length+'</dd></div><div class="v6m"><dt>Volume</dt><dd class="n">'+fmtN(Math.round(vol))+'<span class="u">kg</span></dd></div></dl>'
+        +(ws.length ? '' : '<p class="small">Nog geen sets gelogd. <button class="btn link" data-logger="'+sid+'">Naar de logger</button></p>')+'</div>'; }
+    else if(a) data = '<div class="card"><span class="eyebrow">Binnengehaald uit Strava</span><div class="small">'+actLine(a)+'</div></div>';
+    else data = '<div class="card"><span class="eyebrow">Nog niet binnen</span><p class="small">Strava heeft deze training nog niet. Wacht even, of vul hem zelf in.</p><div class="row"><button class="btn" data-cardio="'+sid+'">Zelf invullen</button></div></div>';
+    const L = v6Live(sid); const mins = st.min != null ? st.min : L ? String(Math.max(1, Math.round(v6El(L)/60))) : '';
+    data += '<div class="card"><span class="eyebrow">Hoe zwaar was het?</span><div class="small" style="display:flex;align-items:center">RPE sessie'+infoBtn('rpe')+'</div>'+infoBox('rpe')
+      +'<div class="chips sm">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip'+(st.rpe===r?' on':'')+'" data-srpe="'+sid+'" data-v="'+r+'">'+r+'</button>').join('')+'</div>'
+      +(a ? '' : '<label class="small" for="v6min">Duur in minuten</label><input class="num" id="v6min" type="text" inputmode="numeric" data-min="'+sid+'" value="'+esc(mins)+'">')
+      +'<label class="small" for="v6note">Notitie</label><textarea id="v6note" data-note="'+sid+'" rows="2" placeholder="Wat viel op?">'+esc(st.note||'')+'</textarea></div>';
+    data += '<div class="card"><span class="eyebrow">Wat er daarna gebeurt</span><p class="small">De app zet plan en uitvoering naast elkaar (automatisch berekend). Je coach beoordeelt de sessie in de weekcheck-in van zondag.</p></div>';
+    body = data; dock = '<button class="btn pri" data-v6save="'+sid+'">'+(done ? 'Opslaan en evalueren' : 'Afronden en evalueren')+'</button>';
+  } else {
+    const rows = []; const iv = intervalEval(s, a), ef = easyFlag(s, a);
+    let ev = '';
+    if(a) ev += planVsDone(s, a) || '<div class="small">'+actLine(a)+'</div>';
+    if(str){ const ws = logged.filter(x => work(x) && !x.wu); ev += '<div class="small">'+ws.length+' werksets gelogd'+(ws.some(x => x.rir!=null) ? ', RIR '+[...new Set(ws.filter(x => x.rir!=null).map(x => x.rir))].sort().join('/') : '')+'.</div>'; }
+    ev += '<div class="kv"><span>RPE<div class="small">plan '+esc(((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe)+'</div></span><b>'+(st.rpe ?? '–')+'</b></div>';
+    if(st.min && !a) ev += '<div class="kv"><span>Duur<div class="small">plan '+(s.min||'–')+' min</div></span><b>'+esc(String(st.min))+' min</b></div>';
+    body = '<div class="card" id="v6plan"><span class="eyebrow">Plan tegen uitvoering</span>'+ev+'</div>';
+    const auto = []; if(ef) auto.push(['m', ef]); if(iv) auto.push([iv.good ? 'p' : 'm', iv.txt]);
+    if(a && a.dec != null && ['easy','lang'].includes(k)) auto.push([a.dec < 5 ? 'p' : 'm', 'Hartslagdrift '+fmtN(a.dec)+'% (onder 5% is stabiel).']);
+    body += '<div class="card" id="v6auto"><span class="eyebrow">Automatische analyse</span>'+(auto.length ? auto.map(([c, x]) => '<div class="pm '+c+'"><i>'+(c==='p'?'+':'−')+'</i><div>'+esc(x)+'</div></div>').join('') : '<div class="small">Geen afwijkingen gevonden in de regels van de app.</div>')
+      +(iv ? ivBars(iv) : '')+(a && a.laps ? '<details class="fold"><summary class="small">Ronden ('+a.laps.length+')</summary>'+lapsTable(a)+'</details>' : '')
+      +'<div class="v6auto">Berekend uit je data en de regels van de app, geen oordeel van je coach.</div></div>';
+    body += '<div class="card ok"><span class="eyebrow">Geslaagd als</span><div>'+esc(fill(s.success || K.ok, s))+'</div></div>';
+    const les = briefLessons(s, a, planPace(s));
+    let nx = null; for(const w of PLAN.weeks){ if(addDays(w.start, 6) < f.date) continue; for(const it of weekItems(w)) if(it.date > f.date && sessKind(it.s) === k && !(S.done[it.s.id]||{}).d && (!nx || it.date < nx.date)) nx = it; if(nx) break; }
+    if(les.length || nx) body += '<div class="card" id="v6next"><span class="eyebrow">Wat neem je mee</span>'+les.map(x => '<div class="pm a"><i>→</i><div>'+esc(x.replace('Vorige keer', 'Deze keer').replace('Vandaag', 'Volgende keer').replace('Vorige lange duur', 'Deze lange duur'))+'</div></div>').join('')
+      +(nx ? '<button class="v6nx" data-brief="'+nx.s.id+'"><b>'+esc(nx.s.title)+'</b><span>volgende vergelijkbare sessie, '+fmtDay(nx.date)+'</span></button>' : '')+'</div>';
+    body += '<div class="card coach"><span class="eyebrow">Coach</span><div class="small">Nog niet beoordeeld door je coach. Deze sessie gaat mee in de weekcheck-in van zondag.</div></div>';
+  }
+  $('view').innerHTML = h + '<div class="v6sb">'+body+'</div>' + (dock ? '<div class="v6dock">'+dock+'</div>' : '') + '</div>';
+}
