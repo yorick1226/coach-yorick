@@ -134,7 +134,7 @@ function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {},
   return '<article class="v6spec'+(o.dim?' dim':'')+(done?' done':'')+(race?' race':'')+'" id="v6spec_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
     + '<div class="v6k">'+kick+'</div>'
     + (alt ? '<p class="v6was">was: '+esc(s.title)+'</p>' : '')
-    + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+esc(s.title)+'</h3>')
+    + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+(o.dim || st.skip ? esc(s.title) : '<button class="v6tb" data-open="'+s.id+'" data-isopen="'+(ui.open[s.id]?1:0)+'" aria-expanded="'+!!ui.open[s.id]+'">'+esc(s.title)+'</button>')+'</h3>')
     + (tt.length ? '<dl class="v6tg">'+tt.map(x => '<div><dd>'+esc(x[0])+'</dd><dt>'+esc(x[1])+'</dt></div>').join('')+'</dl>' : '')
     + (done && a ? '<p class="v6src2">Uit Strava</p>' : '')
     + (cta.length ? '<div class="v6cta">'+cta.join('')+'</div>' : '')

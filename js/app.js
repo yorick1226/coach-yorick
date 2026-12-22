@@ -87,6 +87,7 @@ document.addEventListener('click', ev => {
   if(ds.wu){ ui.wu[ds.wu] = !ui.wu[ds.wu]; rerender(); return; }
   if(ds.rir){ ui.rir[ds.rir] = Number(ds.v); document.querySelectorAll('[data-rir="'+ds.rir+'"]').forEach(c => c.classList.toggle('on', c===b)); return; }
   if(ds.rep){ logSet(ds.rep, Number(ds.r)); return; }
+  if(ds.noteopen){ (ui.noteOpen = ui.noteOpen || {})[ds.noteopen] = true; rerender(); const ta = $('dnote_t'); if(ta) ta.focus(); return; }
   if(ds.v6keep){ ui.v6kept[ds.v6keep] = true; toast('Plan blijft staan'); rerender(); return; }
   if(ds.v6st){ v6Step(ds); return; }
   if(ds.rset){ const c = ds.rset, k = Number(ds.k), rk = ui.sid+'|'+c; const R = ui.rv[rk] || []; const r = R[k] || {};
@@ -175,6 +176,7 @@ document.addEventListener('change', ev => { const t = ev.target, ds = t.dataset;
 });
 document.addEventListener('toggle', e => { const t = e.target; if(t.dataset && t.dataset.gsopen) ui.gsOpen = t.open; }, true);
 document.addEventListener('input', ev => { const t = ev.target, ds = t.dataset || {};
+  if(ds.dnote){ const v = t.value.slice(0, NOTE_MAX).replace(/\s+$/, ''); setDaily(ds.dnote, 'note', v ? v : null); return; }
   if(ds.rkg || ds.rreps){ const [sid, c, k] = (ds.rkg || ds.rreps).split('|'); const R = ui.rv[sid+'|'+c] || []; const r = R[k]; if(!r) return;
     if(ds.rreps){ r.reps = num(t.value); r.er = true; return; }
     r.kg = num(t.value); r.ek = true; for(let q = Number(k)+1; q < R.length; q++) if(!R[q].ek && !R[q].wu){ R[q].kg = r.kg; const el = document.querySelector('[data-rkg="'+sid+'|'+c+'|'+q+'"]'); if(el) el.value = t.value; } return; }

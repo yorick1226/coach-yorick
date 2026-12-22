@@ -480,8 +480,6 @@ html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grad
 .v6decide ul{margin:8px 0 0;padding-left:18px}.v6decide li{margin:3px 0}
 .v6decide .v6auto{color:inherit;opacity:.8}
 .v6decide.note{border-color:var(--line);background:var(--card);color:var(--tx2);margin-bottom:12px}.v6decide.note p{margin:0}
-.v6spec + .sess.hero .st{display:none}
-.v6spec + .sess.hero{margin-top:-6px}
 .v6was{color:var(--mut)!important;text-decoration:line-through;text-decoration-thickness:1px}
 .v6cta .btn{white-space:nowrap}
 /* v4.25 logger opgeruimd: stappenteller is de invoer */
@@ -517,3 +515,5 @@ html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grad
 .v6row.done .v6rt b{color:var(--tx2)}
 .v6row.skip .v6rt b{text-decoration:line-through;color:var(--mut)}
 .v6dr > .card.sess{margin:0}
+.v6tt .v6tb{all:unset;cursor:pointer;display:inline}
+.v6tt .v6tb:focus-visible{outline:2px solid var(--pur2);outline-offset:3px;border-radius:4px}

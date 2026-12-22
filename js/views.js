@@ -237,7 +237,7 @@ function dailyCard(d, isT, noSum){ const x = dailyOf(d); const filled = x.rd!=nu
     if(!noSum) h += '<div class="card" id="dailysum" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><span class="small">Ochtendcheck'+(x.src==='oura'?' · uit Oura':'')+'</span><br>Readiness <b>'+(x.rd??'–')+'</b> · Slaap <b>'+(x.sl??'–')+'</b>'+(x.legs!=null?' · benen '+x.legs:'')+(x.pains?' · pijn: '+esc(Object.keys(x.pains).join(', ')):'')+(ad0?' <span class="pill '+tone+'">'+ad0.lvl+'</span>':'')+'</div><button class="btn sm" data-dailyedit="'+d+'">Wijzig</button></div>';
     if(isT && x.legs==null) h += '<div class="card legs" id="legsask" style="margin-top:-4px"><span class="small">Benen vandaag?</span><div class="chips xs">'+[1,2,3,4,5].map(v=>'<button class="chip" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div><button class="btn link" data-painopen="1" data-dailyedit="'+d+'">Pijn?</button></div>';
     if(ad0 && ad0.lvl!=='groen' && !noSum) h += '<div class="banner '+ad0.lvl+'" id="advice">'+ad0.txt+adaptBtn(d, ad0.lvl)+'</div>';
-    return h; }
+    return h + diaryCard(d); }
   h += '<div class="card" id="daily"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Ochtendcheck</b><span class="small">'+(isT?'uit Oura · 20 sec':fmtDay(d))+'</span></div>';
   h += '<div class="dck" style="margin-top:6px"><label>Readiness<input type="text" inputmode="numeric" data-dly="rd" value="'+esc(x.rd??'')+'" placeholder="0–100"></label><label>Slaapscore<input type="text" inputmode="numeric" data-dly="sl" value="'+esc(x.sl??'')+'" placeholder="0–100"></label></div>';
   h += '<div class="legs"><span class="small">Benen</span><div class="chips xs">'+[1,2,3,4,5].map(v=>'<button class="chip'+(x.legs===v?' on':'')+'" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>';
@@ -249,7 +249,7 @@ function dailyCard(d, isT, noSum){ const x = dailyOf(d); const filled = x.rd!=nu
   const ad = advice(d);
   if(ad) h += '<div class="banner '+ad.lvl+'" id="advice" style="margin-top:10px;margin-bottom:0"><b>'+ad.lvl.toUpperCase()+'</b>'+(ad.why.length?' · '+esc(ad.why.join(', ')):'')+'<br>'+ad.txt+adaptBtn(d, ad.lvl)+'</div>';
   if(filled) h += '<div class="row"><button class="btn pri" data-dailydone="'+d+'">Klaar ✓</button></div>';
-  return h+'</div>'; }
+  return h+'</div>'+diaryCard(d); }
 function rToday(){
   const t = today(); const d = ui.day || t; const isT = d===t;
   $('htitle').textContent = (isT ? 'Vandaag, ' : '')+fmtDay(d)+' · week '+Number(weekIdOf(mondayOf(d)).split('-W')[1]);

@@ -28,6 +28,8 @@ function rCheck(){
   const wid = weekIdOf(ui.chkWeek); $('htitle').textContent = 'Check-in week '+wid.split('-W')[1];
   const ci = S.checkins[wid]; const qv = ci ? ci.qv : QV_CURRENT; const a = (ci && ci.a) || {};
   let h = '<div class="card"><div class="mut">Week van '+fmtDay(ui.chkWeek)+' t/m '+fmtDay(addDays(ui.chkWeek,6))+'. Trainingen, Strava, ochtendchecks en pijn gaan automatisch mee; jij geeft alleen je oordeel.</div></div>';
+  { const ns = [0,1,2,3,4,5,6].map(k => addDays(ui.chkWeek, k)).map(dd => [dd, (dailyOf(dd).note||'').trim()]).filter(x => x[1]);
+    if(ns.length) h += '<div class="card" id="cknotes"><b>Je dagboek deze week</b><div class="small">Gaat mee in de weekexport naar je coach.</div>'+ns.map(([dd, t]) => '<div class="kv" style="align-items:flex-start"><span class="small" style="flex:none;min-width:64px">'+fmtDay(dd)+'</span><span style="white-space:pre-wrap">'+esc(t)+'</span></div>').join('')+'</div>'; }
   if(qv >= 3){ h += '<div class="card" id="ckq">';
     for(const q of QSETS[qv]){ h += '<div style="margin-bottom:10px"><b style="font-size:15px">'+esc(q.q)+'</b>';
       if(q.t==='scale'){ h += '<div class="chips sm">'; for(let i=q.min;i<=q.max;i++) h += '<button class="chip'+(a[q.k]===i?' on':'')+'" data-ck="'+q.k+'" data-cv="'+i+'">'+i+'</button>'; h += '</div>'; }
@@ -75,6 +77,14 @@ function setAvail(nid, i, patch){ const av = S.avail[nid] || (S.avail[nid] = {d:
 function setAns(k, v){ const wid = weekIdOf(ui.chkWeek); const ci = S.checkins[wid] || (S.checkins[wid] = {qv:QV_CURRENT, a:{}});
   ci.a[k] = v; ci.ts = Date.now(); enqueue('checkin', wid, ui.chkWeek, ci); }
 function setPains(d, p){ const x = S.daily[d] || (S.daily[d] = {}); if(Object.keys(p).length){ x.pains = p; x.pain = Math.max(...Object.values(p)); } else { delete x.pains; delete x.pain; } x.ts = Date.now(); enqueue('daily', d, d, x); }
+/* v4.27: dagboek. Korte vrije tekst per dag, opgeslagen als dailyOf(d).note (zelfde dagrecord als de ochtendcheck),
+   dus mee in de wachtrij naar tabblad 'daily' van de Sheet, in de back-up en in de zondag-export (weekText). Nooit in de repo. */
+const NOTE_MAX = 1000;
+function diaryCard(d){ const v = dailyOf(d).note || '';
+  if(!v && !(ui.noteOpen||{})[d]) return '<div class="card" id="dnote" style="padding:4px 12px"><button class="btn link" style="width:100%;justify-content:flex-start" data-noteopen="'+d+'">＋ Dagboek: kort iets over vandaag of gisteren</button></div>';
+  return '<div class="card" id="dnote"><label for="dnote_t"><b>Dagboek</b> <span class="small">'+(d===today() ? 'vandaag of gisteren' : fmtDay(d))+', optioneel</span></label>'
+    + '<textarea id="dnote_t" data-dnote="'+d+'" maxlength="'+NOTE_MAX+'" rows="'+(v ? 3 : 2)+'" placeholder="Bijv. slecht geslapen door werk, kuit voelde stijf na de duurloop, druk weekend">'+esc(v)+'</textarea>'
+    + '<div class="small">Gaat mee naar je Google Sheet en de weekcheck-in voor je coach. Niet in de openbare repo.</div></div>'; }
 function setDaily(d, k, v){ const x = S.daily[d] || (S.daily[d] = {}); if(v===null) delete x[k]; else x[k] = v; x.ts = Date.now(); enqueue('daily', d, d, x); }
 
 /* ---------- export ---------- */
@@ -144,9 +154,10 @@ function weekText(start){
     L.push(''); }
   L.push('Legenda: [x] afgevinkt · [S] alleen in Strava · [A] alternatief gekozen, niet afgevinkt · [–] niet uitgevoerd · [ ] niet gedaan');
   for(let i=0;i<7;i++){ const dd = addDays(start,i); const its = weekItems(w).filter(x => x.date===dd); const y = dailyOf(dd);
-    const ex = m.extra.filter(x => x.date===dd); const hasD = y.rd!=null||y.sl!=null||y.legs!=null||y.pain!=null;
-    if(!its.length && !ex.length && !hasD) continue;
+    const ex = m.extra.filter(x => x.date===dd); const hasD = y.rd!=null||y.sl!=null||y.legs!=null||y.pain!=null; const nt = (y.note||'').trim();
+    if(!its.length && !ex.length && !hasD && !nt) continue;
     L.push(''); L.push(fmtDay(dd).toUpperCase()+(hasD ? '  [Oura readiness '+(y.rd??'–')+', slaap '+(y.sl??'–')+(y.hrv!=null?', HRV '+y.hrv:'')+(y.rhr!=null?', rust-HF '+y.rhr:'')+(y.legs!=null?', benen '+y.legs+'/5':'')+(y.pains?', pijn '+Object.entries(y.pains).map(([k,v])=>k+' '+v).join(', '):(y.pain!=null?', pijn '+y.pain+'/10':''))+']' : ''));
+    if(nt) L.push('    Dagboek: '+nt.replace(/\s*\n+\s*/g, ' / '));
     for(const it of its){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id];
       const mark = st.skip ? '[–]' : st.d ? '[x]' : a ? '[S]' : st.alt || st.inst ? '[A]' : '[ ]';
       L.push(mark+' '+s.title+(s.km?' (gepland '+fmtN(s.km)+' km)':'')+(it.date!==it.orig?' · verplaatst van '+fmtDay(it.orig):'')+(st.skip?' · niet uitgevoerd: '+st.skip:'')+(st.alt?' · ALTERNATIEF: '+st.alt:'')+(st.inst?' · ANDERS GEDAAN: '+instLine(st.inst):'')+(st.rpe?' · RPE '+st.rpe:'')+(st.min?' · '+st.min+' min':'')+(st.note?' · "'+st.note+'"':''));
