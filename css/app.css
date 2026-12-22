@@ -571,7 +571,7 @@ html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weigh
 /* v4.35 sessiescherm in vier stappen */
 .v6sess .v6k{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx2);flex-wrap:wrap}
 .v6sess .v6k .pill{margin-left:auto}
-.v6sh{font-size:28px;font-weight:600;font-stretch:94%;line-height:1.12;margin:6px 0 4px;letter-spacing:-.01em}
+.v6sth{font-size:28px;font-weight:600;font-stretch:94%;line-height:1.12;margin:6px 0 4px;letter-spacing:-.01em}
 .v6jr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 16px}
 .v6jr>*{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;border-top:3px solid var(--line);padding:6px 0 0;font:inherit;font-size:12px;color:var(--tx2);text-align:left;min-height:44px}
 .v6jr>* b{font-size:12px;font-weight:600;color:var(--mut)}
@@ -586,6 +586,6 @@ html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weigh
 .v6dock>.btn,.v6dock .row .btn{width:100%;min-height:52px;font-size:17px}
 .v6dock .row.nw{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 @media (min-width:1024px){html[data-look="amethyst"] .v6dock{bottom:0}}
-.v6sh{color:var(--tx)}
+.v6sth{color:var(--tx)}
 .v6nx{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--tc,var(--pur));border-radius:12px;padding:10px 12px;margin-top:8px;font:inherit;color:var(--tx)}
 .v6nx b{font-weight:600}.v6nx span{font-size:13px;color:var(--tx2)}

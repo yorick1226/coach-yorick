@@ -269,7 +269,7 @@ function v6Session(f){ const s = f.s, sid = s.id, st = S.done[sid] || {}, m = ma
   $('htitle').textContent = 'Training';
   const pill = st.skip ? '<span class="pill o">vervallen</span>' : done ? '<span class="pill g">gedaan</span>' : started ? '<span class="pill v6live"><i></i>bezig</span>' : '<span class="pill">gepland</span>';
   let h = '<div class="v6sess" id="v6sess" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><div class="v6k">'+(TYPE_ICON[s.t]||'')+'<span>'+esc((s.t==='race' ? 'Wedstrijd' : TYPE_LABEL[s.t] || s.t)+', '+fullDay(f.date).toLowerCase())+'</span>'+pill+'</div>';
-  h += '<h2 class="v6sh">'+esc(st.alt && !done ? st.alt : s.title)+'</h2>'+(st.alt && !done ? '<p class="small">Aangepast, was '+esc(s.title)+'</p>' : '');
+  h += '<h2 class="v6sth">'+esc(st.alt && !done ? st.alt : s.title)+'</h2>'+(st.alt && !done ? '<p class="small">Aangepast, was '+esc(s.title)+'</p>' : '');
   h += '<nav class="v6jr" aria-label="Trainingsstappen">'+V6STEPS.map(([key, l], i) => { const ok = i < 2 || (i === 2 && started) || (i === 3 && done);
     const on = key === cur; const att = str && key === 'start' ? 'data-logger="'+sid+'"' : 'data-sstep="'+key+'"';
     return ok ? '<button '+att+(on ? ' aria-current="step" class="on"' : '')+'><b>'+(i+1)+'</b>'+l+'</button>' : '<span aria-disabled="true" title="'+(i === 3 ? 'Pas na afronden of Strava' : 'Eerst starten')+'"><b>'+(i+1)+'</b>'+l+'</span>'; }).join('')+'</nav>';
