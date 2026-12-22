@@ -666,3 +666,4 @@ html[data-look="amethyst"] .v6sth{font-size:var(--fs-3x)}
 html[data-look="amethyst"] .cmp b,html[data-look="amethyst"] .cmp span,html[data-look="amethyst"] .ifs .if b,html[data-look="amethyst"] .ifs .if span,
 html[data-look="amethyst"] .keys>div,html[data-look="amethyst"] .keys>div>span{font-size:var(--fs-md)}
 html[data-look="amethyst"] .lims>div>b{font-size:var(--fs-2x)}
+.v6sec{font-size:var(--fs-xl,20px);font-weight:600;margin:22px 2px 8px}

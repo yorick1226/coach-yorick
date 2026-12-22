@@ -355,19 +355,20 @@ function rMcheck(){ const d = ui.mday || today(), x = dailyOf(d), b = baseline(d
    het plan schreef (week.note, week.focus, review.changes), het regeladvies van vandaag, en het seizoen uit plan.json. */
 const V6SRC = {meet:['Gemeten','v6s-m'], auto:['Automatisch berekend','v6s-a'], regel:['Regel in de app','v6s-r'], coach:['Coach (Claude)','v6s-c']};
 function v6Src(k, extra){ const x = V6SRC[k]; return '<span class="v6src2 '+x[1]+'">'+x[0]+(extra ? ', '+esc(extra) : '')+'</span>'; }
-function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon = mondayOf(t), w = weekByStart(mon), rw = reviewWeek();
+function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon = mondayOf(t), w = weekByStart(mon), rw = addDays(mon, -7);   /* v4.43: deze week bovenaan, vorige week eronder */
   let h = '<div class="v6coach" id="v6coach"><p class="v6lead">Wat je coach besloot, wat de app berekent en wat er gemeten is, elk met een eigen label.</p>'
     + '<p class="v6legend">'+['meet','auto','regel','coach'].map(k => v6Src(k)).join('')+'</p>';
-  h += reviewHtml(rw, true);
   if(w && (w.focus || w.note)) h += '<section class="card coach" id="v6focus"><div class="v6hd"><span class="eyebrow">Weekfocus, week '+Number(weekIdOf(mon).split('-W')[1])+'</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div>'
     + (w.focus ? '<p class="v6voice">'+esc(w.focus)+'</p>' : '') + (w.note ? '<p class="small" style="white-space:pre-line">'+esc(w.note)+'</p>' : '') + '</section>';
+  if(w && w.days.length) h += '<div id="v6cwk">'+v6WeekBar(w)+'</div>';
   const ad = advice(t);
   h += '<section class="card" id="v6advt"><div class="v6hd"><span class="eyebrow">Advies vandaag</span>'+v6Src('regel')+'</div>'
     + (ad ? '<p>'+esc(ad.txt)+'</p><p class="small">'+(ad.why.length ? 'Vanwege '+esc(ad.why.join(', '))+'. ' : '')+'Een vaste regel ('+esc(ad.basis)+'), niet beoordeeld door je coach.</p>' : '<p class="small">Nog geen ochtendcheck vandaag. <button class="btn link" data-mcheck="'+t+'">Invullen</button></p>') + '</section>';
   const dec = []; for(const x of PLAN.weeks.slice().reverse()){ if(x.start > mon) continue; for(const c of ((x.review||{}).changes || [])) dec.push([x.start, c]); if(dec.length >= 5) break; }
   if(dec.length) h += '<section class="card" id="v6dec"><div class="v6hd"><span class="eyebrow">Beslissingen</span>'+v6Src('coach')+'</div>'
     + dec.slice(0, 5).map(([d, c]) => '<div class="io"><span>'+esc(fmtDay(d))+', '+esc(c[0])+'</span><b>'+esc(c[1])+'</b></div>').join('') + '</section>';
-  const past = []; for(let i = 1; i <= 6; i++){ const a = addDays(mondayOf(rw), -7*i); const R = weekReview(a); if(R) past.push([a, R]); }
+  if(weekByStart(rw)) h += '<h2 class="v6sec" id="v6prev">Vorige week</h2>' + reviewHtml(rw, true);
+  const past = []; for(let i = 1; i <= 6; i++){ const a = addDays(rw, -7*i); const R = weekReview(a); if(R) past.push([a, R]); }
   if(past.length) h += '<section class="card" id="v6past"><div class="v6hd"><span class="eyebrow">Eerdere rapporten</span>'+v6Src('auto')+'</div>'
     + past.map(([a, R]) => '<button class="v6li" data-review="'+a+'"><span><b>Week '+Number(weekIdOf(a).split('-W')[1])+'</b><span class="small">'+esc(fmtDay(a))+', '+esc(R.head)+'</span></span><span class="v6sc">'+(R.partial ? '…' : R.score)+'</span></button>').join('') + '</section>';
   h += '<section class="card" id="v6ask"><span class="eyebrow">De coach vragen</span><p class="small">Een beoordeling ontstaat in het gesprek met Claude. De app levert de feiten en bewaart wat daar besloten is.</p>'

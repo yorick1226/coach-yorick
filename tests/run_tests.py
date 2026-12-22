@@ -779,6 +779,7 @@ def browser_tests(cur, prev):
         ok(p4.locator("#v6hero").count() == 1 and "Mozart" in p4.inner_text("#v6hero") and p4.locator("#phases").count() == 1, "seizoen-tab: hoofddoel en daaronder het seizoen uit het plan")
         p4.click('#tabs [data-tab="coach"]'); p4.wait_for_selector("#v6coach")
         ok(p4.locator("#v6coach .review").count() == 1 and p4.locator(".v6legend .v6src2").count() == 4 and p4.locator("#v6advt").count() == 1 and p4.locator("#v6ask [data-tab=check]").count() == 1, "coach-tab: weekrapport, legenda wie zegt wat, regeladvies en weekcheck-in")
+        ok(p4.evaluate("(() => { const f = document.querySelector('#v6advt'), r = document.querySelector('#v6coach .review'); return !!f && !!r && !!(f.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); })()") and "Vorige week" in p4.inner_text("#v6coach"), "coach-tab: deze week bovenaan, het rapport van vorige week eronder")
         p4.click("#v6coach [data-review]"); p4.wait_for_selector("#review"); ok("on" in (p4.get_attribute('#tabs [data-tab="coach"]', "class") or ""), "weekrapport opent onder de tab Coach")
         p4.screenshot(path=str(OUT/"ui_amethyst_coach.png"), full_page=True)
         if p4.locator("#phases").count(): ok(p4.locator("#phases .v6ph.nu").count() == p4.evaluate("(PLAN.season||[]).filter(x => x.from <= today() && today() <= x.to).length"), "seizoen: fase op nu alleen als vandaag in die fase valt")
