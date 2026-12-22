@@ -457,3 +457,30 @@ html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grad
 .v6ph{font-style:normal;font-size:12px;color:var(--mut);padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
 .v6ph.nu{color:var(--itx);border-color:var(--iln);background:var(--ibg)}
 .v6ph.gd{color:var(--moss);border-color:transparent}
+/* v4.24 nieuw ontwerp: Vandaag, sessie als specificatie en beslis-kaart */
+.v6spec{position:relative;margin:0 0 12px;padding:16px 16px 14px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.v6spec::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tc)}
+.v6spec.race{border-color:color-mix(in srgb,var(--trail) 45%,var(--line))}
+.v6spec.dim{opacity:.62}
+.v6spec.done .v6tt{color:var(--tx2)}
+.v6k{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx2)}
+.v6k svg{color:var(--tc)}.v6k .pill{margin-left:auto}
+.v6was{margin:6px 0 0;font-size:13px;color:var(--warn)}
+.v6tt{margin:6px 0 0;font-size:30px;line-height:1.08;font-weight:600;font-stretch:92%;letter-spacing:-.01em;overflow-wrap:anywhere}
+.v6tt.m{font-size:25px}.v6tt.s{font-size:21px}
+.v6tg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 0}
+.v6tg div{min-width:0}.v6tg dd{margin:0;font-size:22px;font-weight:350;font-stretch:108%;font-variant-numeric:tabular-nums}.v6tg dt{font-size:12px;color:var(--mut)}
+.v6src2{margin:6px 0 0;font-size:12px;color:var(--mut)}
+.v6cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.v6cta .btn{margin:0}.v6cta .btn.pri{flex:1 1 140px;min-height:52px}.v6cta .btn.link{margin-left:auto}
+.v6lbl{margin:14px 2px 6px;font-size:13px;color:var(--mut)}
+.v6decide{margin:0 0 4px;padding:14px 16px;border-radius:16px;border:1px solid var(--wtx);background:var(--wbg);color:var(--wtx)}
+.v6decide.rood{border-color:var(--btx);background:var(--bbg);color:var(--btx)}
+.v6decide h3{margin:0;font-size:19px;font-weight:600;color:inherit}
+.v6decide ul{margin:8px 0 0;padding-left:18px}.v6decide li{margin:3px 0}
+.v6decide .v6auto{color:inherit;opacity:.8}
+.v6decide.note{border-color:var(--line);background:var(--card);color:var(--tx2);margin-bottom:12px}.v6decide.note p{margin:0}
+.v6spec + .sess.hero .st{display:none}
+.v6spec + .sess.hero{margin-top:-6px}
+.v6was{color:var(--mut)!important;text-decoration:line-through;text-decoration-thickness:1px}
+.v6cta .btn{white-space:nowrap}

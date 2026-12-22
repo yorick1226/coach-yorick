@@ -87,6 +87,7 @@ document.addEventListener('click', ev => {
   if(ds.wu){ ui.wu[ds.wu] = !ui.wu[ds.wu]; rerender(); return; }
   if(ds.rir){ ui.rir[ds.rir] = Number(ds.v); document.querySelectorAll('[data-rir="'+ds.rir+'"]').forEach(c => c.classList.toggle('on', c===b)); return; }
   if(ds.rep){ logSet(ds.rep, Number(ds.r)); return; }
+  if(ds.v6keep){ ui.v6kept[ds.v6keep] = true; toast('Plan blijft staan'); rerender(); return; }
   if(ds.v6st){ v6Step(ds); return; }
   if(ds.v6log){ v6Log(ds.v6log); return; }
   if(ds.rset){ const c = ds.rset, k = Number(ds.k), rk = ui.sid+'|'+c; const R = ui.rv[rk] || []; const r = R[k] || {};

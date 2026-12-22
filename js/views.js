@@ -236,7 +236,7 @@ function dailyCard(d, isT, noSum){ const x = dailyOf(d); const filled = x.rd!=nu
   if(filled && !ui.dailyEdit[d]){ const ad0 = advice(d); const tone = ad0 ? ({groen:'g',oranje:'o',rood:'r'})[ad0.lvl] : '';
     if(!noSum) h += '<div class="card" id="dailysum" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><span class="small">Ochtendcheck'+(x.src==='oura'?' · uit Oura':'')+'</span><br>Readiness <b>'+(x.rd??'–')+'</b> · Slaap <b>'+(x.sl??'–')+'</b>'+(x.legs!=null?' · benen '+x.legs:'')+(x.pains?' · pijn: '+esc(Object.keys(x.pains).join(', ')):'')+(ad0?' <span class="pill '+tone+'">'+ad0.lvl+'</span>':'')+'</div><button class="btn sm" data-dailyedit="'+d+'">Wijzig</button></div>';
     if(isT && x.legs==null) h += '<div class="card legs" id="legsask" style="margin-top:-4px"><span class="small">Benen vandaag?</span><div class="chips xs">'+[1,2,3,4,5].map(v=>'<button class="chip" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div><button class="btn link" data-painopen="1" data-dailyedit="'+d+'">Pijn?</button></div>';
-    if(ad0 && ad0.lvl!=='groen') h += '<div class="banner '+ad0.lvl+'" id="advice">'+ad0.txt+adaptBtn(d, ad0.lvl)+'</div>';
+    if(ad0 && ad0.lvl!=='groen' && !noSum) h += '<div class="banner '+ad0.lvl+'" id="advice">'+ad0.txt+adaptBtn(d, ad0.lvl)+'</div>';
     return h; }
   h += '<div class="card" id="daily"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Ochtendcheck</b><span class="small">'+(isT?'uit Oura · 20 sec':fmtDay(d))+'</span></div>';
   h += '<div class="dck" style="margin-top:6px"><label>Readiness<input type="text" inputmode="numeric" data-dly="rd" value="'+esc(x.rd??'')+'" placeholder="0–100"></label><label>Slaapscore<input type="text" inputmode="numeric" data-dly="sl" value="'+esc(x.sl??'')+'" placeholder="0–100"></label></div>';
@@ -266,7 +266,7 @@ function rToday(){
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
   else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !['rest','mobility'].includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }
     h += '<div class="restday" id="restday"><b>Rustdag</b><div class="small">Herstel is training: dit is wanneer je sterker wordt. Routines staan hieronder.'+(nx ? '<br>Volgende training: '+fmtDay(nx[0])+', '+esc(nx[1].title)+'.' : '')+'</div></div>'; }
-  for(const it of items) h += sessCard(it, m, {hero:true});
+  { const vd = v6 ? v6Day(d, items, m) : null; if(vd) h += vd; else for(const it of items) h += sessCard(it, m, {hero:true}); }
   for(const a of m.extra.filter(x => x.date===d)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';
   h += '</div>';
   if(isT){ for(const it of rpeTodo(d)){ const a = matchWeek(weekByStart(mondayOf(it.date))).by[it.s.id];

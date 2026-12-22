@@ -97,3 +97,58 @@ function v6WeekBar(w){
   else h += '<div class="v6m none"><dt>Rustig gelopen</dt><dd class="n">–</dd><dd class="small">nog geen loopjes</dd></div>';
   return h+'</dl>';
 }
+
+/* Vandaag afgebouwd (v4.24): sessie als specificatie en een beslis-kaart.
+   Alles komt uit plan.json (titel, km, min, hm, tgt, detail, ex/bl), Strava (matchWeek) en de bestaande regels (advice, adaptPlan). */
+ui.v6kept = ui.v6kept || {};
+function v6Targets(s, a){ const t = [], d = s.detail || '';
+  if(a){ if(a.km) t.push([fmtN(a.km), 'km'+(s.km ? ', van '+fmtN(s.km) : '')]); if(a.el||a.sec) t.push([fmtSec(a.el||a.sec), 'tijd']); if(a.hr) t.push([Math.round(a.hr), 'gem. hartslag']); return t; }
+  if(s.km && !new RegExp('\\b'+String(s.km).replace('.', '[.,]')+'\\s*km').test(s.title)) t.push([fmtN(s.km), 'km']);
+  if(s.min && !/\d+\s*min/.test(s.title)) t.push([s.min >= 90 ? fmtN(s.min/60)+' u' : s.min, s.min >= 90 ? 'duur' : 'min']);
+  if(s.hm) t.push([s.hm, 'hoogtemeters']);
+  if(s.tgt && s.tgt.pace) t.push([fmtPace(s.tgt.pace[0])+'–'+fmtPace(s.tgt.pace[1]), 'per km']);
+  else { const m = d.match(/(\d:\d\d)\s*[–-]\s*(\d:\d\d)\s*\/km/); if(m) t.push([m[1]+'–'+m[2], 'per km']); }
+  const hr = d.match(/HF\s*([≤<])\s*(\d{3})/); if(hr) t.push([(hr[1]==='<' ? '<' : '≤')+' '+hr[2], 'hartslag']);
+  const w = d.match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(w) t.push([w[1]+'–'+w[2], 'watt']);
+  const L = (s.ex||[]).concat(s.bl||[]); if(L.length){ t.push([L.length, s.bl ? 'blokken' : 'oefeningen']); const r = L.map(e => e.rir).filter(x => x > 0); if(r.length) t.push([Math.min(...r)+(Math.max(...r)!==Math.min(...r) ? '–'+Math.max(...r) : ''), 'RIR']); }
+  return t.slice(0, 4); }
+function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], done = !st.skip && (st.d || !!a);
+  const race = s.t === 'race', alt = st.alt && !done, tt = alt ? [] : v6Targets(s, done ? a : null);
+  const kick = (TYPE_ICON[s.t]||'')+'<span>'+(race ? 'Wedstrijd' : TYPE_LABEL[s.t] || s.t)+'</span>'
+    + (st.skip ? '<span class="pill o">vervallen</span>' : done ? '<span class="pill g">gedaan</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '');
+  const cta = [];
+  if(!o.dim && !st.skip){
+    if(hasEx(s)) cta.push('<button class="btn pri" data-logger="'+s.id+'">'+(done ? 'Logger' : 'Start logger')+'</button>');
+    else if(s.rt) cta.push('<button class="btn pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">Start routine</button>');
+    else if(!['rest','mobility'].includes(s.t) && !done && !alt) cta.push('<button class="btn pri" data-brief="'+s.id+'">Voorbereiding</button>');
+    if(!done) cta.push('<button class="btn'+(alt?' pri':'')+'" data-done="'+s.id+'">Gedaan</button>');
+    if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>');
+    const open = !!ui.open[s.id]; cta.push('<button class="btn link" data-open="'+s.id+'" data-isopen="'+(open?1:0)+'" aria-expanded="'+open+'">'+(open ? 'Minder' : 'Details en opties')+'</button>'); }
+  const L = s.title.length;
+  return '<article class="v6spec'+(o.dim?' dim':'')+(done?' done':'')+(race?' race':'')+'" id="v6spec_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
+    + '<div class="v6k">'+kick+'</div>'
+    + (alt ? '<p class="v6was">was: '+esc(s.title)+'</p>' : '')
+    + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+esc(s.title)+'</h3>')
+    + (tt.length ? '<dl class="v6tg">'+tt.map(x => '<div><dd>'+esc(x[0])+'</dd><dt>'+esc(x[1])+'</dt></div>').join('')+'</dl>' : '')
+    + (done && a ? '<p class="v6src2">Uit Strava</p>' : '')
+    + (cta.length ? '<div class="v6cta">'+cta.join('')+'</div>' : '')
+    + '</article>'; }
+function v6Decide(d, ad){ if(!ad || ad.lvl === 'groen' || ui.v6kept[d]) return '';
+  if(Object.entries(S.done).some(([sid, v]) => v.auto && sid.startsWith(d))) return '';
+  const pl = adaptPlan(d, ad.lvl); if(!pl.length) return '<section class="v6decide note '+ad.lvl+'" id="v6advice"><p>'+ad.txt+'</p><p class="v6auto">Een vaste regel van de app, geen oordeel van je coach.</p></section>';
+  return '<section class="v6decide '+ad.lvl+'" id="v6decide"><h3>'+(ad.lvl === 'rood' ? 'Voorstel: kwaliteit schrappen' : 'Voorstel: rustiger aan')+'</h3>'
+    + '<ul>'+pl.map(p => '<li><b>'+esc(p.it.s.title)+'</b> wordt '+esc(p.alt)+'</li>').join('')+'</ul>'
+    + '<div class="v6cta"><button class="btn pri" data-adapt="'+d+'" data-lvl="'+ad.lvl+'">Pas vandaag aan</button><button class="btn" data-v6keep="'+d+'">Toch zoals gepland</button></div>'
+    + '<p class="v6auto">'+(ad.why.length ? 'Vanwege '+esc(ad.why.join(', '))+'. ' : '')+'Een vaste regel van de app ('+esc(ad.basis)+'), geen oordeel van je coach. Jij beslist.</p></section>'; }
+function v6Day(d, items, m){ const ad = advice(d);
+  const work = items.filter(i => i.s.t !== 'rest');
+  const isDone = i => { const st = S.done[i.s.id]||{}; return st.skip || st.d || !!m.by[i.s.id]; };
+  const key = work.find(i => !isDone(i)) || work[0]; if(!key) return null;
+  const dec = v6Decide(d, ad); let h = dec;
+  const undecided = dec.includes('data-v6keep');
+  if(undecided) h += '<p class="v6lbl">Oorspronkelijk gepland</p>';
+  h += v6Spec(key, m, {dim: undecided});
+  if(ui.open[key.s.id]) h += sessCard(key, m, {hero:true, open:true});
+  const others = work.filter(i => i !== key);
+  if(others.length) h += '<div class="secttl">Ook vandaag</div>'+others.map(i => sessCard(i, m, {compact:true})).join('');
+  return h; }

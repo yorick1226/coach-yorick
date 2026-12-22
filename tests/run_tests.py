@@ -588,7 +588,22 @@ def browser_tests(cur, prev):
         p4.wait_for_timeout(150)
         ok("ochtendcheck" not in p4.inner_text("#v6h1") and p4.locator("#v6status .v6dn").text_content() == "82", f"nieuw ontwerp: na check oordeel en wijzerplaat ({p4.inner_text('#v6h1')})")
         ok(p4.locator("#dailysum").count() == 0 and p4.locator("#v6status [data-dailyedit]").count() == 1, "nieuw ontwerp: check samengevat in het statusblok, wijzigen blijft mogelijk")
-        ok(p4.locator(".day.today .sess").count() >= 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessies en weekstrip blijven")
+        ok(p4.locator(".day.today .v6spec").count() == 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessie als specificatie, weekstrip blijft")
+        sp0 = p4.locator(".v6spec").first.get_attribute("id")[len("v6spec_"):]
+        ok(p4.locator(f'.v6spec [data-done="{sp0}"]').count() == 1 and p4.locator(f'.v6spec [data-open="{sp0}"]').count() == 1, "sessiekaart: afvinken en details bereikbaar")
+        p4.click(f'.v6spec [data-open="{sp0}"]'); p4.wait_for_timeout(120)
+        ok(p4.locator(f'#s_{sp0} [data-menu="{sp0}"]').count() == 1, "sessiekaart: details tonen alle bestaande opties (Lukt niet)")
+        p4.click(f'.v6spec [data-open="{sp0}"]'); p4.wait_for_timeout(120)
+        p4.evaluate("setDaily(today(), 'rd', 50); render()"); p4.wait_for_timeout(120)
+        ok(p4.locator("#v6decide [data-adapt]").count() == 1 and p4.locator(".v6spec.dim").count() == 1 and "geen oordeel van je coach" in p4.inner_text("#v6decide"), "beslis-kaart: voorstel bovenaan, plan gedimd, als regel gemarkeerd")
+        p4.click("#v6decide [data-v6keep]"); p4.wait_for_timeout(120)
+        ok(p4.locator("#v6decide").count() == 0 and p4.locator(".v6spec.dim").count() == 0 and not any(v.get("auto") for v in store(p4).get("done", {}).values()), "beslis-kaart: toch zoals gepland verandert niets aan je plan")
+        p4.evaluate("ui.v6kept = {}; render()"); p4.wait_for_timeout(120)
+        p4.click("#v6decide [data-adapt]"); p4.wait_for_timeout(150)
+        ok(p4.locator(".v6spec .v6was").count() == 1 and p4.locator(".v6spec [data-unadapt]").count() == 1, "beslis-kaart: na aanpassen toont de kaart het alternatief, terug kan")
+        p4.click(".v6spec [data-unadapt]"); p4.wait_for_timeout(150)
+        ok(not any(v.get("auto") for v in store(p4).get("done", {}).values()), "beslis-kaart: terug naar plan herstelt")
+        p4.evaluate("setDaily(today(), 'rd', 82); render()")
         # fase 3: logger met stappenteller
         p4.evaluate("go(() => { ui.tab = 'log'; ui.sid = '2026-11-17-b'; })"); p4.wait_for_selector(".v6step")
         stc = p4.locator(".v6step").first.get_attribute("id")[len("v6step_"):]
