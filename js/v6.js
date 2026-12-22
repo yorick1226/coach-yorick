@@ -64,3 +64,24 @@ function v6Status(d, items, m){
       + '<p class="v6src"><span>'+src+(b ? ', streep: jouw normaal' : '')+'</span><button class="btn link" data-dailyedit="'+d+'">Wijzig check</button></p>' : '')
     + '</div></section>';
 }
+
+/* Fase 3: logger. Grote stappenteller voor de eerstvolgende set. Stuurt de bestaande invoervelden van die rij aan
+   (zelfde opslag, zelfde logSet); voegt geen eigen data toe. */
+function v6StepBar(s, e, code, R, hasKg, rk, doneN){
+  if(!v6On() || !R.length) return '';
+  const r = R[0], X = EXN(code), u = unitOf(code), ul = u==='kg' ? 'reps' : u==='s' ? 'sec' : u;
+  const f = v => v==null || v==='' ? '–' : String(v).replace('.', ',');
+  const cell = (fld, lbl, v) => '<div class="v6sc"><span class="l">'+lbl+'</span><button class="v6b" data-v6st="'+rk+'|'+fld+'|-1" aria-label="'+lbl+' omlaag">−</button><output data-v6o="'+rk+'|'+fld+'">'+f(v)+'</output><button class="v6b" data-v6st="'+rk+'|'+fld+'|1" aria-label="'+lbl+' omhoog">+</button></div>';
+  return '<div class="v6step" id="v6step_'+esc(code)+'"><div class="v6sh">'+(r.wu ? 'Opwarmset' : 'Set '+(doneN+1)+' van '+Math.max(e.s||0, doneN+R.filter(x => !x.wu).length))+'</div>'
+    + '<div class="v6sg">'+(hasKg ? cell('kg', 'kg', r.kg) : '')+cell('reps', ul, r.reps)+'</div>'
+    + '<button class="btn pri v6log" data-v6log="'+esc(code)+'">Log set</button></div>';
+}
+function v6Step(ds){ const [sid, c, fld, dir] = ds.v6st.split('|'); const k = 0;
+  const inp = document.querySelector('[data-r'+(fld==='kg'?'kg':'reps')+'="'+sid+'|'+c+'|'+k+'"]'); if(!inp) return;
+  const st = fld==='kg' ? (EXN(c).inc || 1) : 1; const cur = num(inp.value);
+  let v = (cur==null ? 0 : cur) + Number(dir)*st; v = Math.max(0, Math.round(v*100)/100);
+  inp.value = String(v).replace('.', ','); inp.dispatchEvent(new Event('input', {bubbles:true}));
+  const o = document.querySelector('[data-v6o="'+sid+'|'+c+'|'+fld+'"]'); if(o) o.textContent = String(v).replace('.', ','); }
+function v6Log(code){ const b = document.querySelector('[data-rset="'+code+'"][data-k="0"]'); if(b) b.click(); }
+document.addEventListener('input', ev => { const ds = (ev.target && ev.target.dataset) || {}; const key = ds.rkg || ds.rreps; if(!key || !v6On()) return;
+  const [sid, c, k] = key.split('|'); if(k !== '0') return; const o = document.querySelector('[data-v6o="'+sid+'|'+c+'|'+(ds.rkg?'kg':'reps')+'"]'); if(o) o.textContent = ev.target.value || '–'; });

@@ -80,6 +80,7 @@ class Srv:
     @property
     def url(self): return f"http://127.0.0.1:{self.port}/"
 
+def exfor_rest(pg, c): return pg.evaluate(f"(sessEx(sessById(ui.sid).s).find(x => cOf(ui.sid, x)==='{c}')||{{}}).rest || 0")
 def store(pg): return json.loads(pg.evaluate("localStorage.getItem('yorick-coach')") or "{}")
 def tab(pg, t):
     if pg.locator(f'#tabs [data-tab="{t}"]').count(): pg.click(f'#tabs [data-tab="{t}"]')
@@ -587,6 +588,21 @@ def browser_tests(cur, prev):
         ok("ochtendcheck" not in p4.inner_text("#v6h1") and p4.locator("#v6status .v6dn").text_content() == "82", f"nieuw ontwerp: na check oordeel en wijzerplaat ({p4.inner_text('#v6h1')})")
         ok(p4.locator("#dailysum").count() == 0 and p4.locator("#v6status [data-dailyedit]").count() == 1, "nieuw ontwerp: check samengevat in het statusblok, wijzigen blijft mogelijk")
         ok(p4.locator(".day.today .sess").count() >= 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessies en weekstrip blijven")
+        # fase 3: logger met stappenteller
+        p4.evaluate("go(() => { ui.tab = 'log'; ui.sid = '2026-11-17-b'; })"); p4.wait_for_selector(".v6step")
+        stc = p4.locator(".v6step").first.get_attribute("id")[len("v6step_"):]
+        p4.click(f'[data-exfocus="{stc}"]') if p4.locator(f'[data-exfocus="{stc}"]').count() else None
+        rk0 = f"2026-11-17-b|{stc}|0"; hask = p4.locator(f'[data-rkg="{rk0}"]').count() == 1
+        n0 = len(store(p4).get("sets", []))
+        fld = "kg" if hask else "reps"; sel = f'[data-r{fld}="{rk0}"]'
+        v0 = float((p4.input_value(sel) or "0").replace(",", ".")); p4.click(f'[data-v6st="2026-11-17-b|{stc}|{fld}|1"]'); p4.click(f'[data-v6st="2026-11-17-b|{stc}|{fld}|1"]')
+        v1 = float(p4.input_value(sel).replace(",", "."))
+        ok(v1 > v0 and p4.locator(f'[data-v6o="2026-11-17-b|{stc}|{fld}"]').inner_text().replace(",", ".") == p4.input_value(sel).replace(",", "."), f"logger: stappenteller past de setrij aan ({fld} {v0} → {v1})")
+        p4.screenshot(path=str(OUT/"ui_amethyst_logger.png"))
+        p4.click(f'[data-v6log="{stc}"]'); p4.wait_for_timeout(150)
+        st4 = store(p4).get("sets", []); last = st4[-1] if st4 else {}
+        ok(len(st4) == n0 + 1 and last.get("code") == stc and float(last.get(fld if fld == "kg" else "reps") or 0) == v1, "logger: Log set bewaart de set in hetzelfde formaat")
+        ok(p4.locator("#timer.show").count() == 1 or not exfor_rest(p4, stc), "logger: rusttimer start na set")
         for t_ in ("vandaag", "week", "inzicht", "meer"):
             p4.click(f'#tabs [data-tab="{t_}"]'); p4.wait_for_timeout(150); p4.screenshot(path=str(OUT/f"ui_amethyst_{t_}.png"))
         p4.wait_for_selector("#s_look"); p4.click("#s_look"); p4.wait_for_timeout(150)
