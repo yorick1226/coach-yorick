@@ -100,7 +100,7 @@ def ensure_open(pg, sid):
 
 def fill_prev(pg):
     """Invullen met de VORIGE versie. Alleen stabiele selectors (bestaan sinds v1)."""
-    tab(pg, "week"); pg.wait_for_selector(".sess")
+    tab(pg, "week"); pg.wait_for_selector(".sess, .v6row")   # v4.32+: nieuw ontwerp standaard (.v6row)
     pg.click('[data-done="2026-11-17-a"]'); ensure_open(pg, "2026-11-17-a")
     pg.fill('[data-min="2026-11-17-a"]', "50"); pg.press('[data-min="2026-11-17-a"]', "Tab")
     pg.fill('[data-note="2026-11-17-a"]', "test-notitie"); pg.press('[data-note="2026-11-17-a"]', "Tab")
@@ -128,9 +128,12 @@ def check_upgrade(pg, before):
     ok(after["settings"]["ftp"] == 228, "instelling bewaard")
     ok(all(k in after for k in before), "geen velden verloren na migratie")
 
-def features(pg, shots=True):
-    """Nieuwe functies van v2 (huidige versie). Draait op het oude ontwerp; het nieuwe heeft een eigen blok."""
-    pg.evaluate("S.settings.look = 'classic'; save(); applyLook(); rerender()")
+def features(pg, shots=True, v6=False):
+    """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
+    Waar de twee ontwerpen bewust verschillen, staat per check welk ontwerp wat verwacht."""
+    pg.evaluate("S.settings.look = '" + ("amethyst" if v6 else "classic") + "'; save(); applyLook(); rerender()")
+    ok(pg.evaluate("v6On()") == v6, "ontwerp voor deze run: " + ("nieuw" if v6 else "oud"))
+    SUM = "#v6status" if v6 else "#dailysum"   # ingeklapte ochtendcheck: in het nieuwe ontwerp samengevat in het statusblok
     # Vandaag + ochtendcheck
     tab(pg, "vandaag"); pg.wait_for_selector('[data-dly="rd"]')
     pg.fill('[data-dly="rd"]', "55"); pg.dispatch_event('[data-dly="rd"]', "change"); pg.fill('[data-dly="sl"]', "72"); pg.dispatch_event('[data-dly="sl"]', "change")
@@ -149,7 +152,7 @@ def features(pg, shots=True):
         sid = rq.first.get_attribute("id")[7:]; pg.click(f'#rpeask_{sid} [data-v="6"]'); ok(store(pg)["done"][sid]["rpe"] == 6 and pg.locator(f"#rpeask_{sid}").count() == 0, "RPE met één tik opgeslagen, vraag verdwijnt")
     ok(pg.locator('[data-srpe="2026-11-17-a"]').count() == 0, "afgeronde sessie op Vandaag ingeklapt (compact)")
     ensure_open(pg, "2026-11-17-a"); pg.click('[data-info="rpe"]'); ok(pg.locator(".info").count() >= 1, "uitleg RPE via ⓘ")
-    pg.click('[data-dailydone="2026-11-17"]'); ok(pg.locator("#dailysum").count() == 1, "Klaar klapt ochtendcheck in")
+    pg.click('[data-dailydone="2026-11-17"]'); ok(pg.locator(SUM).count() == 1 and pg.locator('[data-dly="rd"]').count() == 0, "Klaar klapt ochtendcheck in")
     pg.click('[data-dailyedit="2026-11-17"]'); pg.click("text=HRV en rust-HF"); pg.type('[data-dly="hrv"]', "48"); pg.reload(); pg.wait_for_selector("#tabs")
     ok(store(pg)["daily"]["2026-11-17"].get("hrv") == 48, "getypte waarde bewaard zonder veld te verlaten (app sluiten)")
     tab(pg, "check"); ok(pg.locator("#ckq").count() == 1 and pg.locator('[data-ct="pijn"]').count() == 0, "check-in v3: 3 tikken + opmerkingen") if pg.evaluate("!S.checkins[weekIdOf(ui.chkWeek)]") else None
@@ -186,7 +189,7 @@ def features(pg, shots=True):
     ok(store(pg)["mob"][-1]["ktwL"] == 8, "mobiliteitstest bewaard")
     tab(pg, "inzicht"); instab(pg, "lichaam"); ok("Knie-naar-muur links" in pg.inner_text("#mobins"), "mobiliteit in inzicht"); tab(pg, "vandaag")
     pg.reload(); pg.wait_for_selector("#tabs"); tab(pg, "vandaag")
-    ok(pg.locator("#dailysum").count() == 1 and "55" in pg.inner_text("#dailysum") and pg.locator('[data-dly="rd"]').count() == 0, "ingevulde ochtendcheck klapt in tot één regel")
+    ok(pg.locator(SUM).count() == 1 and "55" in pg.inner_text(SUM) and pg.locator('[data-dly="rd"]').count() == 0, "ingevulde ochtendcheck klapt in tot één regel")
     # v4.27 dagboek: opslaan zonder focusverlies, mee in dagrecord (→ Sheet-wachtrij) en in de zondag-export
     pg.click("[data-noteopen]"); pg.wait_for_selector("#dnote_t")
     ok(pg.evaluate("document.activeElement && document.activeElement.id") == "dnote_t", "dagboek: openklappen zet de cursor in het veld")
@@ -252,12 +255,14 @@ def features(pg, shots=True):
     ok(("/"+f"{exp:.1f}".replace(".", ",")) in st, f"geplande km gecorrigeerd voor alternatief (lange duur → 65%, verwacht {exp:.1f}) [{st.splitlines()[1] if len(st.splitlines())>1 else st}]")
     # Logger: komma, RIR, wissel
     pg.click("#next"); openlog(pg, "2026-11-24-b"); pg.wait_for_selector('[data-rkg="2026-11-24-b|SQ|0"]')
-    ok("60×6" in pg.inner_text("#ex_B0"), "‘vorige keer’ + suggestie in volgende sessie (blok kiest laatst gebruikte oefening)")
+    ok("60×6" in pg.inner_text("#ex_B0").replace(" × ", "×"), "‘vorige keer’ + suggestie in volgende sessie (blok kiest laatst gebruikte oefening)")
     ok("quads · zwaar" in pg.inner_text("#ex_B0").lower() and "RPE" in pg.inner_text("#ex_B0") and "rust" in pg.inner_text("#ex_B0") and pg.locator('#ex_B0 [data-pickex][data-for="B0"]').count() >= 3, "spiergroepblok: reps, RIR/RPE, rust en snelle oefeningkeuze")
     ok("kg totaal" in pg.inner_text("#ex_B0"), "kg-label barbell: totaal incl. stang")
     ok(pg.locator("details[data-gsopen]").count() == 1, "spiergroepen-deze-week in logger")
     ok(pg.input_value('[data-rkg="2026-11-24-b|SQ|0"]') != "" and pg.input_value('[data-rreps="2026-11-24-b|SQ|0"]') != "", "setrij vooraf ingevuld (vorige keer / suggestie)")
-    pg.fill('[data-rkg="2026-11-24-b|SQ|0"]', "62,5"); ok(pg.input_value('[data-rkg="2026-11-24-b|SQ|1"]') == "62,5", "kg wijzigen neemt volgende sets mee")
+    pg.fill('[data-rkg="2026-11-24-b|SQ|0"]', "62,5")
+    if v6: ok(pg.locator('[data-rkg="2026-11-24-b|SQ|1"]').count() == 0 and pg.locator("#v6step_SQ").count() == 1, "nieuw ontwerp: één stapper in plaats van alle open rijen")
+    else: ok(pg.input_value('[data-rkg="2026-11-24-b|SQ|1"]') == "62,5", "kg wijzigen neemt volgende sets mee")
     ok("per kant" in pg.inner_text("#ex_B0"), "schijvencalculator bij barbell")
     pg.click('[data-rir="2026-11-24-b|SQ"][data-v="1"]'); logrow(pg, "2026-11-24-b", "SQ", reps=5)
     last = [s for s in store(pg)["sets"] if s["sid"] == "2026-11-24-b"][-1]
@@ -568,10 +573,18 @@ def browser_tests(cur, prev):
         fill_prev(pg); before = store(pg)
         srv.dir = cur; pg.reload(); pg.wait_for_selector("#tabs"); pg.wait_for_timeout(300)
         check_upgrade(pg, before)
-        print("Nieuwe functies (Chromium)")
-        features(pg, shots=True)
+        print("Alle functies, nieuw ontwerp (Chromium)")
+        features(pg, shots=True, v6=True)
         ok(not errs, f"geen JS-fouten {errs[:3]}")
         ctx.close()
+        print("Alle functies, oude ontwerp (Chromium, vorige → nieuwe versie)")
+        ctxo = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, service_workers="block")
+        po = ctxo.new_page(); po.clock.set_fixed_time(FIXED); oerrs = []; po.on("pageerror", lambda e: oerrs.append(str(e)))
+        srv.dir = prev; po.goto(srv.url); po.wait_for_selector("#tabs"); fill_prev(po); before = store(po)
+        srv.dir = cur; po.reload(); po.wait_for_selector("#tabs"); po.wait_for_timeout(300)
+        check_upgrade(po, before); features(po, shots=False, v6=False)
+        ok(not oerrs, f"geen JS-fouten in het oude ontwerp {oerrs[:3]}")
+        ctxo.close()
         print("Offline (service worker)")
         ctx2 = b.new_context(viewport={"width": 390, "height": 844}); pg2 = ctx2.new_page()
         pg2.goto(srv.url); pg2.wait_for_selector("#tabs"); pg2.evaluate("navigator.serviceWorker.ready"); pg2.reload(); pg2.wait_for_selector(".card")
@@ -698,7 +711,7 @@ def browser_tests(cur, prev):
             wp = wctx.new_page(); wp.clock.set_fixed_time(FIXED); werrs = []; wp.on("pageerror", lambda e: werrs.append(str(e)))
             srv.dir = prev; wp.goto(srv.url); wp.wait_for_selector("#tabs"); fill_prev(wp); before = store(wp)
             srv.dir = cur; wp.reload(); wp.wait_for_selector("#tabs"); wp.wait_for_timeout(300)
-            check_upgrade(wp, before); features(wp, shots=False)
+            check_upgrade(wp, before); features(wp, shots=False, v6=True)   # iPhone: Safari-engine met het standaardontwerp
             ok(not werrs, f"geen JS-fouten in WebKit {werrs[:3]}")
             wb.close()
         except Exception as e:
