@@ -656,6 +656,13 @@ def browser_tests(cur, prev):
         ok(p4.locator(f'#s_{rid}.sess [data-menu="{rid}"]').count() == 1, "plan: regel opent de bestaande kaart met alle opties")
         p4.click(f'#s_{rid} [data-open="{rid}"]'); p4.wait_for_timeout(120)
         ok(p4.locator(f'#s_{rid}.v6row').count() == 1, "plan: kaart klapt terug naar de regel")
+        # weekrapport: kerncijfers (nieuw ontwerp) en dagboek van die week
+        p4.evaluate("setDaily(addDays(mondayOf(today()), 0), 'note', 'Testnotitie maandag'); go(() => { ui.tab = 'review'; ui.week = mondayOf(today()); })"); p4.wait_for_selector("#review")
+        rs = p4.evaluate("(() => { const st = weekStats(weekByStart(mondayOf(today()))); return [st.sessDone, st.sessPlan]; })()")
+        ok(p4.locator("#review .v6rstat").count() == 1 and f"{rs[0]}" in p4.inner_text("#review .v6rstat") and f"van {rs[1]}" in p4.inner_text("#review .v6rstat"), f"weekrapport: kerncijfers uit de weekstatistiek ({rs[0]} van {rs[1]})")
+        ok("Testnotitie maandag" in p4.inner_text("#rvnotes"), "weekrapport: dagboek van die week staat erbij")
+        p4.screenshot(path=str(OUT/"ui_amethyst_weekrapport.png"), full_page=True)
+        p4.evaluate("setDaily(mondayOf(today()), 'note', null)")
         p4.click('#tabs [data-tab="inzicht"]'); p4.wait_for_timeout(150)
         if p4.locator("#coachadv").count(): ok("Uit je regels" in p4.inner_text("#coachadv") and "Automatisch" in p4.inner_text("#coachadv"), "coach: berekend advies gemarkeerd als app, niet als coach")
         p4.evaluate("go(() => { ui.tab = 'inzicht'; ui.ins = 'seizoen'; })"); p4.wait_for_timeout(200)

@@ -131,6 +131,11 @@ function splitBar(r, m, hd){ const seg = (c, v, l) => v ? '<i class="'+c+'" styl
 function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; const {w, st} = R; const b = addDays(a,6);
   let h = '<div class="card review" id="review'+(compact?'c':'')+'"><span class="meta-l">Week '+weekIdOf(a).split('-W')[1]+', '+fmtDay(a)+' t/m '+fmtDay(b)+'</span>';
   h += '<div class="rvhd"><b>'+R.head+'</b><div class="grade app" title="Berekend door de app uit je weekregels"><b>'+(R.partial ? '…' : R.score)+'</b><span>app</span></div>'+(R.ci.cijfer ? '<div class="grade you"><b>'+R.ci.cijfer+'</b><span>jij</span></div>' : '')+'</div>';
+  if(v6On()){ const sp0 = st.split, wd0 = weekDone(a);
+    h += '<dl class="v6wbar v6rstat">'
+      + '<div class="v6m"><dt>Sessies</dt><dd class="n">'+st.sessDone+'<span class="u">van '+st.sessPlan+'</span></dd></div>'
+      + '<div class="v6m"><dt>Lopen</dt><dd class="n">'+fmtN(wd0.km)+' km<span class="u">plan '+fmtN(st.runPlan)+'</span></dd></div>'
+      + '<div class="v6m"><dt>Rustig</dt><dd class="n">'+(sp0.tot ? Math.round(sp0.t.rustig/sp0.tot*100)+'%' : '–')+'<span class="u">doel 75%</span></dd></div></dl>'; }
   h += R.plus.map(([l,x]) => '<div class="pm p"><i>+</i><div><b>'+l+'</b> '+x+'</div></div>').join('') + R.minus.map(([l,x]) => '<div class="pm m"><i>−</i><div><b>'+l+'</b> '+x+'</div></div>').join('');
   if(!R.plus.length && !R.minus.length) h += '<div class="small">Nog te weinig data voor een oordeel.</div>';
   h += '<div class="v6auto">Automatisch berekend uit je weekregels, geen beoordeling door je coach.</div>';
@@ -151,6 +156,8 @@ function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; cons
   if(R.rd.some(x => x.rd!=null)){ const lo = R.rd.filter(x => x.rd!=null).sort((p,q)=>p.rd-q.rd)[0];
     h += '<div class="card" id="rvrec"><span class="eyebrow">Herstel per dag</span><div class="rdbars">'+R.rd.map((x,i) => '<div><i style="height:'+(x.rd!=null ? Math.max(8, x.rd) : 0)+'%;background:'+(x.rd==null ? 'transparent' : x.rd < 65 ? 'var(--warn)' : x.rd >= 80 ? 'var(--acc2)' : '#3b8f5c')+'"></i><b>'+(x.rd ?? '–')+'</b><span>'+DAYS[i]+'</span></div>').join('')+'</div>'
       +'<div class="small">Laagste: '+fmtDay(lo.d)+' ('+lo.rd+')'+(R.base ? ' · normaal ± '+Math.round(R.base.m) : '')+'. Bron: Oura of je ochtendcheck.</div></div>'; }
+  { const ns = [0,1,2,3,4,5,6].map(k => addDays(a, k)).map(dd => [dd, (dailyOf(dd).note||'').trim()]).filter(x => x[1]);
+    if(ns.length) h += '<div class="card" id="rvnotes"><span class="eyebrow">Je dagboek</span>'+ns.map(([dd, t]) => '<div class="kv" style="align-items:flex-start"><span class="small" style="flex:none;min-width:64px">'+fmtDay(dd)+'</span><span style="white-space:pre-wrap;text-align:left;flex:1">'+esc(t)+'</span></div>').join('')+'</div>'; }
   const ch = ((w.review||{}).changes || []).slice(); const nw = weekByStart(addDays(a,7));
   if(R.ci.richting || R.ci.opm) ch.unshift([(R.ci.richting ? 'Richting: '+R.ci.richting : '')+(R.ci.opm ? (R.ci.richting ? ' · ' : '')+'“'+R.ci.opm+'”' : ''), nw && nw.note ? nw.note.split('\n')[0] : 'Wordt verwerkt in het schema van volgende week.']);
   if(ch.length) h += '<div class="card" id="rvin"><span class="eyebrow">Jouw input en wat ik ermee deed</span>'+ch.map(([x,y]) => '<div class="io"><span>'+esc(x)+'</span><b>'+esc(y)+'</b></div>').join('')+'</div>';

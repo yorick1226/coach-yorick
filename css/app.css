@@ -517,3 +517,6 @@ html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grad
 .v6dr > .card.sess{margin:0}
 .v6tt .v6tb{all:unset;cursor:pointer;display:inline}
 .v6tt .v6tb:focus-visible{outline:2px solid var(--pur2);outline-offset:3px;border-radius:4px}
+/* v4.28 nieuw ontwerp: kerncijfers in het weekrapport */
+.v6rstat{margin:10px 0 12px;padding:10px 0}
+html[data-look="amethyst"] .review .rvhd>b{font-size:24px;font-weight:600;font-stretch:94%;line-height:1.15}
