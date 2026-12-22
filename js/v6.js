@@ -100,8 +100,8 @@ function v6WeekBar(w){
   const meter = (lbl, done, plan, fmt) => { const p = plan > 0 ? Math.min(100, done/plan*100) : 0;
     return '<div class="v6m"><dt>'+lbl+'</dt><dd class="n">'+fmt(done)+(plan > 0 ? '<span class="u">van '+fmt(plan)+'</span>' : '')+'</dd><dd class="t" aria-hidden="true"><i style="width:'+p.toFixed(0)+'%"></i></dd></div>'; };
   let h = '<dl class="v6wbar" id="v6wbar">'+meter('Sessies', st.sessDone, st.sessPlan, v => String(v))+meter('Lopen', wd.km, st.runPlan, v => fmtN(v)+' km');
-  if(sp.tot > 0) h += '<div class="v6m"><dt>Rustig gelopen</dt><dd class="n">'+Math.round(sp.t.rustig/sp.tot*100)+'%<span class="u">van je looptijd</span></dd><dd class="t" aria-hidden="true"><i style="width:'+(sp.t.rustig/sp.tot*100).toFixed(0)+'%"></i></dd></div>';
-  else h += '<div class="v6m none"><dt>Rustig gelopen</dt><dd class="n">–</dd><dd class="small">nog geen loopjes</dd></div>';
+  h += meter('Uren', st.secDone/3600, st.minPlan/60, v => fmtH(v*3600));
+  h += meter('Klimmen', Math.round(st.vertDone), st.vertPlan, v => Math.round(v)+' hm');
   return h+'</dl>';
 }
 
@@ -174,10 +174,11 @@ function v6Row(it, m){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], 
   return '<div class="v6row'+(done?' done':'')+(skip?' skip':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
     + (s.t==='rest' ? '<span class="v6rchk none"></span>' : '<button class="v6rchk'+(done?' on':'')+'" data-done="'+s.id+'" aria-label="'+(done?'Gedaan, tik om terug te zetten':'Afvinken')+': '+esc(s.title)+'">'+(done?'✓':'')+'</button>')
     + '<button class="v6rb" data-open="'+s.id+'" data-isopen="0" aria-expanded="false"><span class="v6rt">'+(TYPE_ICON[s.t]||'')+'<b>'+esc(st.alt && !done ? st.alt : s.title)+'</b></span>'
-    + '<span class="v6rm">'+(tg ? esc(tg) : esc(TYPE_LABEL[s.t]||''))+(done && a ? ' <i>Strava</i>' : '')+flag+'</span></button></div>'; }
+    + '<span class="v6rm">'+(tg ? esc(tg) : esc(TYPE_LABEL[s.t]||''))+(done && a ? ' <i>Strava</i>' : '')+flag+'</span>'
+    + (ui.v6pd && s.detail && s.t !== 'rest' ? '<span class="v6rd">'+esc(s.detail)+'</span>' : '')+'</button></div>'; }
 function v6PlanDay(dd, di, m, t){
   const d = parseD(dd), dow = DAYS[(d.getDay()+6)%7];
-  let h = '<section class="v6day day'+(dd===t?' today':'')+(dd<t?' past':'')+'" id="d_'+dd+'" aria-label="'+esc(fmtDay(dd))+'"><h2 class="v6dl"><span>'+dow+'</span><b>'+d.getDate()+'</b>'+(dd===t?'<em>vandaag</em>':'')+'</h2><div class="v6dr">';
+  let h = '<section class="v6day day'+(dd===t?' today':'')+(dd<t?' past':'')+'" id="d_'+dd+'" aria-label="'+esc(fmtDay(dd))+'"><h2 class="v6dl"><span>'+dow+'</span><b>'+d.getDate()+'</b>'+(dd===t?'<em>vandaag</em>':'')+(dm => dm ? '<i class="v6dm">'+(dm >= 60 ? fmtH(dm*60) : dm+' min')+'</i>' : '')(di.filter(x => !['rest'].includes(x.s.t) && !(S.done[x.s.id]||{}).skip).reduce((p, x) => p + (x.s.min||0), 0))+'</h2><div class="v6dr">';
   if(!di.length) h += '<p class="v6rest">Rust</p>';
   for(const it of di) h += v6Row(it, m);
   for(const a of m.extra.filter(x => x.date===dd)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';
@@ -380,3 +381,17 @@ function rSeasonTab(){ $('htitle').textContent = 'Seizoen'; const t = today();
       + '</section>'; }
   h += seasonHtml() || '<div class="card mut">Nog geen seizoensplan.</div>';
   $('view').innerHTML = h + '</div>'; }
+
+/* v4.38: Plan (nieuw ontwerp). Kop met fase en status, schakelaar compact/details, onder de dagen de verdeling van je
+   looptijd (gemeten) en de weekfocus met beslissingen van je coach (uit plan.json). */
+function v6PlanHead(w){ return '<div class="v6ph2"><span class="hchip">'+esc(w.phase)+'</span><span class="pill '+(w.status==='concept'?'o':'g')+'">'+(w.status==='concept'?'Concept':'Definitief')+'</span>'
+  + '<div class="v6seg" role="group" aria-label="Weergave"><button data-v6pd="0" aria-pressed="'+!ui.v6pd+'">Compact</button><button data-v6pd="1" aria-pressed="'+!!ui.v6pd+'">Details</button></div></div>'; }
+function v6PlanFoot(w){ let h = ''; const sp = intensitySplit(actsIn(w.start, addDays(w.start, 6)));
+  if(sp.tot > 0){ const pc = k => Math.round(sp.t[k]/sp.tot*100);
+    h += '<section class="card" id="v6int"><div class="v6hd"><span class="eyebrow">Looptijd deze week, '+pc('rustig')+'% rustig</span>'+v6Src('meet', 'Strava')+'</div>'+splitBar(pc('rustig'), pc('matig'), pc('hard'))+'</section>'; }
+  const ch = ((w.review||{}).changes || []);
+  if(w.focus || w.note || ch.length) h += '<section class="card coach" id="coachnote"><div class="v6hd"><span class="eyebrow">Weekfocus</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div>'
+    + (w.focus ? '<p class="v6voice">'+esc(w.focus)+'</p>' : '') + (w.note ? '<p class="small" style="white-space:pre-line">'+esc(w.note)+'</p>' : '')
+    + (ch.length ? '<div class="v6hd" style="margin-top:10px"><span class="eyebrow">Beslissingen</span></div>'+ch.map(([x, y]) => '<div class="io"><span>'+esc(x)+'</span><b>'+esc(y)+'</b></div>').join('') : '')
+    + '<div class="row"><button class="btn link" data-tab="coach">Naar de coach</button></div></section>';
+  return h; }

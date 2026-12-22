@@ -714,6 +714,11 @@ def browser_tests(cur, prev):
         p4.click('#tabs [data-tab="week"]'); p4.wait_for_selector("#v6wbar")
         wb4 = p4.evaluate("(() => { const w = weekByStart(ui.week), st = weekStats(w); return [st.sessDone, st.sessPlan]; })()")
         ok(f"{wb4[0]}" in p4.inner_text("#v6wbar") and f"van {wb4[1]}" in p4.inner_text("#v6wbar") and p4.locator(".v6day .v6row").count() >= 1, f"plan: weekbalk met echte cijfers ({wb4[0]} van {wb4[1]} sessies), dagen blijven")
+        ok(p4.locator("#v6wbar .v6m").count() == 4 and "hm" in p4.inner_text("#v6wbar") and " u" in p4.inner_text("#v6wbar"), "plan: weekbalk met sessies, kilometers, uren en hoogtemeters")
+        p4.click('[data-v6pd="1"]'); p4.wait_for_timeout(120); nd = p4.locator(".v6rd").count()
+        p4.click('[data-v6pd="0"]'); p4.wait_for_timeout(120)
+        ok(nd >= 1 and p4.locator(".v6rd").count() == 0, f"plan: schakelaar details toont de beschrijving per sessie ({nd})")
+        if p4.evaluate("!!(weekByStart(ui.week)||{}).focus"): ok("Coach (Claude)" in p4.inner_text("#coachnote") and p4.locator("#coachnote [data-tab=coach]").count() == 1, "plan: weekfocus met coachlabel en link naar de coach")
         ok(p4.locator(".v6day").count() == 7 and p4.locator(".v6day.today").count() <= 1, "plan: zeven dagen als compacte lijst")
         rid = p4.locator(".v6row").first.get_attribute("id")[2:]
         p4.click(f'.v6row [data-open="{rid}"]'); p4.wait_for_timeout(120)

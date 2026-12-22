@@ -612,3 +612,13 @@ html[data-look="amethyst"] nav.tabs button{font-size:11px;letter-spacing:-.01em}
 .v6hero{padding:18px 16px;margin:0 0 12px;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--pur) 26%,var(--card)),var(--card) 70%);border:1px solid var(--line)}
 .v6hero h2{font-size:34px;font-weight:600;font-stretch:92%;line-height:1.05;margin:4px 0}
 .v6hsub{color:var(--tx2);margin:0 0 10px}
+/* v4.38 Plan */
+.v6ph2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.v6seg{margin-left:auto;display:flex;background:var(--card2);border-radius:10px;padding:2px}
+.v6seg button{background:none;border:0;font:inherit;font-size:13px;color:var(--tx2);padding:6px 10px;border-radius:8px;min-height:34px}
+.v6seg button[aria-pressed="true"]{background:var(--card);color:var(--tx)}
+.v6dl .v6dm{display:block;font-style:normal;font-size:11px;color:var(--mut);font-weight:400;margin-top:2px}
+.v6rd{display:block;font-size:13px;color:var(--tx2);margin-top:4px;line-height:1.35;white-space:normal}
+.v6wbar:has(> .v6m:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.v6wbar:has(> .v6m:nth-child(4)) .n{font-size:18px}
+.v6wbar:has(> .v6m:nth-child(4)) dt{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
