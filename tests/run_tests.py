@@ -693,6 +693,8 @@ def browser_tests(cur, prev):
         qa = p4.locator(".v6qa").all_inner_texts()
         km4 = p4.evaluate("(() => { const m = mondayOf(today()); let s = 0; for(const k of [4,3,2,1]) s += weekDone(addDays(m, -7*k)).km; return fmtN(s/4); })()")
         ok(any("Loop je meer" in x and km4 + " km per week" in x for x in qa) and p4.locator("#v6qanote").count() == 1, f"voortgang: vraag en antwoord uit dezelfde data ({km4} km/week), met bronregel")
+        rz = p4.evaluate("(() => { const sp = intensitySplit(actsIn(addDays(mondayOf(today()), -14), today())); return sp.tot > 3*3600 ? Math.round(sp.t.rustig/sp.tot*100) : null; })()")
+        if rz is not None: ok(any("rustig genoeg" in x and f"{rz}% van je looptijd" in x for x in qa), f"voortgang: % rustig gelijk aan het regeladvies (zelfde venster, {rz}%)")
         p4.screenshot(path=str(OUT/"ui_amethyst_voortgang_lopen.png"), full_page=True)
         p4.evaluate("go(() => { ui.tab = 'inzicht'; ui.ins = 'seizoen'; })"); p4.wait_for_timeout(200)
         if p4.locator("#phases").count(): ok(p4.locator("#phases .v6ph.nu").count() == p4.evaluate("(PLAN.season||[]).filter(x => x.from <= today() && today() <= x.to).length"), "seizoen: fase op nu alleen als vandaag in die fase valt")

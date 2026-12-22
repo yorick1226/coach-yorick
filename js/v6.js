@@ -196,8 +196,9 @@ function v6Insight(){
   const Q = [];
   /* lopen */
   { const x = avg(A, a => weekDone(a).km), y = avg(B, a => weekDone(a).km); if(x || y) Q.push(['#runwk', 'Loop je meer dan de maand ervoor?', cmp(x, y, ' km', true)]); }
-  { const sp = intensitySplit(actsIn(from(A), to(A))); if(sp.tot) { const r = Math.round(sp.t.rustig/sp.tot*100);
-      Q.push(['h3:Looptijd rustig', 'Loop je rustig genoeg?', (r >= 75 ? 'Ja' : 'Nog niet')+': '+r+'% van je looptijd rustig '+per+'. Doel van de app: minstens 75%.']); } }
+  /* zelfde venster en drempel als het regeladvies (coachAdvice in core.js): 2 weken + lopende week, pas vanaf 3 uur looptijd */
+  { const f0 = addDays(mon, -14), sp = intensitySplit(actsIn(f0, t)); if(sp.tot > 3*3600) { const r = Math.round(sp.t.rustig/sp.tot*100);
+      Q.push(['h3:Looptijd rustig', 'Loop je rustig genoeg?', (r >= 75 ? 'Ja' : r >= 70 ? 'Bijna' : 'Nee')+': '+r+'% van je looptijd rustig van '+fmtDay(f0)+' t/m vandaag. Doel van de app: 75–80%; onder 70% geeft het regeladvies een seintje.']); } }
   { const x = avg(A, a => weekDone(a).hm), y = avg(B, a => weekDone(a).hm); if(x || y) Q.push(['h3:Hoogtemeters', 'Klim je meer dan de maand ervoor?', cmp(x, y, ' hm', false)]); }
   /* fietsen */
   { const bh = a => actsIn(a, addDays(a, 6)).filter(z => /Ride/.test(z.sport||'')).reduce((p, z) => p + (z.sec||0)/3600, 0);
