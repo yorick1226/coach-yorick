@@ -82,7 +82,7 @@ function sessCard(it, m, opt){
 
 /* ---------- views ---------- */
 function render(){
-  { const par = {log:'vandaag', duur:'inzicht', check:'meer', brief:'vandaag', review:'week', mcheck:'vandaag'}[ui.tab] || ui.tab; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab===par)); }
+  { const par = {log:'vandaag', duur:'inzicht', check:'meer', brief:'vandaag', review:(v6On() ? 'coach' : 'week'), mcheck:'vandaag'}[ui.tab] || ui.tab; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab===par)); }
   { const lb = S.settings.lastBackup; const mb = document.querySelector('#tabs [data-tab="meer"]'); if(mb) mb.classList.toggle('badge', !lb || (Date.now()-lb) > 14*864e5); }
   const nav = ['week','check'].includes(ui.tab);
   $('prev').style.visibility = $('next').style.visibility = nav ? 'visible' : 'hidden';
@@ -91,7 +91,7 @@ function render(){
   $('back').textContent = nav ? '←' : '← Terug';
   $('prev').style.display = $('next').style.display = (!nav && ui.stack.length) ? 'none' : '';
   if(!PLAN && ui.tab!=='meer'){ $('view').innerHTML = '<div class="card">Plan kon niet geladen worden. Controleer je verbinding en herlaad.</div>'; return; }
-  try { ({vandaag:rToday, week:rWeek, log:rLog, duur:rDuur, inzicht:rInsight, check:rCheck, meer:rMeer, brief:rBrief, review:rReview, mcheck:rMcheck})[ui.tab](); }
+  try { ({vandaag:rToday, week:rWeek, log:rLog, duur:rDuur, inzicht:rInsight, check:rCheck, meer:rMeer, brief:rBrief, review:rReview, mcheck:rMcheck, coach:rCoachTab, seizoen:rSeasonTab})[ui.tab](); }
   catch(e){ console.error(e); $('view').innerHTML = '<div class="card" id="renderfout"><b>Dit scherm kon niet laden.</b><div class="small" style="margin:6px 0">Je gegevens zijn niet aangetast. Stuur een screenshot van deze melding naar je coach.</div><pre style="white-space:pre-wrap;font-size:12px;color:var(--mut)">'+esc(APP_VERSION+' · '+ui.tab+'\n'+(e && e.message || e)+'\n'+String(e && e.stack || '').split('\n').slice(0,6).join('\n'))+'</pre></div>'; }
 }
 

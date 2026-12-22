@@ -122,6 +122,7 @@ function rInsight(){
   const splits = weeks.map(a => intensitySplit(actsIn(a, addDays(a,6))));
   const fuel = S.cardio.filter(c => !c.del && c.kh && c.sec >= (MZ.fuelH||4)*3600 && (c.maag||5) >= 3); const fuelTop = fuel.reduce((b, c) => !b || c.kh > b.kh ? c : b, null), fuelBest = fuelTop ? fuelTop.kh : 0;
   const days = Math.round((parseD(MZ.date||'2027-06-05') - parseD(t))/864e5);
+  if(v6On() && ui.ins === 'seizoen') ui.ins = 'overzicht';   /* nieuw ontwerp: seizoen is een eigen tab */
   const IT = ui.ins || 'overzicht';
   const PER = '<div class="per"><span>Periode</span><div class="seg sm">'+[[12,'12 weken'],[26,'half jaar'],[52,'jaar']].map(([n,l]) => '<button class="'+((ui.range||12)===n?'on':'')+'" data-range="'+n+'">'+l+'</button>').join('')+'</div></div>';
   const NL = NW===12 ? '12 weken' : NW===26 ? 'half jaar' : 'jaar';
@@ -233,7 +234,7 @@ function rInsight(){
   { const ws = thisMon, {tg, why} = groupTargets(ws), per = weekGroupSets(ws);
     B.kracht = '<div class="card" id="grpwk"><h3>Deze week per spiergroep</h3><div class="gsg">'+MG.filter(([g]) => tg[g]).map(([g,n]) => gsCell(n, per[g]||0, tg[g], ws, t)).join('')+'</div><div class="small" style="margin-top:6px">Harde sets (RIR ≤ 4, geen opwarmsets). Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week.'+(why?' Benendoel lager: '+esc(why)+'.':'')+'</div></div>' + (B.kracht||''); }
   B.seizoen = seasonHtml();
-  const TABS = [['overzicht','Overzicht'],['seizoen','Seizoen'],['lopen','Lopen'],['fietsen','Fiets'],['kracht','Kracht'],['lichaam','Lichaam']];
+  const TABS = [['overzicht','Overzicht'],...(v6On() ? [] : [['seizoen','Seizoen']]),['lopen','Lopen'],['fietsen','Fiets'],['kracht','Kracht'],['lichaam','Lichaam']];
   let top = '<div class="seg" role="tablist">'+TABS.map(([k,l]) => '<button role="tab" class="'+(IT===k?'on':'')+'" data-ins="'+k+'">'+l+'</button>').join('')+'</div>';
   $('view').innerHTML = top + ((B[IT]||'').trim() || '<div class="card mut">Nog geen gegevens hier.</div>');
   if(v6On()) v6Insight();

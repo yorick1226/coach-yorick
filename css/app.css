@@ -594,3 +594,21 @@ html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weigh
 .v6mm{display:flex;align-items:center;gap:16px;margin:6px 0}
 .v6mm .v6vit{flex:1;margin:0}
 #v6mc #daily{margin-top:0}
+/* v4.37 tabs Coach en Seizoen */
+nav.tabs .v6tab{display:none}
+html[data-look="amethyst"] nav.tabs .v6tab{display:block}
+html[data-look="amethyst"] nav.tabs{grid-template-columns:repeat(6,1fr)}
+html[data-look="amethyst"] nav.tabs button{font-size:11px;letter-spacing:-.01em}
+@media (min-width:1024px){html[data-look="amethyst"] nav.tabs{grid-template-columns:1fr}html[data-look="amethyst"] nav.tabs .v6tab{display:flex}}
+.v6lead{color:var(--tx2);font-size:15px;margin:0 2px 6px}
+.v6legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 2px 12px}
+.v6src2{font-size:12px;color:var(--mut);display:inline-flex;align-items:center;gap:5px}
+.v6src2::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.v6s-m{color:#7fb69a}.v6s-a{color:var(--tx2)}.v6s-r{color:#d9a35b}.v6s-c{color:var(--glac,#8fb8d8)}
+.v6hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.v6voice{font-size:17px;line-height:1.4;margin:4px 0 6px}
+.v6li{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;font:inherit;color:var(--tx);text-align:left}
+.v6li>span:first-child{display:flex;flex-direction:column}.v6li .v6sc{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx2)}
+.v6hero{padding:18px 16px;margin:0 0 12px;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--pur) 26%,var(--card)),var(--card) 70%);border:1px solid var(--line)}
+.v6hero h2{font-size:34px;font-weight:600;font-stretch:92%;line-height:1.05;margin:4px 0}
+.v6hsub{color:var(--tx2);margin:0 0 10px}
