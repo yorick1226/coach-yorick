@@ -254,7 +254,7 @@ function rToday(){
   const t = today(); const d = ui.day || t; const isT = d===t;
   $('htitle').textContent = (isT ? 'Vandaag, ' : '')+fmtDay(d)+' · week '+Number(weekIdOf(mondayOf(d)).split('-W')[1]);
   const v6 = v6On() && isT;
-  let h = v6 ? '' : weekStrip(mondayOf(d), d, 'day');
+  let h = weekStrip(mondayOf(d), d, 'day');   /* v4.46: ook in het nieuwe ontwerp weer helemaal bovenaan */
   const chips = []; const nr = nextRace(); if(nr) chips.push(nr);
   const pv = PLAN.version+'/'+PLAN.updated; if(S.settings.seenPlan !== pv) chips.push('<button class="hchip info" data-seen="1">Plan bijgewerkt · '+esc(PLAN.updated)+' ✕</button>');
   { const lag = isT ? syncLag() : null; if(lag != null && lag >= 48) chips.push('<button class="hchip warn" data-gomeer="1">Back-up naar Sheet loopt achter'+(S.queue.length ? ' ('+S.queue.length+')' : '')+' ›</button>'); }
@@ -262,7 +262,7 @@ function rToday(){
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);
   const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = v6 ? ((dx.rd!=null || dx.sl!=null) ? dailyCard(d, isT, true) : diaryCard(d)) : '';
-  if(v6){ h += v6Status(d, items, m) + (wide ? '' : chk) + '<div class="secttl" id="v6wkttl">Deze week</div>'+weekStrip(mondayOf(d), d, 'day'); }   /* v4.45: deze week direct onder de status */
+  if(v6){ h += v6Status(d, items, m) + (wide ? '' : chk); }
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
   else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !['rest','mobility'].includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }

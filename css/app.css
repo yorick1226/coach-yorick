@@ -675,3 +675,18 @@ html[data-look="amethyst"] .lims>div>b{font-size:var(--fs-2x)}
 .v6why[open]>summary::after,.v6fold[open]>summary::after{transform:rotate(90deg)}
 .v6why>.small{margin-top:2px;line-height:1.45}
 .v6fold{margin-top:10px}
+/* v4.46 Vandaag: dagboek, advies, uitlijning */
+.v6dn .v6dnh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.v6dn .v6dnh .btn.link{min-height:36px;padding:0 4px}
+.v6dnt{margin:2px 0 0;color:var(--tx2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.v6dn .row{margin-top:8px}
+.v6dn label{display:block;margin-bottom:6px}
+.v6sub2{margin:6px 0 0;font-size:var(--fs-md,15px);color:var(--tx)}
+html[data-look="amethyst"] .v6src .btn.link{white-space:nowrap;flex:0 0 auto}
+html[data-look="amethyst"] .v6src>span{flex:1;min-width:0}
+html[data-look="amethyst"] #rtcard>div:first-child h3{font-size:var(--fs-md);font-weight:650;color:var(--mut)}
+html[data-look="amethyst"] #rtcard{border-top:0;padding:0 2px}
+html[data-look="amethyst"] .v6dn .v6dnh b,html[data-look="amethyst"] .v6dn label b{font-size:var(--fs-md);font-weight:650;line-height:1.3}
+html[data-look="amethyst"] .v6dn .v6dnh .btn.link{font-size:var(--fs-md)}
+html[data-look="amethyst"] .v6dnt{font-size:var(--fs-md);line-height:1.4}
+html[data-look="amethyst"] #v6status{margin-left:0;margin-right:0}

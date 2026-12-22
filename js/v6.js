@@ -60,6 +60,7 @@ function v6Status(d, items, m){
   return '<section class="v6status'+(low?' low':'')+'" id="v6status" aria-labelledby="v6h1">'
     + '<div class="v6dw"><span class="v6sr">Readiness '+(x.rd ?? 'onbekend')+(band ? ', jouw normaal '+band[0]+' tot '+band[1] : '')+'</span>'+v6Dial(x.rd ?? null, band, low)+'</div>'
     + '<div class="v6t"><h2 class="v6h1" id="v6h1">'+esc(h1)+'</h2><p class="v6sub">'+esc(sub)+'</p>'
+    + (low && !ui.v6kept[d] && !adaptPlan(d, ad.lvl).length && !Object.entries(S.done).some(([sid, v]) => v.auto && sid.startsWith(d)) ? '<p class="v6sub2" id="v6advice">'+ad.txt+'</p>' : '')
     + (filled ? ((vit => vit ? '<dl class="v6vit">'+vit+'</dl>' : '')([['sl', 'Slaap', ''], ['hrv', 'HRV', 'ms'], ['rhr', 'Rusthart', '', true]].filter(q => x[q[0]] != null).map(q => v6Vital(d, q[0], q[1], q[2], q[3])).join('')))
       + '<p class="v6src"><span>'+src+(b ? ', streep: jouw normaal' : '')+'</span><button class="btn link" data-mcheck="'+d+'">Wijzig check</button></p>'
       : '<div class="row"><button class="btn pri" data-mcheck="'+d+'">Ochtendcheck invullen</button></div>')
@@ -143,11 +144,11 @@ function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {},
     + '</article>'; }
 function v6Decide(d, ad){ if(!ad || ad.lvl === 'groen' || ui.v6kept[d]) return '';
   if(Object.entries(S.done).some(([sid, v]) => v.auto && sid.startsWith(d))) return '';
-  const pl = adaptPlan(d, ad.lvl); if(!pl.length) return '<section class="v6decide note '+ad.lvl+'" id="v6advice"><p>'+ad.txt+'</p><p class="v6auto">Een vaste regel van de app, geen oordeel van je coach.</p></section>';
+  const pl = adaptPlan(d, ad.lvl); if(!pl.length) return '';   /* v4.46: het advies staat dan al in de status bovenaan */
   return '<section class="v6decide '+ad.lvl+'" id="v6decide"><h3>'+(ad.lvl === 'rood' ? 'Voorstel: kwaliteit schrappen' : 'Voorstel: rustiger aan')+'</h3>'
     + '<ul>'+pl.map(p => '<li><b>'+esc(p.it.s.title)+'</b> wordt '+esc(p.alt)+'</li>').join('')+'</ul>'
     + '<div class="v6cta"><button class="btn pri" data-adapt="'+d+'" data-lvl="'+ad.lvl+'">Pas vandaag aan</button><button class="btn" data-v6keep="'+d+'">Toch zoals gepland</button></div>'
-    + '<p class="v6auto">'+(ad.why.length ? 'Vanwege '+esc(ad.why.join(', '))+'. ' : '')+'Een vaste regel van de app ('+esc(ad.basis)+'), geen oordeel van je coach. Jij beslist.</p></section>'; }
+    + '<p class="v6auto">Een vaste regel van de app ('+esc(ad.basis)+'), geen oordeel van je coach. Jij beslist.</p></section>'; }
 function v6Day(d, items, m){ const ad = advice(d);
   const work = items.filter(i => i.s.t !== 'rest');
   const isDone = i => { const st = S.done[i.s.id]||{}; return st.skip || st.d || !!m.by[i.s.id]; };

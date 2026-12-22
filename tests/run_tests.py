@@ -210,8 +210,9 @@ def features(pg, shots=True, v6=False):
     ok(pg.evaluate("dailyOf(today()).note") == "Slecht geslapen, kuit stijf", "dagboek: tekst bewaard in de dagcheck")
     ok(any(q.get("kind") == "daily" and (q.get("data") or {}).get("note") == "Slecht geslapen, kuit stijf" for q in store(pg).get("queue", [])) or store(pg).get("daily", {}).get(pg.evaluate("today()"), {}).get("note") == "Slecht geslapen, kuit stijf", "dagboek: in de opslag en de wachtrij naar de Sheet")
     ok("Dagboek: Slecht geslapen, kuit stijf" in pg.evaluate("weekText(mondayOf(today()))"), "dagboek: staat in de zondag-export voor de coach")
-    pg.reload(); pg.wait_for_selector("#tabs"); tab(pg, "vandaag"); pg.wait_for_selector("#dnote_t")
-    ok(pg.input_value("#dnote_t") == "Slecht geslapen, kuit stijf", "dagboek: blijft na herladen")
+    pg.reload(); pg.wait_for_selector("#tabs"); tab(pg, "vandaag"); pg.wait_for_selector("#dnote")
+    if v6: ok("Slecht geslapen, kuit stijf" in pg.inner_text("#dnote") and pg.locator("#dnote_t").count() == 0, "dagboek: blijft na herladen, ingeklapt")
+    else: ok(pg.input_value("#dnote_t") == "Slecht geslapen, kuit stijf", "dagboek: blijft na herladen")
     # sessiekaart op Vandaag in- en uitklappen
     sid0 = pg.locator(".day.today .sess").first.get_attribute("id")[2:]
     pg.click(f'#s_{sid0} [data-open="{sid0}"]'); pg.wait_for_timeout(100); o1 = pg.locator(f'#s_{sid0}.open').count()
@@ -644,7 +645,12 @@ def browser_tests(cur, prev):
         ok("ochtendcheck" not in p4.inner_text("#v6h1") and p4.locator("#v6status .v6dn").text_content() == "82", f"nieuw ontwerp: na check oordeel en wijzerplaat ({p4.inner_text('#v6h1')})")
         ok(p4.locator("#dailysum").count() == 0 and p4.locator("#v6status [data-mcheck]").count() == 1, "nieuw ontwerp: check samengevat in het statusblok, wijzigen blijft mogelijk")
         ok(p4.locator(".day.today .v6spec").count() == 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessie als specificatie, weekstrip blijft")
-        ok(p4.evaluate("(() => { const s = document.querySelector('#view .strip'), d = document.querySelector('#view .day.today'); return !!s && !!d && !!(s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()"), "vandaag: deze week staat boven de training van vandaag")
+        ok(p4.evaluate("document.querySelector('#view').firstElementChild.classList.contains('strip')"), "vandaag: deze week helemaal bovenaan")
+        p4.evaluate("delete (S.daily[today()]||{}).note; ui.noteOpen = {}; rerender()"); p4.wait_for_timeout(100)
+        if p4.locator("#dnote [data-noteopen]").count():
+            p4.click("#dnote [data-noteopen]"); p4.fill("#dnote_t", "testnotitie kuit"); p4.click("#dnote [data-notesave]"); p4.wait_for_timeout(150)
+            ok(p4.evaluate("dailyOf(today()).note") == "testnotitie kuit" and p4.locator("#dnote textarea").count() == 0 and "testnotitie kuit" in p4.inner_text("#dnote") and "opgeslagen" in p4.inner_text("#toast"), "dagboek: opslaan bewaart, klapt in en meldt het")
+            p4.evaluate("delete S.daily[today()].note; save(); rerender()")
         sp0 = p4.locator(".v6spec").first.get_attribute("id")[len("v6spec_"):]
         ok(p4.locator(f'.v6spec [data-done="{sp0}"]').count() == 1 and p4.locator(f'.v6spec .v6cta [data-open="{sp0}"]').count() == 1, "sessiekaart: afvinken en details bereikbaar")
         p4.click(f'.v6spec .v6cta [data-open="{sp0}"]'); p4.wait_for_timeout(120)

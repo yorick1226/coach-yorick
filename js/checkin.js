@@ -84,6 +84,11 @@ function setPains(d, p){ const x = S.daily[d] || (S.daily[d] = {}); if(Object.ke
    dus mee in de wachtrij naar tabblad 'daily' van de Sheet, in de back-up en in de zondag-export (weekText). Nooit in de repo. */
 const NOTE_MAX = 1000;
 function diaryCard(d){ const v = dailyOf(d).note || '';
+  /* v4.46 (nieuw ontwerp): dicht tenzij je aan het schrijven bent; met knop Opslaan, daarna klapt hij weer in */
+  if(v6On() && v && !(ui.noteOpen||{})[d]) return '<div class="card v6dn" id="dnote"><div class="v6dnh"><b>Dagboek</b><button class="btn link" data-noteopen="'+d+'">Wijzig</button></div><p class="v6dnt">'+esc(v)+'</p></div>';
+  if(v6On() && (v || (ui.noteOpen||{})[d])) return '<div class="card v6dn" id="dnote"><label for="dnote_t"><b>Dagboek</b> <span class="small">'+(d===today() ? 'vandaag of gisteren' : fmtDay(d))+'</span></label>'
+    + '<textarea id="dnote_t" data-dnote="'+d+'" maxlength="'+NOTE_MAX+'" rows="3" placeholder="Bijv. slecht geslapen door werk, kuit voelde stijf na de duurloop">'+esc(v)+'</textarea>'
+    + '<div class="row"><button class="btn pri" data-notesave="'+d+'">Opslaan</button></div><p class="small">Gaat mee naar je Sheet en de weekcheck-in.</p></div>';
   if(!v && !(ui.noteOpen||{})[d]) return '<div class="card" id="dnote" style="padding:4px 12px"><button class="btn link" style="width:100%;justify-content:flex-start" data-noteopen="'+d+'">＋ Dagboek: kort iets over vandaag of gisteren</button></div>';
   return '<div class="card" id="dnote"><label for="dnote_t"><b>Dagboek</b> <span class="small">'+(d===today() ? 'vandaag of gisteren' : fmtDay(d))+', optioneel</span></label>'
     + '<textarea id="dnote_t" data-dnote="'+d+'" maxlength="'+NOTE_MAX+'" rows="'+(v ? 3 : 2)+'" placeholder="Bijv. slecht geslapen door werk, kuit voelde stijf na de duurloop, druk weekend">'+esc(v)+'</textarea>'
