@@ -603,6 +603,9 @@ def browser_tests(cur, prev):
         st4 = store(p4).get("sets", []); last = st4[-1] if st4 else {}
         ok(len(st4) == n0 + 1 and last.get("code") == stc and float(last.get(fld if fld == "kg" else "reps") or 0) == v1, "logger: Log set bewaart de set in hetzelfde formaat")
         ok(p4.locator("#timer.show").count() == 1 or not exfor_rest(p4, stc), "logger: rusttimer start na set")
+        p4.click('#tabs [data-tab="week"]'); p4.wait_for_selector("#v6wbar")
+        wb4 = p4.evaluate("(() => { const w = weekByStart(ui.week), st = weekStats(w); return [st.sessDone, st.sessPlan]; })()")
+        ok(f"{wb4[0]}" in p4.inner_text("#v6wbar") and f"van {wb4[1]}" in p4.inner_text("#v6wbar") and p4.locator(".day .sess").count() >= 1, f"plan: weekbalk met echte cijfers ({wb4[0]} van {wb4[1]} sessies), dagen blijven")
         for t_ in ("vandaag", "week", "inzicht", "meer"):
             p4.click(f'#tabs [data-tab="{t_}"]'); p4.wait_for_timeout(150); p4.screenshot(path=str(OUT/f"ui_amethyst_{t_}.png"))
         p4.wait_for_selector("#s_look"); p4.click("#s_look"); p4.wait_for_timeout(150)

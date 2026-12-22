@@ -85,3 +85,15 @@ function v6Step(ds){ const [sid, c, fld, dir] = ds.v6st.split('|'); const k = 0;
 function v6Log(code){ const b = document.querySelector('[data-rset="'+code+'"][data-k="0"]'); if(b) b.click(); }
 document.addEventListener('input', ev => { const ds = (ev.target && ev.target.dataset) || {}; const key = ds.rkg || ds.rreps; if(!key || !v6On()) return;
   const [sid, c, k] = key.split('|'); if(k !== '0') return; const o = document.querySelector('[data-v6o="'+sid+'|'+c+'|'+(ds.rkg?'kg':'reps')+'"]'); if(o) o.textContent = ev.target.value || '–'; });
+
+/* Fase 4: Plan. Weekbalk met wat gedaan is tegen wat gepland staat. Alleen cijfers die al in weekStats/weekDone/intensitySplit zitten. */
+function v6WeekBar(w){
+  if(!v6On() || !w || !w.days.length) return '';
+  const st = weekStats(w), wd = weekDone(w.start), sp = intensitySplit(actsIn(w.start, addDays(w.start, 6)));
+  const meter = (lbl, done, plan, fmt) => { const p = plan > 0 ? Math.min(100, done/plan*100) : 0;
+    return '<div class="v6m"><dt>'+lbl+'</dt><dd class="n">'+fmt(done)+(plan > 0 ? '<span class="u">van '+fmt(plan)+'</span>' : '')+'</dd><dd class="t" aria-hidden="true"><i style="width:'+p.toFixed(0)+'%"></i></dd></div>'; };
+  let h = '<dl class="v6wbar" id="v6wbar">'+meter('Sessies', st.sessDone, st.sessPlan, v => String(v))+meter('Lopen', wd.km, st.runPlan, v => fmtN(v)+' km');
+  if(sp.tot > 0) h += '<div class="v6m"><dt>Rustig gelopen</dt><dd class="n">'+Math.round(sp.t.rustig/sp.tot*100)+'%<span class="u">van je looptijd</span></dd><dd class="t" aria-hidden="true"><i style="width:'+(sp.t.rustig/sp.tot*100).toFixed(0)+'%"></i></dd></div>';
+  else h += '<div class="v6m none"><dt>Rustig gelopen</dt><dd class="n">–</dd><dd class="small">nog geen loopjes</dd></div>';
+  return h+'</dl>';
+}

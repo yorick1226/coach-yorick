@@ -295,6 +295,7 @@ function rWeek(){
     $('view').innerHTML = h; return; }
   const t = today(); const m = matchWeek(w); let h = '';
   h += weekStrip(w.start, null, 'week');
+  h += v6WeekBar(w);
   h += '<div class="hchips"><span class="hchip">'+esc(w.phase)+'</span><span class="pill '+(w.status==='concept'?'o':'g')+'" style="align-self:center">'+(w.status==='concept'?'Concept':'Definitief')+'</span></div>';
   const cf = availConflicts(w); if(cf.length) h += '<div class="banner oranje" id="availwarn"><b>Past niet in je beschikbaarheid</b><br>'+cf.map(esc).join('<br>')+'<div class="small" style="color:inherit;opacity:.8">Verplaats via “Lukt niet”, of laat het zondag aanpassen.</div></div>';
   if(w.days.length){ const wn = loadWarnings(w); if(wn.length) h += '<div class="banner oranje" id="loadwarn"><b>Let op opbouw</b><br>'+wn.map(esc).join('<br>')+'<details><summary class="small" style="color:inherit">Waarom?</summary><div class="small" style="color:inherit;opacity:.85">Grens: +30% loopvolume t.o.v. de weken ervoor. Bij beginnende lopers ging meer dan 30% erbij over 2 weken samen met meer overbelastingsblessures (Nielsen 2014); het bewijs is beperkt, dus een signaal, geen verbod.</div></details></div>'; }
