@@ -195,7 +195,7 @@ function seasonHtml(){ const SE = PLAN.season||[]; if(!SE.length) return ''; con
   const span = diffD(z, a0)+1, pos = d => Math.max(0, Math.min(100, diffD(d, a0)/span*100));
   const MZ = (PLAN.races||[]).find(r => /Mozart/.test(r.name)); const dl = MZ ? diffD(MZ.date, t) : null;
   const ph = SE.find(x => x.from <= t && t <= x.to); const pi = ph ? SE.indexOf(ph) : -1;
-  let h = '<div class="card season" id="season">'+CONTOUR+'<span class="eyebrow">Op weg naar Mozart</span><div class="sshd"><b>'+(dl!=null ? dl : '–')+'</b><span>dagen<br>84 km · 4800 hm</span></div>';
+  let h = '<div class="card season" id="season">'+CONTOUR+(v6On() ? '<span class="eyebrow">Loopvolume per week</span>' : '<span class="eyebrow">Op weg naar Mozart</span><div class="sshd"><b>'+(dl!=null ? dl : '–')+'</b><span>dagen<br>84 km · 4800 hm</span></div>');   /* v4.49: dagen staan in het nieuwe ontwerp in de kop */
   h += profileSvg(SE, t)+'</div>';
   if(ph){ const wk = Math.floor(diffD(t, ph.from)/7)+1, nwk = Math.ceil((diffD(ph.to, ph.from)+1)/7);
     const mon = mondayOf(t); const last = [1,2,3].map(i => weekDone(addDays(mon,-7*i)).km); const av = last.reduce((p,q)=>p+q,0)/3;

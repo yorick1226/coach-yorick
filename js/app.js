@@ -25,6 +25,7 @@ document.addEventListener('click', ev => {
   if(ds.tab && b.closest('#tabs')){ /* hoofdtabblad = startpunt: geen terugknop, stapel leeg */
     ui.stack = []; ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null;
     try { history.replaceState({coach:0}, ''); } catch(e){} window.scrollTo(0,0); render(); return; }
+  if(ds.v6per){ ui.v6per = Number(ds.v6per); rerender(); return; }
   if(ds.raceopen){ go(() => { ui.race = ds.raceopen; }); window.scrollTo(0, 0); return; }
   if(ds.raceclose){ go(() => { ui.race = null; }); return; }
   if(ds.tab){ go(() => { ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null; if(ds.tab==='seizoen') ui.race = null; if(ds.tab==='week' && ds.wk) ui.week = ds.wk; if(ds.tab==='log' && !ui.sid){ const it = weekItems(weekByStart(mondayOf(today()))).find(i => i.date===today() && hasEx(i.s) && !isSkipped(i.s.id)); if(it) ui.sid = it.s.id; } }); return; }

@@ -255,14 +255,14 @@ function rToday(){
   $('htitle').textContent = (isT ? 'Vandaag, ' : '')+fmtDay(d)+' · week '+Number(weekIdOf(mondayOf(d)).split('-W')[1]);
   const v6 = v6On() && isT;
   let h = weekStrip(mondayOf(d), d, 'day');   /* v4.46: ook in het nieuwe ontwerp weer helemaal bovenaan */
-  const chips = []; const nr = nextRace(); if(nr) chips.push(nr);
+  const chips = []; const nr = nextRace(); if(nr && !v6) chips.push(nr);   /* v4.49: in het nieuwe ontwerp staat de volgende wedstrijd onder de training */
   const pv = PLAN.version+'/'+PLAN.updated; if(S.settings.seenPlan !== pv) chips.push('<button class="hchip info" data-seen="1">Plan bijgewerkt · '+esc(PLAN.updated)+' ✕</button>');
   { const lag = isT ? syncLag() : null; if(lag != null && lag >= 48) chips.push('<button class="hchip warn" data-gomeer="1">Back-up naar Sheet loopt achter'+(S.queue.length ? ' ('+S.queue.length+')' : '')+' ›</button>'); }
   if(chips.length) h += '<div class="hchips">'+chips.join('')+'</div>';
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);
   const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = v6 ? ((dx.rd!=null || dx.sl!=null) ? dailyCard(d, isT, true) : diaryCard(d)) : '';
-  if(v6){ h += v6Status(d, items, m) + (wide ? '' : chk); }
+  if(v6){ h += v6Status(d, items, m); }   /* v4.49: training direct onder de status, dagboek eronder */
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
   else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !['rest','mobility'].includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }
@@ -270,6 +270,8 @@ function rToday(){
   { const vd = v6 ? v6Day(d, items, m) : null; if(vd) h += vd; else for(const it of items) h += sessCard(it, m, {hero:true}); }
   for(const a of m.extra.filter(x => x.date===d)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';
   h += '</div>';
+  if(v6 && !wide) h += chk;
+  if(v6 && nr) h += '<div class="hchips">'+nr+'</div>';
   const cut = h.length; const td0 = h.length;   /* v4.48: in het nieuwe ontwerp gebundeld onder Nog te doen */
   if(isT){ for(const it of rpeTodo(d)){ const a = matchWeek(weekByStart(mondayOf(it.date))).by[it.s.id];
       h += '<div class="card" id="rpeask_'+it.s.id+'"><div class="small">'+(it.date===d?'Vandaag':'Gisteren')+' · uit Strava: '+(a.km?fmtN(a.km)+' km · ':'')+fmtSec(a.el||a.sec)+'</div><b>Hoe zwaar was '+esc(it.s.title)+'?</b> <span class="small">RPE 1–10</span>'+infoBtn('rpe')+infoBox('rpe')+'<div class="chips xs" style="margin-top:6px">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-srpe="'+it.s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div><button class="btn link" data-norpe="'+it.s.id+'">Overslaan</button></div>'; }

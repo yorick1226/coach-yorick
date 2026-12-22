@@ -716,3 +716,18 @@ html[data-look="amethyst"] .tkrow .btn.link,.tkrow .btn.link{min-height:36px;pad
 .v6todo .secttl{display:flex;align-items:center;gap:8px}
 .v6todo .v6cnt{font-size:var(--fs-xs);background:var(--line);border-radius:999px;padding:1px 8px;color:var(--tx)}
 .v6back{justify-content:flex-start}.v6back .btn.link{padding-left:2px}
+/* v4.49 Seizoen-kop met berg; periodekeuze Wat wijkt af */
+html[data-look="amethyst"] .v6exp{position:relative;overflow:hidden;min-height:400px;display:flex;align-items:flex-end;padding:0;background:#0C0D12;color:#F3F1F7;border:0}
+.v6exp>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 40%}
+.v6exp::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,13,18,.05) 0%,rgba(12,13,18,.2) 40%,rgba(12,13,18,.94) 100%)}
+.v6expi{position:relative;z-index:1;width:100%;padding:24px 18px 16px}
+.v6expi .small{color:rgba(243,241,247,.78)}
+html[data-look="amethyst"] .v6exp h2{color:#F3F1F7}
+.v6expi .v6hsub{color:rgba(243,241,247,.85)}
+.v6expc{display:flex;gap:28px;margin:18px 0 0;padding-top:14px;border-top:1px solid rgba(243,241,247,.18)}
+.v6expc div{display:flex;flex-direction:column}
+.v6expc dd{margin:0;font-size:var(--fs-4x);line-height:1;font-weight:300;font-variant-numeric:tabular-nums}
+.v6expc div:first-child dd{color:#D4C8EB}
+.v6expc dt{font-size:var(--fs-xs);color:rgba(243,241,247,.68);margin-top:4px}
+.v6credit{margin:14px 0 0;font-size:var(--fs-xs);color:rgba(243,241,247,.55)}
+#v6per{margin:6px 0 8px;width:max-content;max-width:100%}

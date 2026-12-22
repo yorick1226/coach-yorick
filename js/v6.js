@@ -421,8 +421,11 @@ function rSeasonTab(){ $('htitle').textContent = 'Seizoen'; const t = today();
   let h = '<div class="v6season" id="v6season">';
   if(A){
     const nm = A.name.replace(/\s+\d.*$/, ''), sub = (A.name.match(/\d.*$/) || [''])[0];
-    h += '<section class="v6hero" id="v6hero"><p class="small">Seizoen, hoofddoel</p><h2>'+esc(nm)+'</h2><p class="v6hsub">'+esc(fullDay(A.date))+(sub ? ', '+esc(sub) : '')+'</p>'
-      + '</section>'; }
+    /* v4.49: één kop met de berg, en daarin de tellers (stonden eerst dubbel in "Op weg naar Mozart") */
+    const left = diffD(A.date, t), nph = (PLAN.season||[]).filter(x => x.to >= t).length;
+    h += '<section class="v6hero v6exp" id="v6hero"><img src="img/alps.jpg" alt="" width="1000" height="611" decoding="async"><div class="v6expi"><p class="small">Seizoen, hoofddoel</p><h2>'+esc(nm)+'</h2><p class="v6hsub">'+esc(fullDay(A.date))+(sub ? ', '+esc(sub) : '')+'</p>'
+      + '<dl class="v6expc"><div><dd>'+left+'</dd><dt>dagen</dt></div><div><dd>'+Math.floor(left / 7)+'</dd><dt>weken opbouw</dt></div>'+(nph ? '<div><dd>'+nph+'</dd><dt>'+(nph === 1 ? 'fase' : 'fases')+'</dt></div>' : '')+'</dl>'
+      + '<p class="v6credit">Beeld gemaakt met code: geen foto, geen bestaande berg en geen parcours.</p></div></section>'; }
   { let sh = seasonHtml() || '<div class="card mut">Nog geen seizoensplan.</div>'; const ix = sh.indexOf('<div class="card coach" id="phasenow"');
     sh = ix > 0 ? sh.slice(0, ix) + v6PlanTotal() + v6RaceList() + sh.slice(ix) : sh + v6PlanTotal() + v6RaceList(); h += sh; }
   { const mz = rInsight({mozart: true}); if(mz){ const ph = h.indexOf('<div class="card" id="formcheck"'); h = ph > 0 ? h.slice(0, ph) + mz + h.slice(ph) : h + mz; } }
@@ -443,7 +446,7 @@ function v6PlanFoot(w){ let h = ''; const sp = intensitySplit(actsIn(w.start, ad
 
 /* v4.39: Wat wijkt af? Per kerncijfer de laatste 12 volle weken (weekgemiddelde) tegen je eigen band uit de 26 weken
    daarvoor: gemiddelde plus en min één standaardafwijking. Pas vanaf 8 weken met gegevens in die 26 weken. Puur rekenwerk. */
-function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
+function v6Deviate(){ const t = today(), mon = mondayOf(t), N = [4, 12, 26, 52].includes(ui.v6per) ? ui.v6per : 12, NB = 26;   /* v4.49: periode te kiezen */
   const W = []; for(let i = N + NB; i >= 1; i--) W.push(addDays(mon, -7*i));
   const dayAvg = k => a => { const v = []; for(let i = 0; i < 7; i++){ const y = dailyOf(addDays(a, i))[k]; if(y != null) v.push(+y); } return v.length >= 3 ? v.reduce((p, q) => p + q, 0) / v.length : null; };
   /* geen Strava-weken vóór je eerste activiteit meetellen (fitheid is er in v4.42 uit: een trendcijfer past niet in een band) */
@@ -458,14 +461,14 @@ function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
   const cells = [];
   for(const [lbl, unit, good, f, dec] of M){
     const vals = W.map(f), base = vals.slice(0, NB).filter(v => v != null), cur = vals.slice(NB);
-    if(base.length < 8 || cur.filter(v => v != null).length < 6) continue;
+    if(base.length < 8 || cur.filter(v => v != null).length < Math.min(6, N - 1)) continue;
     const m = base.reduce((p, q) => p + q, 0) / base.length, sd = Math.sqrt(base.reduce((p, q) => p + (q - m) ** 2, 0) / base.length);
     if(!(sd > 0)) continue;
     const lo = m - sd, hi = m + sd, out = cur.map(v => v != null && (v < lo || v > hi));
     const bad = good ? cur.filter(v => v != null && (good > 0 ? v < lo : v > hi)).length : 0, nOut = out.filter(Boolean).length;
     const cv = cur.filter(v => v != null), last4 = cur.slice(-4).filter(v => v != null), prev4 = cur.slice(-8, -4).filter(v => v != null);
     const av = a => a.reduce((p, q) => p + q, 0) / a.length;
-    const now = cv[cv.length - 1], d = last4.length && prev4.length ? av(last4) - av(prev4) : null;
+    const now = cv[cv.length - 1], d = N >= 8 && last4.length && prev4.length ? av(last4) - av(prev4) : null;
     const fm = v => dec ? fmtN(Math.round(v * 10) / 10) : String(Math.round(v));
     const all = cv.concat([lo, hi]), mn = Math.min(...all), mx = Math.max(...all), rg = (mx - mn) || 1;
     const X = i => (4 + i * 152 / (N - 1)).toFixed(1), Y = v => (36 - (v - mn) / rg * 32).toFixed(1);
@@ -475,10 +478,11 @@ function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
     const txt = nOut ? nOut+' '+(nOut === 1 ? 'week' : 'weken')+' buiten je band'+(bad ? ', '+(bad === nOut ? 'allemaal' : bad)+' aan de ongunstige kant' : '') : 'alle weken binnen je band';
     cells.push('<div class="v6dvc'+(nOut ? ' off' : '')+'"><p class="v6dvl">'+esc(lbl)+'</p><p class="v6dvn">'+fm(now)+(unit ? '<span class="u">'+unit+'</span>' : '')
       + (d != null ? '<span class="dl">'+(d >= 0 ? '+' : '−')+fm(Math.abs(d))+'</span>' : '')+'</p>'+svg+'<p class="v6dvt">'+esc(txt)+'</p></div>'); }
-  if(!cells.length) return '';
-  return '<section class="card" id="v6dev"><div class="v6hd"><h3>Wat wijkt af?</h3>'+v6Src('auto')+'</div>'
-    + '<p class="small">Je laatste 12 weken tegen je eigen normaal. Oranje valt erbuiten.</p>'
-    + '<div class="v6dvg">'+cells.join('')+'</div>'+why('Per kerncijfer de laatste 12 volle weken tegen een band uit het halfjaar ervoor: je gemiddelde plus en min de gewone schommeling. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal is de laatste 4 weken tegen de 4 weken daarvoor. Buiten je band is een signaal om naar te kijken, geen oordeel.')+'</section>'; }
+  if(!cells.length && N === 12) return '';
+  const seg = '<div class="v6seg" role="group" aria-label="Periode" id="v6per">'+[[4, '4 wk'], [12, '12 wk'], [26, '26 wk'], [52, '1 jaar']].map(([n, l]) => '<button data-v6per="'+n+'" aria-pressed="'+(n === N)+'">'+l+'</button>').join('')+'</div>';
+  return '<section class="card" id="v6dev"><div class="v6hd"><h3>Wat wijkt af?</h3>'+v6Src('auto')+'</div>' + seg
+    + '<p class="small">Je laatste '+(N === 52 ? 'jaar' : N+' weken')+' tegen je eigen normaal uit het halfjaar ervoor. Oranje valt erbuiten.</p>'
+    + (cells.length ? '<div class="v6dvg">'+cells.join('')+'</div>' : '<p class="small">Nog te weinig gegevens: voor '+(N === 52 ? '1 jaar' : N+' weken')+' vergelijkt de app met het halfjaar ervóór, dus zijn er ongeveer '+(N+26)+' weken met gegevens nodig.</p>')+why('Per kerncijfer de gekozen volle weken tegen een band uit het halfjaar ervoor: je gemiddelde plus en min de gewone schommeling. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal (vanaf 12 weken) is de laatste 4 weken tegen de 4 weken daarvoor. Buiten je band is een signaal om naar te kijken, geen oordeel.')+'</section>'; }
 
 /* v4.40: Meer als lijst (nieuw ontwerp). Snel loggen, routines van vandaag (uit plan.json, zelfde keuze als op Vandaag),
    koppelingen met de echte laatste update. Alles daaronder (export, agenda, herstel, instellingen) blijft zoals het was. */
