@@ -235,3 +235,9 @@ function v6SetDelta(x, p){ if(!v6On() || !p || x.wu) return null;
   if(!parts.length) return {txt:'zelfde', cls:'eq'};
   return {txt:parts.join(', '), cls:(dk > 0 || (!dk && dr > 0)) ? 'up' : (dk < 0 || dr < 0) && !(dk > 0) ? 'dn' : 'eq'}; }
 function v6DeltaHtml(x, p){ const d = v6SetDelta(x, p); return d ? '<em class="v6d '+d.cls+'">'+esc(d.txt)+'</em>' : ''; }
+
+/* v4.31: desktop. Vanaf 1024 px breed (alleen nieuw ontwerp): zijbalk links in plaats van de tabbalk, Vandaag in twee kolommen. */
+const V6MQ = window.matchMedia ? matchMedia('(min-width:1024px)') : null;
+function v6Wide(){ return !!(V6MQ && V6MQ.matches); }
+if(V6MQ){ const f = () => { if(v6On() && ui.tab === 'vandaag' && typeof rerender === 'function'){ const a = document.activeElement; if(!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) rerender(); } };
+  if(V6MQ.addEventListener) V6MQ.addEventListener('change', f); else if(V6MQ.addListener) V6MQ.addListener(f); }

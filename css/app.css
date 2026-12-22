@@ -529,3 +529,19 @@ html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weigh
 /* v4.30 nieuw ontwerp: verschil met vorige keer per set */
 .stab .pv .v6d{display:block;font-style:normal;font-size:11px;line-height:1.2;margin-top:1px;color:var(--mut)}
 .stab .pv .v6d.up{color:var(--moss)}
+/* v4.31 nieuw ontwerp: desktop vanaf 1024 px */
+@media (min-width:1024px){
+ html[data-look="amethyst"] body{padding-left:216px}
+ html[data-look="amethyst"] nav.tabs{top:0;bottom:0;right:auto;width:216px;grid-template-columns:1fr;align-content:start;gap:2px;padding:72px 12px 16px;border-top:0;border-right:1px solid var(--line)}
+ html[data-look="amethyst"] nav.tabs button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;font-size:15px;text-align:left}
+ html[data-look="amethyst"] nav.tabs button span{margin:0}
+ html[data-look="amethyst"] nav.tabs button.on{background:var(--ibg)}
+ html[data-look="amethyst"] nav.tabs button.badge::after{top:12px;left:30px}
+ html[data-look="amethyst"] main{max-width:760px;padding:20px 24px 0}
+ html[data-look="amethyst"] main:has(> .v6cols){max-width:1120px}
+ html[data-look="amethyst"] #timer{left:216px;bottom:0}
+ html[data-look="amethyst"] body.timeron{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+ .v6cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:start}
+ .v6col.side{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding-right:4px}
+ .v6col.side > .secttl:first-child{margin-top:0}
+}
