@@ -526,3 +526,6 @@ html[data-look="amethyst"] .review .rvhd>b{font-size:24px;font-weight:600;font-s
 .v6qa .a{font-size:14px;color:var(--tx2);font-variant-numeric:tabular-nums}
 html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weight:500;color:var(--mut);margin-bottom:2px}
 #v6qanote{margin:4px 2px 10px}
+/* v4.30 nieuw ontwerp: verschil met vorige keer per set */
+.stab .pv .v6d{display:block;font-style:normal;font-size:11px;line-height:1.2;margin-top:1px;color:var(--mut)}
+.stab .pv .v6d.up{color:var(--moss)}

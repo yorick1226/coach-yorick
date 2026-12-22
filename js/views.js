@@ -414,7 +414,7 @@ function setTable(s, e, code, now, prev, sug){ const u = unitOf(code), X = EXN(c
   if(showT) h += '<div class="stab'+(hasKg?'':' nokg')+'"><div class="sh"><span>Set</span><span>Vorige</span>'+(hasKg?'<span>kg</span>':'')+'<span>'+ul+'</span><span></span></div>';
   let wn = 0, kn = 0; const pvStr = x => x ? (x.kg?fmtKg(x.kg)+'×':'')+x.reps : '–';
   for(const x of now){ const lab = x.wu ? 'W'+(++wn) : String(++kn); const p = prev && !x.wu ? prev[kn-1] : null;
-    h += '<div class="sr ok'+(x.wu?' wu':'')+'"><span class="sn">'+lab+'</span><span class="pv">'+pvStr(p)+'</span>'+(hasKg?'<span class="v">'+(x.kg!=null?fmtKg(x.kg):'–')+'</span>':'')+'<span class="v">'+x.reps+(x.rir!=null?'<i>@'+x.rir+'</i>':'')+'</span><button class="sx" data-del="'+x.id+'" aria-label="Set verwijderen">×</button></div>'; }
+    h += '<div class="sr ok'+(x.wu?' wu':'')+'"><span class="sn">'+lab+'</span><span class="pv">'+pvStr(p)+v6DeltaHtml(x, p)+'</span>'+(hasKg?'<span class="v">'+(x.kg!=null?fmtKg(x.kg):'–')+'</span>':'')+'<span class="v">'+x.reps+(x.rir!=null?'<i>@'+x.rir+'</i>':'')+'</span><button class="sx" data-del="'+x.id+'" aria-label="Set verwijderen">×</button></div>'; }
   const v6 = v6On();
   if(!v6) R.forEach((r, k) => { const p = prev ? prev[kn + k] || null : null; const lab = r.wu ? 'W' : String(kn + k + 1);
     h += '<div class="sr'+(r.wu?' wu':'')+'" data-row="'+rk+'|'+k+'"><button class="sn" data-rwu="'+rk+'|'+k+'" aria-label="Opwarmset aan/uit">'+lab+'</button><span class="pv">'+pvStr(p)+'</span>'+(hasKg?'<input type="text" inputmode="decimal" data-rkg="'+rk+'|'+k+'" value="'+esc(r.kg==null?'':String(r.kg).replace('.', ','))+'" placeholder="'+(X.eq==='bw'?'0':'kg')+'">':'')+'<input type="text" inputmode="numeric" data-rreps="'+rk+'|'+k+'" value="'+esc(r.reps==null?'':String(r.reps))+'"><button class="sok" data-rset="'+code+'" data-k="'+k+'" aria-label="Set loggen">✓</button></div>'; });
@@ -446,7 +446,8 @@ function logSet(code, reps, extra, opt){
   enqueue('set', id, f.date, rec);
   unlockAudio(); startTimer(rec.wu ? 60 : e.rest);
   const y = window.scrollY; rLog(); window.scrollTo(0, y);
-  toast((kg?fmtKg(kg)+' kg × ':'')+reps+(rec.rir!=null?' @RIR '+rec.rir:'')+(rec.sec?' in '+fmtSec(rec.sec):'')+' gelogd');
+  { let dl = ''; if(v6On() && !rec.wu){ const pg = prevGroup(code, f.s.id, f.date); const k = S.sets.filter(x => x.sid===f.s.id && x.code===code && work(x) && !x.wu).length; const d = v6SetDelta(rec, pg && pg[k-1]); if(d) dl = d.cls==='eq' ? ', zelfde als vorige keer' : ', '+d.txt+' t.o.v. vorige keer'; }
+    toast((kg?fmtKg(kg)+' kg × ':'')+reps+(rec.rir!=null?' @RIR '+rec.rir:'')+(rec.sec?' in '+fmtSec(rec.sec):'')+' gelogd'+dl); }
 }
 
 function rDuur(){

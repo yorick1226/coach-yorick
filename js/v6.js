@@ -224,3 +224,14 @@ function v6Insight(){
   if(n && !document.getElementById('v6qanote')) { const v = $('view'); const first = v.querySelector('.v6qa'); const card = first && first.closest('.card');
     if(card) card.insertAdjacentHTML('beforebegin', '<p class="v6auto" id="v6qanote">De antwoorden zijn berekend uit je eigen data over volle weken, geen oordeel van je coach.</p>'); }
 }
+
+/* v4.30: terugkoppeling per set. Vergelijkt een gelogde werkset met dezelfde set van de vorige keer (prevGroup).
+   Alleen feiten: kg- en repverschil. Minder is geen fout (RIR-doel of opwarmen kan anders zijn), dus neutrale kleur. */
+function v6SetDelta(x, p){ if(!v6On() || !p || x.wu) return null;
+  const parts = []; const hasKg = x.kg != null && p.kg != null;
+  const dk = hasKg ? Math.round((Number(x.kg) - Number(p.kg))*100)/100 : 0, dr = Number(x.reps) - Number(p.reps);
+  if(hasKg && dk) parts.push((dk > 0 ? '+' : '−')+fmtKg(Math.abs(dk))+' kg');
+  if(dr) parts.push((dr > 0 ? '+' : '−')+Math.abs(dr)+' '+(Math.abs(dr) === 1 ? 'rep' : 'reps'));
+  if(!parts.length) return {txt:'zelfde', cls:'eq'};
+  return {txt:parts.join(', '), cls:(dk > 0 || (!dk && dr > 0)) ? 'up' : (dk < 0 || dr < 0) && !(dk > 0) ? 'dn' : 'eq'}; }
+function v6DeltaHtml(x, p){ const d = v6SetDelta(x, p); return d ? '<em class="v6d '+d.cls+'">'+esc(d.txt)+'</em>' : ''; }
