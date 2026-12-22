@@ -158,3 +158,25 @@ function v6Day(d, items, m){ const ad = advice(d);
   const others = work.filter(i => i !== key);
   if(others.length) h += '<div class="secttl">Ook vandaag</div>'+others.map(i => sessCard(i, m, {compact:true})).join('');
   return h; }
+
+/* v4.26: daglijst op Plan. Per dag een kolom met de datum en per sessie één regel: afvinken, titel, doelen of Strava-cijfers.
+   Tik op de regel opent de bestaande kaart (sessCard) met alle opties. */
+function v6Short(x){ const [v, l] = x;
+  if(l === 'hartslag') return 'HF '+v; if(l === 'RIR') return 'RIR '+v; if(l === 'tijd') return String(v); if(l === 'gem. hartslag') return v+' bpm';
+  const suf = {km:' km', min:' min', duur:'', hoogtemeters:' hm', 'per km':'/km', watt:' W', oefeningen:' oef.', blokken:' blokken'}[l];
+  return v + (suf != null ? suf : l.startsWith('km') ? ' km' : ' '+l); }
+function v6Row(it, m){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a);
+  if(ui.open[s.id]) return sessCard(it, m, {compact:true, open:true});
+  const tg = v6Targets(s, done ? a : null).map(v6Short).slice(0, 3).join(' · ');
+  const flag = skip ? '<span class="pill o">vervallen</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : st.inst ? '<span class="pill b">anders gedaan</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '';
+  return '<div class="v6row'+(done?' done':'')+(skip?' skip':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
+    + (s.t==='rest' ? '<span class="v6rchk none"></span>' : '<button class="v6rchk'+(done?' on':'')+'" data-done="'+s.id+'" aria-label="'+(done?'Gedaan, tik om terug te zetten':'Afvinken')+': '+esc(s.title)+'">'+(done?'✓':'')+'</button>')
+    + '<button class="v6rb" data-open="'+s.id+'" data-isopen="0" aria-expanded="false"><span class="v6rt">'+(TYPE_ICON[s.t]||'')+'<b>'+esc(st.alt && !done ? st.alt : s.title)+'</b></span>'
+    + '<span class="v6rm">'+(tg ? esc(tg) : esc(TYPE_LABEL[s.t]||''))+(done && a ? ' <i>Strava</i>' : '')+flag+'</span></button></div>'; }
+function v6PlanDay(dd, di, m, t){
+  const d = parseD(dd), dow = DAYS[(d.getDay()+6)%7];
+  let h = '<section class="v6day day'+(dd===t?' today':'')+(dd<t?' past':'')+'" id="d_'+dd+'" aria-label="'+esc(fmtDay(dd))+'"><h2 class="v6dl"><span>'+dow+'</span><b>'+d.getDate()+'</b>'+(dd===t?'<em>vandaag</em>':'')+'</h2><div class="v6dr">';
+  if(!di.length) h += '<p class="v6rest">Rust</p>';
+  for(const it of di) h += v6Row(it, m);
+  for(const a of m.extra.filter(x => x.date===dd)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';
+  return h+'</div></section>'; }

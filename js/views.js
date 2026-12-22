@@ -302,6 +302,7 @@ function rWeek(){
   if(w.days.length){ const sg = loadSignals(w); if(sg.length) h += '<div class="banner info" id="signals"><b>Signalen deze week</b><br>'+sg.map(x => esc(x.txt)).join('<br>')+'<details><summary class="small" style="color:inherit">Wat doe ik ermee?</summary><div class="small" style="color:inherit;opacity:.85">Een signaal is een vraag, geen verbod: past dit bij je herstel, je doel en de week eromheen? Het sterkste signaal is een loop die veel langer is dan je langste van de 30 dagen ervoor; in een groot cohort ging dat samen met meer overbelastingsblessures (Frandsen 2025). Bespreek het zondag, of eerder als het om een geplande loop gaat.</div></details></div>'; }
   const items = weekItems(w);
   if(w.days.length) for(let i=0;i<7;i++){ const dd = addDays(w.start,i); const di = items.filter(x => x.date===dd);
+    if(v6On()){ h += v6PlanDay(dd, di, m, t); continue; }
     h += '<div class="day'+(dd===t?' today':'')+'" id="d_'+dd+'"><h2>'+fmtDay(dd)+(dd===t?' · vandaag':'')+'</h2>';
     if(!di.length) h += '<div class="rest small">Rust</div>';
     for(const it of di) h += sessCard(it, m, {compact:true});

@@ -495,3 +495,25 @@ html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grad
 .v6sg.two{grid-template-columns:1fr;gap:6px}
 .v6sg.two .v6sc{grid-template-columns:44px 52px minmax(0,1fr) 52px}
 .v6sg.two .v6sc .l{grid-column:auto;font-size:13px}
+/* v4.26 nieuw ontwerp: daglijst op Plan */
+.v6day{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;margin:0;padding:10px 0;border-top:1px solid var(--line)}
+.v6day .v6dl{margin:0!important;display:flex;flex-direction:column;align-items:flex-start;color:var(--mut)!important;font-size:12px!important;font-weight:500!important}
+.v6day .v6dl b{font-size:22px;font-weight:350;font-stretch:108%;color:var(--tx2);line-height:1.1}
+.v6day .v6dl em{font-style:normal;font-size:11px;color:var(--pur2);margin-top:2px}
+.v6day.today .v6dl b{color:var(--pur2)}
+.v6day.past:not(.today) .v6dl b{color:var(--mut)}
+.v6dr{min-width:0;display:grid;gap:6px}
+.v6rest{margin:6px 0;color:var(--mut);font-size:14px}
+.v6row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:8px;min-height:52px;padding-left:10px;border-left:3px solid var(--tc);border-radius:2px}
+.v6rchk{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:none;color:var(--bg);font-weight:800;font-size:16px;padding:0}
+.v6rchk.on{background:var(--moss);border-color:var(--moss)}
+.v6rchk.none{border:0}
+.v6rb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:48px;justify-content:center;background:none;border:0;padding:4px 0;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.v6rt{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.v6rt svg{flex:none;color:var(--tc)}
+.v6rt b{font-weight:550;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v6rm{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.v6rm i{font-style:normal;color:var(--str,#FC4C02)}
+.v6row.done .v6rt b{color:var(--tx2)}
+.v6row.skip .v6rt b{text-decoration:line-through;color:var(--mut)}
+.v6dr > .card.sess{margin:0}
