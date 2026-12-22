@@ -270,14 +270,16 @@ function rToday(){
   { const vd = v6 ? v6Day(d, items, m) : null; if(vd) h += vd; else for(const it of items) h += sessCard(it, m, {hero:true}); }
   for(const a of m.extra.filter(x => x.date===d)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';
   h += '</div>';
-  const cut = h.length;
+  const cut = h.length; const td0 = h.length;   /* v4.48: in het nieuwe ontwerp gebundeld onder Nog te doen */
   if(isT){ for(const it of rpeTodo(d)){ const a = matchWeek(weekByStart(mondayOf(it.date))).by[it.s.id];
       h += '<div class="card" id="rpeask_'+it.s.id+'"><div class="small">'+(it.date===d?'Vandaag':'Gisteren')+' · uit Strava: '+(a.km?fmtN(a.km)+' km · ':'')+fmtSec(a.el||a.sec)+'</div><b>Hoe zwaar was '+esc(it.s.title)+'?</b> <span class="small">RPE 1–10</span>'+infoBtn('rpe')+infoBox('rpe')+'<div class="chips xs" style="margin-top:6px">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-srpe="'+it.s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div><button class="btn link" data-norpe="'+it.s.id+'">Overslaan</button></div>'; }
     for(const it of fuelTodo()) h += '<div class="card"><b>Voeding loggen</b> <span class="small">'+esc(it.s.title)+' · '+fmtDay(it.date)+'</span><div class="small">Hoeveel g KH/uur en hoe ging je maag?</div><div class="row"><button class="btn sm" data-cardio="'+it.s.id+'">Log voeding</button></div></div>'; }
+  let todo = ''; if(v6){ todo = h.slice(td0); h = h.slice(0, td0); }
   if(isT && isFresh()) h += '<div class="card" id="freshcard"><b>Nieuwe installatie?</b><div class="small">Zet al je gegevens terug uit je Google Sheet. Back-upcode plakken kan ook: Meer → Herstellen.</div><input id="fr_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" style="margin-top:8px"><input id="fr_key" type="text" autocomplete="off" autocapitalize="off" placeholder="geheime sleutel" style="margin-top:6px"><div class="row"><button class="btn pri" id="fr_go">Alles terugzetten</button></div></div>';
   if(!v6) h += dailyCard(d, isT);
   { const dow = (parseD(d).getDay()+6)%7; const wid = weekIdOf(mondayOf(d)); const ci = S.checkins[wid] || {};
-    if(isT && dow >= 5 && !ci.cijfer && w) h += '<div class="card" id="checkcard" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Weekcheck-in</b><div class="small">1 minuut · cijfer, benen, richting en beschikbaarheid volgende week</div></div><button class="btn sm pri" data-tab="check">Start</button></div>'; }
+    if(isT && dow >= 5 && !ci.cijfer && w){ const hb = h.length; h += '<div class="card" id="checkcard" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Weekcheck-in</b><div class="small">1 minuut · cijfer, benen, richting en beschikbaarheid volgende week</div></div><button class="btn sm pri" data-tab="check">Start</button></div>'; if(v6){ todo += h.slice(hb); h = h.slice(0, hb); } } }
+  if(todo){ const n = (todo.match(/<div class="card"/g)||[]).length; h += '<section class="v6todo" id="v6todo" aria-labelledby="v6todoh"><div class="secttl" id="v6todoh">Nog te doen <span class="v6cnt">'+n+'</span></div>'+todo+'</section>'; }
   h += routinesCard(d, items);
   const tm = addDays(d,1); const items2 = weekItems(weekByStart(mondayOf(tm))).filter(i => i.date===tm);
   if(items2.length) h += '<div class="secttl">'+(isT?'Morgen':fmtDay(tm))+'</div><div class="list" id="tomorrow">'+items2.map(i => '<div class="li">'+(TYPE_ICON[i.s.t]||'')+' <span>'+esc(i.s.title)+'</span><span class="r">'+esc(planLine(i.s))+'</span></div>').join('')+'</div>';

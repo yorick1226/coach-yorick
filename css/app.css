@@ -703,3 +703,16 @@ html[data-look="amethyst"] #v6status{margin-left:0;margin-right:0}
 .tkrow{margin-top:2px;align-items:center}
 .tkrow{display:flex;justify-content:flex-start;gap:16px}
 html[data-look="amethyst"] .tkrow .btn.link,.tkrow .btn.link{min-height:36px;padding:0;font-size:var(--fs-s);flex:0 0 auto;width:auto}
+/* v4.48 Seizoen: wedstrijden en detail; Vandaag: nog te doen */
+.v6race{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;color:inherit;font:inherit;min-height:52px}
+.v6race:first-child{border-top:0}
+.v6race .v6rd{flex:0 0 64px;font-size:var(--fs-s);color:var(--mut)}
+.v6race .grow{flex:1;display:flex;flex-direction:column;min-width:0}
+.v6race .grow b{font-size:var(--fs-md);font-weight:650}
+.v6race .prio{flex:0 0 auto;font-size:var(--fs-xs);font-weight:700;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--mut)}
+.v6race.pA .prio{color:var(--trail);border-color:var(--trail)}
+.v6race.pB .prio{color:var(--tx)}
+.v6rdet .v6hero h2{overflow-wrap:anywhere}
+.v6todo .secttl{display:flex;align-items:center;gap:8px}
+.v6todo .v6cnt{font-size:var(--fs-xs);background:var(--line);border-radius:999px;padding:1px 8px;color:var(--tx)}
+.v6back{justify-content:flex-start}.v6back .btn.link{padding-left:2px}

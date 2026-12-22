@@ -25,7 +25,9 @@ document.addEventListener('click', ev => {
   if(ds.tab && b.closest('#tabs')){ /* hoofdtabblad = startpunt: geen terugknop, stapel leeg */
     ui.stack = []; ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null;
     try { history.replaceState({coach:0}, ''); } catch(e){} window.scrollTo(0,0); render(); return; }
-  if(ds.tab){ go(() => { ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null; if(ds.tab==='log' && !ui.sid){ const it = weekItems(weekByStart(mondayOf(today()))).find(i => i.date===today() && hasEx(i.s) && !isSkipped(i.s.id)); if(it) ui.sid = it.s.id; } }); return; }
+  if(ds.raceopen){ go(() => { ui.race = ds.raceopen; }); window.scrollTo(0, 0); return; }
+  if(ds.raceclose){ go(() => { ui.race = null; }); return; }
+  if(ds.tab){ go(() => { ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null; if(ds.tab==='seizoen') ui.race = null; if(ds.tab==='week' && ds.wk) ui.week = ds.wk; if(ds.tab==='log' && !ui.sid){ const it = weekItems(weekByStart(mondayOf(today()))).find(i => i.date===today() && hasEx(i.s) && !isSkipped(i.s.id)); if(it) ui.sid = it.s.id; } }); return; }
   if(ds.done){ const cur = (S.done[ds.done]||{}).d;
     if(!cur && !(S.done[ds.done]||{}).min){ const ss = S.sets.filter(x => x.sid===ds.done && !x.del).map(x=>x.ts); if(ss.length > 1) setDone(ds.done, {min: String(Math.round((Math.max(...ss)-Math.min(...ss))/60000) + 5)}); } const f = sessById(ds.done); const auto = f && matchWeek(f.w).by[ds.done];
     if(auto && !cur){ toast('Al gedaan volgens Strava'); return; } setDone(ds.done, {d:!cur}); if(!cur){ if(f && ['vandaag','log'].includes(ui.tab)) v6Finish(f.s.title); ui.pop = ds.done; ui.popDay = f ? f.date : null; setTimeout(() => { ui.pop = ui.popDay = null; }, 900); } rerender(); return; }

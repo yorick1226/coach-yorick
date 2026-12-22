@@ -368,6 +368,12 @@ function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon 
   const dec = []; for(const x of PLAN.weeks.slice().reverse()){ if(x.start > mon) continue; for(const c of ((x.review||{}).changes || [])) dec.push([x.start, c]); if(dec.length >= 5) break; }
   if(dec.length) h += '<section class="card" id="v6dec"><div class="v6hd"><span class="eyebrow">Beslissingen</span>'+v6Src('coach')+'</div>'
     + dec.slice(0, 5).map(([d, c]) => '<div class="io"><span>'+esc(fmtDay(d))+', '+esc(c[0])+'</span><b>'+esc(c[1])+'</b></div>').join('') + '</section>';
+  /* v4.48 Wat terugkomt: de weekfocus van je coach van de afgelopen weken letterlijk naast elkaar; de app trekt geen conclusie */
+  { const fx = PLAN.weeks.filter(x => x.start < mon && x.start >= addDays(mon, -28) && x.focus).reverse();
+    if(fx.length >= 2) h += '<section class="card" id="v6recur"><div class="v6hd"><span class="eyebrow">Wat terugkomt</span>'+v6Src('coach')+'</div>'
+      + '<details class="v6fold"><summary>Weekfocus van de afgelopen '+fx.length+' weken</summary>'
+      + fx.map(x => '<div class="io"><span>Week '+Number(weekIdOf(x.start).split('-W')[1])+', '+esc(fmtDay(x.start))+'</span><b>'+esc(x.focus)+'</b></div>').join('') + '</details>'
+      + why('De weekfocus zoals je coach hem schreef, de laatste weken onder elkaar. De app vergelijkt of beoordeelt niets: wat terugkomt, zie je zelf.') + '</section>'; }
   if(weekByStart(rw)) h += '<h2 class="v6sec" id="v6prev">Vorige week</h2>' + reviewHtml(rw, true);
   const past = []; for(let i = 1; i <= 3; i++){ const a = addDays(rw, -7*i); const R = weekReview(a); if(R) past.push([a, R]); }
   if(past.length) h += '<section class="card" id="v6past"><div class="v6hd"><span class="eyebrow">Eerdere rapporten</span>'+v6Src('auto')+'</div>'
@@ -375,14 +381,50 @@ function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon 
   h += '<section class="card" id="v6ask"><span class="eyebrow">De coach vragen</span>'
     + '<div class="row"><button class="btn pri" data-tab="check">Weekcheck-in</button><button class="btn" id="x_sunday">Kopieer weektekst</button></div></section>';
   $('view').innerHTML = h + '</div>'; }
+/* v4.48: wedstrijden op Seizoen, met een detailpagina per wedstrijd. Alleen wat in plan.json en Strava staat. */
+function raceShort(n){ return n.split(' – ')[0].replace(/\s*\(.*\)$/, ''); }
+function raceAct(r){ const a = (STRAVA.activities||[]).filter(x => x.date === r.date); return a.find(x => x.race) || a.sort((p, q) => (q.km||0) - (p.km||0))[0] || null; }
+function v6RaceList(){ const t = today(), R = (PLAN.races||[]).slice().sort((a, b) => a.date.localeCompare(b.date)); if(!R.length) return '';
+  const up = R.filter(r => r.date >= t), past = R.filter(r => r.date < t);
+  const row = r => { const dl = diffD(r.date, t);
+    return '<button class="li v6race'+(r.prio ? ' p'+r.prio : '')+'" data-raceopen="'+r.date+'"><span class="v6rd">'+esc(fmtDay(r.date))+'</span><span class="grow"><b>'+esc(raceShort(r.name))+'</b>'
+      + '<span class="small">'+(dl >= 0 ? (dl === 0 ? 'vandaag' : 'over '+dl+' dagen') : 'geweest')+'</span></span>'+(r.prio ? '<span class="prio">'+r.prio+'</span>' : '')+'</button>'; };
+  return '<section class="card" id="v6races"><div class="v6hd"><span class="eyebrow">Wedstrijden</span>'+v6Src('coach', 'plan')+'</div><div class="list">'+up.map(row).join('')+'</div>'
+    + (past.length ? '<details class="v6fold"><summary>Geweest ('+past.length+')</summary><div class="list">'+past.reverse().map(row).join('')+'</div></details>' : '')+'</section>'; }
+function v6RaceDetail(date){ const t = today(); const r = (PLAN.races||[]).find(x => x.date === date); if(!r) return '';
+  const dl = diffD(r.date, t), ph = (PLAN.season||[]).find(x => x.from <= r.date && r.date <= x.to);
+  const w = weekByStart(mondayOf(r.date)); const a = r.date <= t ? raceAct(r) : null;
+  let h = '<div class="v6rdet" id="v6race"><div class="row v6back" style="margin-top:0"><button class="btn link" data-raceclose="1">← Seizoen</button></div>'
+    + '<section class="v6hero"><p class="small">'+esc(fullDay(r.date))+' '+r.date.slice(0, 4)+(r.prio ? ', prioriteit '+r.prio : '')+'</p><h2>'+esc(raceShort(r.name))+'</h2>'
+    + (raceShort(r.name) !== r.name ? '<p class="v6hsub">'+esc(r.name)+'</p>' : '')+'<p class="v6hsub">'+(dl > 0 ? 'Over '+dl+' dagen' : dl === 0 ? 'Vandaag' : 'Geweest')+(ph ? ', fase '+esc(ph.name) : '')+'</p></section>';
+  if(r.goal) h += '<section class="card coach" id="v6rgoal"><div class="v6hd"><span class="eyebrow">Doel</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div><p class="v6voice">'+esc(r.goal[0].toUpperCase()+r.goal.slice(1))+'</p></section>';
+  if(a) h += '<section class="card" id="v6rres"><div class="v6hd"><span class="eyebrow">Uitslag</span>'+v6Src('meet', 'Strava')+'</div><p><b>'+esc(a.name)+'</b></p><p class="small">'+actLine(a)+'</p></section>';
+  else if(r.date < t) h += '<section class="card" id="v6rres"><div class="v6hd"><span class="eyebrow">Uitslag</span></div><p class="small">Geen activiteit op deze dag in Strava.</p></section>';
+  if(dl >= 0){ const tap = ['A', 'B'].includes(r.prio);
+    h += '<section class="card" id="v6rprep"><div class="v6hd"><span class="eyebrow">Voorbereiding</span>'+v6Src('regel')+'</div>'
+      + '<p>'+(tap ? 'Taper in de twee weken ervoor: minder loopvolume, intensiteit en frequentie houden.' : 'Prioriteit '+(r.prio||'C')+': geen taper, de wedstrijd past in de gewone trainingsweek.')+'</p>'
+      + (w && w.days.length ? '<p class="small">Raceweek staat in je schema ('+esc(w.phase)+'). <button class="btn link" data-tab="week" data-wk="'+w.start+'">Bekijk de week</button></p>' : '<p class="small">De raceweek is nog niet uitgewerkt; je coach vult hem in als hij dichterbij komt.</p>')+'</section>';
+    if(/Mozart/.test(r.name)) h += '<p class="small" style="margin:4px 2px">Mijlpalen richting deze wedstrijd staan op Seizoen.</p>'; }
+  h += '<p class="small" id="v6rnoprof" style="margin:10px 2px">Geen hoogteprofiel of parcourskaart: daar zijn geen officiële routegegevens voor.</p>';
+  return h + '</div>'; }
+/* v4.48 opbouw tot de A-wedstrijd: uitgewerkte weken uit je schema, de rest het midden van de km-bandbreedte van de fase */
+function v6PlanTotal(){ const t = today(), SE = PLAN.season||[]; const A = (PLAN.races||[]).find(r => r.prio === 'A' && r.date >= t); if(!A || !SE.length) return '';
+  let tot = 0, nw = 0, ndet = 0; for(let m = mondayOf(t); m <= A.date; m = addDays(m, 7)){ const pw = weekByStart(m);
+    if(pw && pw.days.length){ tot += weekStats(pw).runPlan; ndet++; } else { const ph = SE.find(x => x.from <= addDays(m, 3) && addDays(m, 3) <= x.to); if(ph && ph.km) tot += (ph.km[0] + ph.km[1]) / 2; } nw++; }
+  if(!tot) return '';
+  return '<section class="card" id="v6build"><div class="v6hd"><span class="eyebrow">Opbouw tot de start</span>'+v6Src('auto')+'</div>'
+    + '<p><b>±'+Math.round(tot/10)*10+' km</b> lopen gepland in '+nw+' weken tot '+esc(raceShort(A.name))+'.</p>'
+    + why(ndet+' '+(ndet === 1 ? 'week is' : 'weken zijn')+' uitgewerkt in je schema; voor de andere weken telt het midden van de bandbreedte van de fase. Een plan, geen voorspelling: het verandert na elke evaluatie. De gestippelde lijn in de grafiek hierboven is hetzelfde plan per week.') + '</section>'; }
 function rSeasonTab(){ $('htitle').textContent = 'Seizoen'; const t = today();
+  if(ui.race){ const d = v6RaceDetail(ui.race); if(d){ $('view').innerHTML = d; return; } ui.race = null; }
   const A = (PLAN.races||[]).find(r => r.prio === 'A' && r.date >= t) || (PLAN.races||[]).filter(r => r.date >= t).slice(-1)[0];
   let h = '<div class="v6season" id="v6season">';
   if(A){
     const nm = A.name.replace(/\s+\d.*$/, ''), sub = (A.name.match(/\d.*$/) || [''])[0];
     h += '<section class="v6hero" id="v6hero"><p class="small">Seizoen, hoofddoel</p><h2>'+esc(nm)+'</h2><p class="v6hsub">'+esc(fullDay(A.date))+(sub ? ', '+esc(sub) : '')+'</p>'
       + '</section>'; }
-  h += seasonHtml() || '<div class="card mut">Nog geen seizoensplan.</div>';
+  { let sh = seasonHtml() || '<div class="card mut">Nog geen seizoensplan.</div>'; const ix = sh.indexOf('<div class="card coach" id="phasenow"');
+    sh = ix > 0 ? sh.slice(0, ix) + v6PlanTotal() + v6RaceList() + sh.slice(ix) : sh + v6PlanTotal() + v6RaceList(); h += sh; }
   { const mz = rInsight({mozart: true}); if(mz){ const ph = h.indexOf('<div class="card" id="formcheck"'); h = ph > 0 ? h.slice(0, ph) + mz + h.slice(ph) : h + mz; } }
   $('view').innerHTML = h + '</div>'; }
 
