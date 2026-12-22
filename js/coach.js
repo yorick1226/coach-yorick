@@ -247,14 +247,21 @@ function profileSvg(SE, t){ const a0 = mondayOf(SE[0].from), z = SE[SE.length-1]
   });
   /* wedstrijden als vlaggen */
   const RC = (PLAN.races||[]).filter(r => r.date >= SE[0].from && r.date <= z); const xd = d => 6 + diffD(d, a0)/7*(W-12)/(weeks.length-1);
-  /* wedstrijden die dicht bij elkaar liggen (< 40 px) delen één label, zodat namen niet over elkaar vallen */
-  const short = r => r.name.split(/ [–(]| \d+ km| relay/)[0].replace('Marathon de ','').replace('Vondelparkloop','Vondelpark').replace(' Ultra','');
-  const grp = []; RC.forEach(r => { const x = xd(r.date), last = grp[grp.length-1]; if(last && x - last.x1 < 40){ last.rs.push(r); last.x1 = x; } else grp.push({x0:x, x1:x, rs:[r]}); });
-  grp.forEach(gp => { const A = gp.rs.some(r => r.prio==='A'), y0 = A ? 8 : 14;
-    gp.rs.forEach(r => { const x = xd(r.date), a = r.prio==='A';
-      g += '<line class="rl'+(a?' A':'')+'" x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+y0+'" y2="'+base+'"/><path class="rf" d="M'+x.toFixed(1)+' '+y0+' l'+(a?9:7)+' 3.5 l-'+(a?9:7)+' 3.5 Z"/>'; });
-    const right = gp.x0 > W-90, tx = right ? gp.x0 - 4 : gp.x1 + 10;
-    g += '<text class="fl" x="'+tx.toFixed(1)+'" y="'+(y0+7)+'"'+(right ? ' text-anchor="end"' : '')+'>'+esc(gp.rs.map(short).join(' · '))+'</text>'; });
+  /* v4.42: wedstrijden binnen ~1,5 week delen één label; korte namen; labels die elkaar raken schuiven een regel omlaag
+     (max. twee regels), zodat ook een vol voorjaar leesbaar blijft. Breedte geschat op 5,2 px per teken (12 px, smal). */
+  const short = r => { let n = r.name.split(/ [–(]| \d| relay/)[0].replace('Marathon de ','').replace('Vondelparkloop','Vondelpark').replace(' Ultra','');
+    n = n.replace(/^Trail /, '').replace(/-challenge$/, '').replace(/ toertocht$/, '').replace(/ Gold Race$/, '');
+    const w = n.split(' '); return w.length > 1 ? w.slice(-1)[0] : n; };
+  const grp = []; RC.forEach(r => { const x = xd(r.date), last = grp[grp.length-1]; if(last && x - last.x1 < 14){ last.rs.push(r); last.x1 = x; } else grp.push({x0:x, x1:x, rs:[r]}); });
+  const rows = [[], []], CW = 5.4;
+  grp.forEach(gp => { const txt = gp.rs.map(short).join(' · '), tw = txt.length*CW + 12;
+    let right = gp.x1 + 10 + tw > W - 2, a = right ? gp.x0 - 4 - tw : gp.x0, b = right ? gp.x1 : gp.x1 + 10 + tw;
+    let row = rows.findIndex(R => R.every(([p, q]) => b < p - 4 || a > q + 4)); if(row < 0) row = 1; rows[row].push([a, b]);
+    const A = gp.rs.some(r => r.prio==='A'), y0 = 4 + row*14;
+    gp.rs.forEach(r => { const x = xd(r.date), ia = r.prio==='A';
+      g += '<line class="rl'+(ia?' A':'')+'" x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+y0+'" y2="'+base+'"/><path class="rf" d="M'+x.toFixed(1)+' '+y0+' l'+(ia?9:7)+' 3.5 l-'+(ia?9:7)+' 3.5 Z"/>'; });
+    const tx = right ? gp.x0 - 4 : gp.x1 + 10;
+    g += '<text class="fl'+(A?' A':'')+'" x="'+tx.toFixed(1)+'" y="'+(y0+7)+'"'+(right ? ' text-anchor="end"' : '')+'>'+esc(txt)+'</text>'; });
   if(t >= a0 && t <= z){ const i = Math.min(val.length-1, Math.floor(diffD(t, a0)/7)); const y = Y(val[i].done!=null ? val[i].done : val[i].plan);
     const tx = xd(t); g += '<line class="now" x1="'+tx.toFixed(1)+'" x2="'+tx.toFixed(1)+'" y1="'+top+'" y2="'+(base+14)+'"/><text class="fl" x="'+tx.toFixed(1)+'" y="'+(base+27)+'" text-anchor="middle">nu</text>';
     g += '<circle class="nowc" cx="'+X(i).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5"/>'; }

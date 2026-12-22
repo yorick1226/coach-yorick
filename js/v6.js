@@ -401,12 +401,10 @@ function v6PlanFoot(w){ let h = ''; const sp = intensitySplit(actsIn(w.start, ad
    daarvoor: gemiddelde plus en min één standaardafwijking. Pas vanaf 8 weken met gegevens in die 26 weken. Puur rekenwerk. */
 function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
   const W = []; for(let i = N + NB; i >= 1; i--) W.push(addDays(mon, -7*i));
-  const ls = loadSeries((N + NB + 1) * 7), ctlAt = {}; for(const z of ls) ctlAt[z.d] = z.ctl;
   const dayAvg = k => a => { const v = []; for(let i = 0; i < 7; i++){ const y = dailyOf(addDays(a, i))[k]; if(y != null) v.push(+y); } return v.length >= 3 ? v.reduce((p, q) => p + q, 0) / v.length : null; };
-  /* geen Strava-weken vóór je eerste activiteit meetellen; fitheid pas na 6 weken opwarmen van het model */
+  /* geen Strava-weken vóór je eerste activiteit meetellen (fitheid is er in v4.42 uit: een trendcijfer past niet in een band) */
   const a0 = mondayOf((STRAVA.activities||[]).reduce((p, z) => z.date < p ? z.date : p, t));
   const M = [
-    ['Fitheid', '', 0, a => a < addDays(a0, 42) ? null : (ctlAt[addDays(a, 6)] ?? null), 0],
     ['Km per week', 'km', 0, a => a < a0 ? null : weekDone(a).km, 1],
     ['Uren per week', 'u', 0, a => a < a0 ? null : actsIn(a, addDays(a, 6)).reduce((p, z) => p + (z.sec||0)/3600, 0), 1],
     ['Readiness', '', 1, dayAvg('rd'), 0],
@@ -435,8 +433,8 @@ function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
       + (d != null ? '<span class="dl">'+(d >= 0 ? '+' : '−')+fm(Math.abs(d))+'</span>' : '')+'</p>'+svg+'<p class="v6dvt">'+esc(txt)+'</p></div>'); }
   if(!cells.length) return '';
   return '<section class="card" id="v6dev"><div class="v6hd"><h3>Wat wijkt af?</h3>'+v6Src('auto')+'</div>'
-    + '<p class="small">De laatste 12 volle weken per kerncijfer, tegen je eigen band uit het halfjaar ervoor (je gemiddelde plus en min de gewone schommeling). Oranje stippen vallen erbuiten. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume en fitheid niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal is de laatste 4 weken tegen de 4 weken daarvoor.</p>'
-    + '<div class="v6dvg">'+cells.join('')+'</div><p class="small">Buiten je band is een signaal om naar te kijken, geen oordeel. Fitheid is een model uit je belasting, geen meting.</p></section>'; }
+    + '<p class="small">De laatste 12 volle weken per kerncijfer, tegen je eigen band uit het halfjaar ervoor (je gemiddelde plus en min de gewone schommeling). Oranje stippen vallen erbuiten. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal is de laatste 4 weken tegen de 4 weken daarvoor.</p>'
+    + '<div class="v6dvg">'+cells.join('')+'</div><p class="small">Buiten je band is een signaal om naar te kijken, geen oordeel.</p></section>'; }
 
 /* v4.40: Meer als lijst (nieuw ontwerp). Snel loggen, routines van vandaag (uit plan.json, zelfde keuze als op Vandaag),
    koppelingen met de echte laatste update. Alles daaronder (export, agenda, herstel, instellingen) blijft zoals het was. */

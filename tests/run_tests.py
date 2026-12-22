@@ -379,6 +379,10 @@ def features(pg, shots=True, v6=False):
     ok(pg.locator("#miles .msbar").count() >= 1 and pg.locator("#season .phleg span").count() == 6 and pg.evaluate("profileSvg(PLAN.season, '2027-01-10').includes('class=\"now\"') && !profileSvg(PLAN.season, '2026-11-17').includes('class=\"now\"')"), "seizoen: voortgangsbalken, fase-legenda en vandaag-lijn (alleen binnen het seizoen)")
     lbl = pg.evaluate("[...document.querySelectorAll('#season svg.prof text.fl')].map(e => e.textContent)")
     ok(any("Vondelpark · Hyrox" in x for x in lbl), f"seizoen: wedstrijden dicht bij elkaar delen één label ({lbl})")
+    ovl = pg.evaluate("""(() => { const L = [...document.querySelectorAll('#season svg.prof text.fl')].filter(t => t.textContent !== 'nu').map(t => [t.getAttribute('y'), t.getBBox()]); let n = 0;
+      for(let i = 0; i < L.length; i++) for(let j = i+1; j < L.length; j++){ const [ya, a] = L[i], [yb, b] = L[j]; if(ya === yb && a.x < b.x + b.width && b.x < a.x + a.width) n++; } return n; })()""")
+    vw = pg.evaluate("""(() => { const s = document.querySelector('#season svg.prof'), w = s.viewBox.baseVal.width; return [...s.querySelectorAll('text.fl')].filter(t => { const b = t.getBBox(); return b.x < -1 || b.x + b.width > w + 1; }).length; })()""")
+    ok(ovl == 0 and vw == 0, f"seizoen: wedstrijdlabels overlappen niet en blijven binnen de grafiek ({ovl}, {vw})")
     if shots: pg.screenshot(path=str(OUT/"seizoen.png"), full_page=True)
     # Check-in v2 + beschikbaarheid
     tab(pg, "check")
@@ -744,7 +748,8 @@ def browser_tests(cur, prev):
         p4.click('#tabs [data-tab="inzicht"]'); instab(p4, "overzicht"); p4.wait_for_selector("#v6dev")
         dv = p4.inner_text("#v6dev")
         ok(p4.locator("#v6dev .v6dvc").count() >= 2 and "Automatisch berekend" in dv and ("binnen je band" in dv or "buiten je band" in dv), f"voortgang: wat wijkt af met band per kerncijfer ({p4.locator('#v6dev .v6dvc').count()})")
-        ok("ongunstige kant" not in " ".join(p4.locator("#v6dev .v6dvc").nth(i).inner_text() for i in range(min(3, p4.locator("#v6dev .v6dvc").count()))), "voortgang: geen oordeel over de richting van volume en fitheid")
+        ok("ongunstige kant" not in " ".join(p4.locator("#v6dev .v6dvc").nth(i).inner_text() for i in range(min(3, p4.locator("#v6dev .v6dvc").count()))), "voortgang: geen oordeel over de richting van volume")
+        ok("Fitheid" not in dv, "voortgang: fitheid niet in wat wijkt af (trendcijfer)")
         p4.evaluate("S.daily = {}; for(let i = 0; i < 266; i++){ const d = addDays(today(), -i); S.daily[d] = {rd: i < 21 ? 55 : 80 + (i % 5), src: 'oura'}; } rerender()"); p4.wait_for_selector("#v6dev")
         rc = p4.locator("#v6dev .v6dvc", has_text="Readiness")
         ok(rc.count() == 1 and "ongunstige kant" in rc.inner_text(), "voortgang: lage readiness valt buiten de band, aan de ongunstige kant")
