@@ -39,10 +39,28 @@
    "goal": "op basis van vorm, geen all-out"
   },
   {
+   "date": "2027-02-13",
+   "name": "Trail Godefroy Bouillon 35 km / ±1340 hm",
+   "prio": "C",
+   "goal": "toets lange duur: sterk laatste kwart, HF-plafond eerste 2 u, voeding en sok/schoen testen"
+  },
+  {
+   "date": "2027-03-20",
+   "name": "Sangliers-challenge 25 + 27 km / ±1860 hm (za + zo)",
+   "prio": "B",
+   "goal": "Mozart-specifiek back-to-back: rustig, herstel tussen dag 1 en 2 oefenen"
+  },
+  {
    "date": "2027-04-04",
    "name": "Marathon de Paris",
-   "prio": "B",
-   "goal": "3:30 (4:58/km); Mozart gaat voor"
+   "prio": "C",
+   "goal": "gecontroleerd (S2): ±3:45–3:50, voeding oefenen; 3:30 alleen als alle criteria op 26 mrt groen zijn"
+  },
+  {
+   "date": "2027-04-17",
+   "name": "Amstel Gold Race toertocht 200 km (fiets)",
+   "prio": "C",
+   "goal": "rustig, wattplafond, voeding oefenen voor Mozart"
   },
   {
    "date": "2027-06-05",
@@ -6201,10 +6219,10 @@
   },
   {
    "id": "marathon",
-   "name": "Marathonblok",
+   "name": "Marathon- en trailtoetsblok",
    "from": "2027-01-25",
    "to": "2027-04-04",
-   "goal": "3:30 in Parijs zonder Mozart te schaden: lange duur tot 32–35 km met marathontempo, drempel, elke 2–3 weken heuvels; 1 heuvelweekend (Limburg/Ardennen) in feb/mrt. Taper 2 weken.",
+   "goal": "Lange duur stapsgewijs naar ±32 km, drempel, elke 2–3 weken heuvels. Toetsen: Bouillon 35 km (13 feb) en Sangliers back-to-back (20–21 mrt). Parijs (4 apr) gecontroleerd als lange run met voedingsoefening; korte taper alleen voor Parijs.",
    "km": [
     55,
     70
@@ -6215,7 +6233,7 @@
    "name": "Trail & klim",
    "from": "2027-04-05",
    "to": "2027-05-22",
-   "goal": "Week 1 herstel, dan hoogtemeters naar 1500–2500/week, back-to-back weekenden, excentrische beenkracht, voeding 70–90 g/u oefenen; trainingsweek in de bergen ±3–5 weken voor Mozart.",
+   "goal": "Week 1 herstel na Parijs, week 2 Amstel Gold Race (za 17 apr, 200 km fiets rustig), daarna hoogtemeters naar 1500–2500/week, back-to-back weekenden, excentrische beenkracht, voeding 70–90 g/u oefenen; trainingsweek in de bergen ±3–5 weken voor Mozart.",
    "km": [
     50,
     70
@@ -6267,10 +6285,10 @@
   },
   {
    "by": "2027-04-04",
-   "t": "Parijs in 3:30",
+   "t": "Parijs gecontroleerd uitlopen (≤3:50)",
    "kind": "race",
    "km": 42.2,
-   "v": 12600
+   "v": 13800
   },
   {
    "by": "2027-05-02",
