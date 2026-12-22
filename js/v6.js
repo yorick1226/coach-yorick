@@ -187,6 +187,7 @@ function v6PlanDay(dd, di, m, t){
 /* v4.29: Voortgang met vraag en antwoord. Elk antwoord is een feitelijke vergelijking uit dezelfde data als de grafiek
    (laatste 4 volle weken tegen de 4 weken daarvoor, of een doel dat de app al gebruikt). Geen oordeel, geen voorspelling. */
 function v6Insight(){
+  if((ui.ins||'overzicht') === 'overzicht' && !document.getElementById('v6dev')){ const sg = $('view').querySelector('.seg'); const dv = v6Deviate(); if(sg && dv) sg.insertAdjacentHTML('afterend', dv); }
   const t = today(), mon = mondayOf(t), wk = k => addDays(mon, -7*k);
   const A = [4,3,2,1].map(wk), B = [8,7,6,5].map(wk);            /* volle weken */
   const from = a => a[0], to = a => addDays(a[a.length-1], 6);
@@ -395,3 +396,44 @@ function v6PlanFoot(w){ let h = ''; const sp = intensitySplit(actsIn(w.start, ad
     + (ch.length ? '<div class="v6hd" style="margin-top:10px"><span class="eyebrow">Beslissingen</span></div>'+ch.map(([x, y]) => '<div class="io"><span>'+esc(x)+'</span><b>'+esc(y)+'</b></div>').join('') : '')
     + '<div class="row"><button class="btn link" data-tab="coach">Naar de coach</button></div></section>';
   return h; }
+
+/* v4.39: Wat wijkt af? Per kerncijfer de laatste 12 volle weken (weekgemiddelde) tegen je eigen band uit de 26 weken
+   daarvoor: gemiddelde plus en min één standaardafwijking. Pas vanaf 8 weken met gegevens in die 26 weken. Puur rekenwerk. */
+function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
+  const W = []; for(let i = N + NB; i >= 1; i--) W.push(addDays(mon, -7*i));
+  const ls = loadSeries((N + NB + 1) * 7), ctlAt = {}; for(const z of ls) ctlAt[z.d] = z.ctl;
+  const dayAvg = k => a => { const v = []; for(let i = 0; i < 7; i++){ const y = dailyOf(addDays(a, i))[k]; if(y != null) v.push(+y); } return v.length >= 3 ? v.reduce((p, q) => p + q, 0) / v.length : null; };
+  /* geen Strava-weken vóór je eerste activiteit meetellen; fitheid pas na 6 weken opwarmen van het model */
+  const a0 = mondayOf((STRAVA.activities||[]).reduce((p, z) => z.date < p ? z.date : p, t));
+  const M = [
+    ['Fitheid', '', 0, a => a < addDays(a0, 42) ? null : (ctlAt[addDays(a, 6)] ?? null), 0],
+    ['Km per week', 'km', 0, a => a < a0 ? null : weekDone(a).km, 1],
+    ['Uren per week', 'u', 0, a => a < a0 ? null : actsIn(a, addDays(a, 6)).reduce((p, z) => p + (z.sec||0)/3600, 0), 1],
+    ['Readiness', '', 1, dayAvg('rd'), 0],
+    ['HRV', 'ms', 1, dayAvg('hrv'), 0],
+    ['Rusthart', 'bpm', -1, dayAvg('rhr'), 1],
+    ['Slaapscore', '', 1, dayAvg('sl'), 0]];
+  const cells = [];
+  for(const [lbl, unit, good, f, dec] of M){
+    const vals = W.map(f), base = vals.slice(0, NB).filter(v => v != null), cur = vals.slice(NB);
+    if(base.length < 8 || cur.filter(v => v != null).length < 6) continue;
+    const m = base.reduce((p, q) => p + q, 0) / base.length, sd = Math.sqrt(base.reduce((p, q) => p + (q - m) ** 2, 0) / base.length);
+    if(!(sd > 0)) continue;
+    const lo = m - sd, hi = m + sd, out = cur.map(v => v != null && (v < lo || v > hi));
+    const bad = good ? cur.filter(v => v != null && (good > 0 ? v < lo : v > hi)).length : 0, nOut = out.filter(Boolean).length;
+    const cv = cur.filter(v => v != null), last4 = cur.slice(-4).filter(v => v != null), prev4 = cur.slice(-8, -4).filter(v => v != null);
+    const av = a => a.reduce((p, q) => p + q, 0) / a.length;
+    const now = cv[cv.length - 1], d = last4.length && prev4.length ? av(last4) - av(prev4) : null;
+    const fm = v => dec ? fmtN(Math.round(v * 10) / 10) : String(Math.round(v));
+    const all = cv.concat([lo, hi]), mn = Math.min(...all), mx = Math.max(...all), rg = (mx - mn) || 1;
+    const X = i => (4 + i * 152 / (N - 1)).toFixed(1), Y = v => (36 - (v - mn) / rg * 32).toFixed(1);
+    let path = '', pen = false; cur.forEach((v, i) => { if(v == null){ pen = false; return; } path += (pen ? 'L' : 'M') + X(i) + ' ' + Y(v); pen = true; });
+    const svg = '<svg viewBox="0 0 160 40" class="v6dvs" aria-hidden="true"><rect x="0" y="'+Y(hi)+'" width="160" height="'+(Y(lo) - Y(hi)).toFixed(1)+'" class="bd"/><path d="'+path+'" class="ln"/>'
+      + cur.map((v, i) => v == null ? '' : '<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(out[i] || i === N - 1 ? 2.6 : 0)+'" class="'+(out[i] ? 'o' : 'p')+'"/>').join('') + '</svg>';
+    const txt = nOut ? nOut+' '+(nOut === 1 ? 'week' : 'weken')+' buiten je band'+(bad ? ', '+(bad === nOut ? 'allemaal' : bad)+' aan de ongunstige kant' : '') : 'alle weken binnen je band';
+    cells.push('<div class="v6dvc'+(nOut ? ' off' : '')+'"><p class="v6dvl">'+esc(lbl)+'</p><p class="v6dvn">'+fm(now)+(unit ? '<span class="u">'+unit+'</span>' : '')
+      + (d != null ? '<span class="dl">'+(d >= 0 ? '+' : '−')+fm(Math.abs(d))+'</span>' : '')+'</p>'+svg+'<p class="v6dvt">'+esc(txt)+'</p></div>'); }
+  if(!cells.length) return '';
+  return '<section class="card" id="v6dev"><div class="v6hd"><h3>Wat wijkt af?</h3>'+v6Src('auto')+'</div>'
+    + '<p class="small">De laatste 12 volle weken per kerncijfer, tegen je eigen band uit het halfjaar ervoor (je gemiddelde plus en min de gewone schommeling). Oranje stippen vallen erbuiten. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume en fitheid niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal is de laatste 4 weken tegen de 4 weken daarvoor.</p>'
+    + '<div class="v6dvg">'+cells.join('')+'</div><p class="small">Buiten je band is een signaal om naar te kijken, geen oordeel. Fitheid is een model uit je belasting, geen meting.</p></section>'; }

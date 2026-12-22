@@ -622,3 +622,15 @@ html[data-look="amethyst"] nav.tabs button{font-size:11px;letter-spacing:-.01em}
 .v6wbar:has(> .v6m:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .v6wbar:has(> .v6m:nth-child(4)) .n{font-size:18px}
 .v6wbar:has(> .v6m:nth-child(4)) dt{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v4.39 Wat wijkt af? */
+.v6dvg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:10px 0 6px}
+@media (min-width:1024px){.v6dvg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.v6dvl{margin:0;font-size:13px;color:var(--tx2)}
+.v6dvn{margin:2px 0 4px;font-size:22px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:5px}
+.v6dvn .u{font-size:12px;color:var(--mut)}.v6dvn .dl{font-size:13px;color:var(--tx2)}
+.v6dvs{width:100%;height:40px;display:block}
+.v6dvs .bd{fill:color-mix(in srgb,var(--tx) 9%,transparent)}
+.v6dvs .ln{fill:none;stroke:var(--pur);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.v6dvs .p{fill:var(--pur)}.v6dvs .o{fill:var(--trail)}
+.v6dvt{margin:4px 0 0;font-size:12px;color:var(--mut)}
+.v6dvc.off .v6dvt{color:var(--trail)}
