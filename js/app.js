@@ -48,8 +48,10 @@ document.addEventListener('click', ev => {
   if(ds.rp){ ({stop: rpClose, prev: rpPrev, next: rpNext, pause: rpPause})[ds.rp](); return; }
   if(ds.backswap){ const sid = ds.backswap; const s0 = sessById(sid).s; for(const [a,b] of [['RDL','HT'],['SQ','LP']]) for(const e of sessEx(s0)) if(cOf(sid, e)===a) S.swaps[sid+'|'+e.c] = b;
     enqueue('sessmod', sid, sessById(sid).date, {swaps:Object.fromEntries(Object.entries(S.swaps).filter(([k])=>k.startsWith(sid+'|'))), extra:S.extra[sid]||[], exskip:Object.fromEntries(Object.entries(S.exskip).filter(([k])=>k.startsWith(sid+'|')))}); toast('Gewisseld naar rugvriendelijke varianten'); rerender(); return; }
+  if(ds.mcheck){ const d = ds.mcheck; go(() => { ui.tab = 'mcheck'; ui.mday = d; ui.dailyEdit[d] = true; }); return; }
+  if(ds.dailyedit && v6On() && ui.tab === 'vandaag'){ const d = ds.dailyedit; go(() => { ui.tab = 'mcheck'; ui.mday = d; ui.dailyEdit[d] = true; }); return; }
   if(ds.dailyedit){ ui.dailyEdit[ds.dailyedit] = true; if(ds.painopen) ui.painOpen = true; rerender(); return; }
-  if(ds.dailydone){ ui.dailyEdit[ds.dailydone] = false; ui.painOpen = false; window.scrollTo(0,0); render(); return; }
+  if(ds.dailydone){ ui.dailyEdit[ds.dailydone] = false; ui.painOpen = false; window.scrollTo(0,0); if(ui.tab === 'mcheck'){ go(() => { ui.tab = 'vandaag'; }); toast('Ochtendcheck opgeslagen'); return; } render(); return; }
   if(ds.painopen){ ui.painOpen = true; rerender(); return; }
   if(ds.ploc){ const d = ui.day || today(); const x = S.daily[d] || (S.daily[d] = {}); const p = Object.assign({}, x.pains||{}); if(p[ds.ploc]!=null) delete p[ds.ploc]; else p[ds.ploc] = 2; setPains(d, p); rerender(); return; }
   if(ds.pscore){ const d = ui.day || today(); const p = Object.assign({}, (dailyOf(d).pains)||{}); p[ds.pscore] = Number(ds.v); setPains(d, p); rerender(); return; }

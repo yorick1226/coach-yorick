@@ -141,7 +141,9 @@ def features(pg, shots=True, v6=False):
     ok(pg.evaluate("v6On()") == v6, "ontwerp voor deze run: " + ("nieuw" if v6 else "oud"))
     SUM = "#v6status" if v6 else "#dailysum"   # ingeklapte ochtendcheck: in het nieuwe ontwerp samengevat in het statusblok
     # Vandaag + ochtendcheck
-    tab(pg, "vandaag"); pg.wait_for_selector('[data-dly="rd"]')
+    tab(pg, "vandaag")
+    if v6: pg.click('[data-mcheck]')   # nieuw ontwerp: ochtendcheck is een eigen scherm
+    pg.wait_for_selector('[data-dly="rd"]')
     pg.fill('[data-dly="rd"]', "55"); pg.dispatch_event('[data-dly="rd"]', "change"); pg.fill('[data-dly="sl"]', "72"); pg.dispatch_event('[data-dly="sl"]', "change")
     pg.click('[data-dlyc="legs"][data-v="3"]')
     ok("ROOD" in pg.inner_text("#advice"), "ochtendcheck: readiness 55 → advies ROOD")
@@ -149,6 +151,9 @@ def features(pg, shots=True, v6=False):
     ok(store(pg)["daily"]["2026-11-17"]["pains"] == {"Kuit L": 5} and "Kuit L" in pg.inner_text("#advice"), "pijn per plek vastgelegd en in advies")
     ok(pg.locator('[data-adapt="2026-11-17"]').count() == 0, "geen aanpasvoorstel als de sessies van vandaag al gedaan zijn")
     r = pg.evaluate("adaptPlan('2026-11-19','rood').map(p => p.it.s.t+': '+p.alt)"); o = pg.evaluate("adaptPlan('2026-11-19','oranje').map(p => p.it.s.t+': '+p.alt)")
+    if v6:
+        ok(pg.locator("#v6meas").count() == 1 and "regel van de app" in pg.inner_text("#v6mcwhat") and "Kwaliteit vandaag schrappen" in pg.inner_text("#v6mc #advice"), "ochtendcheck-scherm: gemeten, invoer en wat de app ermee doet")
+        pg.click('[data-dailydone="2026-11-17"]'); pg.wait_for_selector("#v6status"); ok(pg.locator('[data-dly="rd"]').count() == 0, "ochtendcheck opslaan brengt je terug naar Vandaag")
     ok(any(x.startswith("run: Easy 30") for x in r) and any(x.startswith("strength: Mini") for x in r) and o == ["run: Ingekort: helft van de hoofdset, zelfde tempo"], f"dag aanpassen: rood {r} / oranje {o}")
     ok(pg.locator(".strip button").count() == 7, "weekstrip zichtbaar")
     pg.click('[data-strip="2026-11-18"]'); ok("wo 18 nov" in pg.inner_text("#htitle"), "weekstrip: tik naar andere dag")
@@ -158,8 +163,9 @@ def features(pg, shots=True, v6=False):
         sid = rq.first.get_attribute("id")[7:]; pg.click(f'#rpeask_{sid} [data-v="6"]'); ok(store(pg)["done"][sid]["rpe"] == 6 and pg.locator(f"#rpeask_{sid}").count() == 0, "RPE met één tik opgeslagen, vraag verdwijnt")
     ok(pg.locator('[data-srpe="2026-11-17-a"]').count() == 0, "afgeronde sessie op Vandaag ingeklapt (compact)")
     ensure_open(pg, "2026-11-17-a"); pg.click('[data-info="rpe"]'); ok(pg.locator(".info").count() >= 1, "uitleg RPE via ⓘ")
-    pg.click('[data-dailydone="2026-11-17"]'); ok(pg.locator(SUM).count() == 1 and pg.locator('[data-dly="rd"]').count() == 0, "Klaar klapt ochtendcheck in")
-    pg.click('[data-dailyedit="2026-11-17"]'); pg.click("text=HRV en rust-HF"); pg.type('[data-dly="hrv"]', "48"); pg.reload(); pg.wait_for_selector("#tabs")
+    if not v6: pg.click('[data-dailydone="2026-11-17"]')
+    ok(pg.locator(SUM).count() == 1 and pg.locator('[data-dly="rd"]').count() == 0, "Klaar klapt ochtendcheck in")
+    pg.locator('[data-dailyedit="2026-11-17"], [data-mcheck="2026-11-17"]').first.click(); pg.click("text=HRV en rust-HF"); pg.type('[data-dly="hrv"]', "48"); pg.reload(); pg.wait_for_selector("#tabs")
     ok(store(pg)["daily"]["2026-11-17"].get("hrv") == 48, "getypte waarde bewaard zonder veld te verlaten (app sluiten)")
     tab(pg, "check"); ok(pg.locator("#ckq").count() == 1 and pg.locator('[data-ct="pijn"]').count() == 0, "check-in v3: 3 tikken + opmerkingen") if pg.evaluate("!S.checkins[weekIdOf(ui.chkWeek)]") else None
     # Routines
@@ -211,7 +217,8 @@ def features(pg, shots=True, v6=False):
     pg.click(f'#s_{sid0} [data-open="{sid0}"]'); pg.wait_for_timeout(100); o1 = pg.locator(f'#s_{sid0}.open').count()
     pg.click(f'#s_{sid0} [data-open="{sid0}"]'); pg.wait_for_timeout(100); o2 = pg.locator(f'#s_{sid0}.open').count()
     ok(o1 == 1 and o2 == 0, "training vandaag klapt open en weer dicht")
-    pg.click('[data-dailyedit="2026-11-17"]'); ok(pg.locator('[data-dly="rd"]').count() == 1, "ochtendcheck weer te wijzigen")
+    pg.locator('[data-dailyedit="2026-11-17"], [data-mcheck="2026-11-17"]').first.click(); ok(pg.locator('[data-dly="rd"]').count() == 1, "ochtendcheck weer te wijzigen")
+    if v6: pg.click('[data-dailydone="2026-11-17"]'); pg.wait_for_selector("#v6status")
     if shots: pg.screenshot(path=str(OUT/"vandaag.png"))
     # sessie-RPE + verplaatsen + overslaan
     tab(pg, "week"); pg.wait_for_selector("#stats")
@@ -616,13 +623,14 @@ def browser_tests(cur, prev):
         ok(p4.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(12, 13, 18)", "amethyst blijft aan na herladen")
         ok(p4.evaluate("document.querySelector('meta[name=theme-color]').content") == "#0C0D12", "statusbalkkleur volgt het palet")
         p4.click('#tabs [data-tab="vandaag"]'); p4.wait_for_selector("#v6status")
-        ok("ochtendcheck" in p4.inner_text("#v6h1") and p4.locator("#daily [data-dly=rd]").count() == 1, "nieuw ontwerp: zonder check eerst de check, formulier direct eronder")
-        p4.fill("#daily [data-dly=rd]", "82"); p4.fill("#daily [data-dly=sl]", "80"); p4.click("#v6h1"); p4.wait_for_timeout(150)
+        ok("ochtendcheck" in p4.inner_text("#v6h1") and p4.locator("#v6status [data-mcheck]").count() == 1 and p4.locator("#daily").count() == 0, "nieuw ontwerp: zonder check eerst de check, knop naar het checkscherm")
+        p4.click("#v6status [data-mcheck]"); p4.wait_for_selector("#v6mc #daily [data-dly=rd]")
+        p4.fill("#daily [data-dly=rd]", "82"); p4.fill("#daily [data-dly=sl]", "80"); p4.click("#v6meas"); p4.wait_for_timeout(150)
         ok(p4.evaluate("dailyOf(today()).sl") == 80, "ochtendcheck: slaap blijft bewaard na readiness (focusfout opgelost)")
-        if p4.locator("[data-dailydone]").count(): p4.click("[data-dailydone]")
+        p4.click("[data-dailydone]"); p4.wait_for_selector("#v6status")
         p4.wait_for_timeout(150)
         ok("ochtendcheck" not in p4.inner_text("#v6h1") and p4.locator("#v6status .v6dn").text_content() == "82", f"nieuw ontwerp: na check oordeel en wijzerplaat ({p4.inner_text('#v6h1')})")
-        ok(p4.locator("#dailysum").count() == 0 and p4.locator("#v6status [data-dailyedit]").count() == 1, "nieuw ontwerp: check samengevat in het statusblok, wijzigen blijft mogelijk")
+        ok(p4.locator("#dailysum").count() == 0 and p4.locator("#v6status [data-mcheck]").count() == 1, "nieuw ontwerp: check samengevat in het statusblok, wijzigen blijft mogelijk")
         ok(p4.locator(".day.today .v6spec").count() == 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessie als specificatie, weekstrip blijft")
         sp0 = p4.locator(".v6spec").first.get_attribute("id")[len("v6spec_"):]
         ok(p4.locator(f'.v6spec [data-done="{sp0}"]').count() == 1 and p4.locator(f'.v6spec .v6cta [data-open="{sp0}"]').count() == 1, "sessiekaart: afvinken en details bereikbaar")

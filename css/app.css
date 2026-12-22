@@ -589,3 +589,8 @@ html[data-look="amethyst"] #view .card:has(.v6qa) > h3{font-size:12px;font-weigh
 .v6sth{color:var(--tx)}
 .v6nx{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--tc,var(--pur));border-radius:12px;padding:10px 12px;margin-top:8px;font:inherit;color:var(--tx)}
 .v6nx b{font-weight:600}.v6nx span{font-size:13px;color:var(--tx2)}
+/* v4.36 ochtendcheck als scherm */
+.v6mcd{font-size:14px;color:var(--tx2);margin:0 2px 10px}
+.v6mm{display:flex;align-items:center;gap:16px;margin:6px 0}
+.v6mm .v6vit{flex:1;margin:0}
+#v6mc #daily{margin-top:0}

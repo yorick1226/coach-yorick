@@ -61,7 +61,8 @@ function v6Status(d, items, m){
     + '<div class="v6dw"><span class="v6sr">Readiness '+(x.rd ?? 'onbekend')+(band ? ', jouw normaal '+band[0]+' tot '+band[1] : '')+'</span>'+v6Dial(x.rd ?? null, band, low)+'</div>'
     + '<div class="v6t"><h2 class="v6h1" id="v6h1">'+esc(h1)+'</h2><p class="v6sub">'+esc(sub)+'</p>'
     + (filled ? ((vit => vit ? '<dl class="v6vit">'+vit+'</dl>' : '')([['sl', 'Slaap', ''], ['hrv', 'HRV', 'ms'], ['rhr', 'Rusthart', '', true]].filter(q => x[q[0]] != null).map(q => v6Vital(d, q[0], q[1], q[2], q[3])).join('')))
-      + '<p class="v6src"><span>'+src+(b ? ', streep: jouw normaal' : '')+'</span><button class="btn link" data-dailyedit="'+d+'">Wijzig check</button></p>' : '')
+      + '<p class="v6src"><span>'+src+(b ? ', streep: jouw normaal' : '')+'</span><button class="btn link" data-mcheck="'+d+'">Wijzig check</button></p>'
+      : '<div class="row"><button class="btn pri" data-mcheck="'+d+'">Ochtendcheck invullen</button></div>')
     + '</div></section>';
 }
 
@@ -327,4 +328,23 @@ function v6Session(f){ const s = f.s, sid = s.id, st = S.done[sid] || {}, m = ma
     body += '<div class="card coach"><span class="eyebrow">Coach</span><div class="small">Nog niet beoordeeld door je coach. Deze sessie gaat mee in de weekcheck-in van zondag.</div></div>';
   }
   $('view').innerHTML = h + '<div class="v6sb">'+body+'</div>' + (dock ? '<div class="v6dock">'+dock+'</div>' : '') + '</div>';
+}
+
+/* v4.36: ochtendcheck als eigen scherm (nieuw ontwerp). Zelfde velden en opslag als de kaart (dailyCard), plus wat er
+   vannacht gemeten is tegen je eigen normaal (baseline, vanaf 21 metingen) en wat de app ermee doet (advice). */
+function rMcheck(){ const d = ui.mday || today(), x = dailyOf(d), b = baseline(d, 'rd'), ad = advice(d);
+  $('htitle').textContent = 'Ochtendcheck';
+  ui.dailyEdit[d] = true;
+  const band = b ? [Math.max(0, Math.round(b.m-b.sd)), Math.min(100, Math.round(b.m+b.sd))] : null;
+  let h = '<div class="v6mc" id="v6mc"><p class="v6mcd">'+esc(fullDay(d))+'</p>';
+  if(x.src === 'oura' && x.rd != null){
+    const vit = [['sl', 'Slaap', ''], ['hrv', 'HRV', 'ms'], ['rhr', 'Rusthart', '', true]].filter(q => x[q[0]] != null).map(q => v6Vital(d, q[0], q[1], q[2], q[3])).join('');
+    h += '<section class="card" id="v6meas"><span class="eyebrow">Gemeten vannacht</span><div class="v6mm">'+v6Dial(x.rd, band, !!(ad && ad.lvl !== 'groen'))+(vit ? '<dl class="v6vit">'+vit+'</dl>' : '')+'</div>'
+      +'<p class="small">Gemeten, Oura'+(band ? '. Streep en band: jouw normaal ('+band[0]+' tot '+band[1]+')' : '. Je eigen normaal verschijnt na 21 ochtenden met een meting')+'.</p></section>';
+  } else h += '<section class="card" id="v6meas"><span class="eyebrow">Gemeten vannacht</span><p class="small">Geen ringdata voor deze ochtend. Vul readiness en slaapscore zelf in; het advies leunt dan op jouw invoer.</p></section>';
+  h += dailyCard(d, d === today(), true);
+  h += '<section class="card" id="v6mcwhat"><span class="eyebrow">Wat de app hiermee doet</span>'
+    + (ad ? '<p class="small">Het advies hierboven komt uit een vaste regel van de app'+(ad.basis ? ' ('+esc(ad.basis)+')' : '')+'. Vraagt die om een aanpassing, dan staat het voorstel ook op Vandaag. Geen oordeel van je coach; jij beslist.</p>'
+      : '<p class="small">Zodra je iets invult, rekent de app met een vaste regel uit of je zoals gepland kunt trainen. Geen oordeel van je coach; jij beslist.</p>') + '</section>';
+  $('view').innerHTML = h + '</div>';
 }

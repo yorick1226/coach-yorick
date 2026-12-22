@@ -82,7 +82,7 @@ function sessCard(it, m, opt){
 
 /* ---------- views ---------- */
 function render(){
-  { const par = {log:'vandaag', duur:'inzicht', check:'meer', brief:'vandaag', review:'week'}[ui.tab] || ui.tab; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab===par)); }
+  { const par = {log:'vandaag', duur:'inzicht', check:'meer', brief:'vandaag', review:'week', mcheck:'vandaag'}[ui.tab] || ui.tab; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab===par)); }
   { const lb = S.settings.lastBackup; const mb = document.querySelector('#tabs [data-tab="meer"]'); if(mb) mb.classList.toggle('badge', !lb || (Date.now()-lb) > 14*864e5); }
   const nav = ['week','check'].includes(ui.tab);
   $('prev').style.visibility = $('next').style.visibility = nav ? 'visible' : 'hidden';
@@ -91,7 +91,7 @@ function render(){
   $('back').textContent = nav ? '←' : '← Terug';
   $('prev').style.display = $('next').style.display = (!nav && ui.stack.length) ? 'none' : '';
   if(!PLAN && ui.tab!=='meer'){ $('view').innerHTML = '<div class="card">Plan kon niet geladen worden. Controleer je verbinding en herlaad.</div>'; return; }
-  try { ({vandaag:rToday, week:rWeek, log:rLog, duur:rDuur, inzicht:rInsight, check:rCheck, meer:rMeer, brief:rBrief, review:rReview})[ui.tab](); }
+  try { ({vandaag:rToday, week:rWeek, log:rLog, duur:rDuur, inzicht:rInsight, check:rCheck, meer:rMeer, brief:rBrief, review:rReview, mcheck:rMcheck})[ui.tab](); }
   catch(e){ console.error(e); $('view').innerHTML = '<div class="card" id="renderfout"><b>Dit scherm kon niet laden.</b><div class="small" style="margin:6px 0">Je gegevens zijn niet aangetast. Stuur een screenshot van deze melding naar je coach.</div><pre style="white-space:pre-wrap;font-size:12px;color:var(--mut)">'+esc(APP_VERSION+' · '+ui.tab+'\n'+(e && e.message || e)+'\n'+String(e && e.stack || '').split('\n').slice(0,6).join('\n'))+'</pre></div>'; }
 }
 
@@ -261,7 +261,7 @@ function rToday(){
   if(chips.length) h += '<div class="hchips">'+chips.join('')+'</div>';
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);
-  const wide = v6 && v6Wide(); const chk = v6 ? dailyCard(d, isT, true) : '';
+  const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = v6 ? ((dx.rd!=null || dx.sl!=null) ? dailyCard(d, isT, true) : diaryCard(d)) : '';
   if(v6){ h += v6Status(d, items, m) + (wide ? '' : chk); }
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
