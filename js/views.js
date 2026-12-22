@@ -345,15 +345,26 @@ function rLog(){
   const ss = S.sets.filter(x => x.sid===s.id && !x.del).map(x=>x.ts); const dur = ss.length > 1 ? Math.round((Math.max(...ss)-Math.min(...ss))/60000) : 0;
   let h = '<div class="card"><span class="tag">'+(TYPE_LABEL[s.t]||s.t)+'</span><b>'+esc(s.title)+'</b><div class="mut">'+fmtDay(date)+' · scherm blijft aan'+(dur?' · bezig '+dur+' min':'')+'</div>';
   h += '<div class="row"><button class="btn sm" data-pick="1">Andere sessie</button><button class="btn sm '+((S.done[s.id]||{}).d?'pri':'')+'" data-done="'+s.id+'">'+((S.done[s.id]||{}).d?'✓ Afgerond':'Sessie afronden')+'</button></div></div>';
-  { const open = sessEx(s).some(e => !S.exskip[s.id+'|'+e.c] && !EXN(cOf(s.id, e)).time && S.sets.filter(x => x.sid===s.id && x.code===cOf(s.id, e) && work(x)).length < (e.s||0));
+  const tkOpen = e => isTickBlk(s, e) && !ui.tkLog[s.id+'|'+e.c];   /* afvinkblok, niet opengeklapt om toch te loggen */
+  { const open = sessEx(s).some(e => !tkOpen(e) && !S.exskip[s.id+'|'+e.c] && !EXN(cOf(s.id, e)).time && S.sets.filter(x => x.sid===s.id && x.code===cOf(s.id, e) && work(x)).length < (e.s||0));
     const lp = ui.lastPlan && ui.lastPlan.sid===s.id ? ui.lastPlan : null;
     if(lp) h += '<div class="card" id="asplanned" style="display:flex;align-items:center;gap:8px"><span style="flex:1">✓ '+lp.n+' sets gelogd zoals voorgesteld</span><button class="btn sm" data-unplan="'+lp.batch+'">Ongedaan</button></div>';
-    else if(open) h += '<div class="card" style="display:flex;align-items:center;gap:8px" id="asplancard"><span style="flex:1" class="small">Alles gedaan zoals voorgesteld? Dan hoef je niets in te vullen.</span><button class="btn sm pri" data-asplan="*">✓ Hele sessie</button></div>'; }
+    else if(open) h += '<div class="card" style="display:flex;align-items:center;gap:8px" id="asplancard"><span style="flex:1" class="small">'+(tickMode(s) ? 'Alles gedaan zoals voorgesteld? Dan logt dit de gewichtsoefeningen met het voorstel en rondt de sessie af.' : 'Alles gedaan zoals voorgesteld? Dan hoef je niets in te vullen.')+'</span><button class="btn sm pri" data-asplan="*">✓ Hele sessie</button></div>'; }
   h += groupStrip(s, date);
   const list = sessEx(s); const cnt = e => S.sets.filter(x => x.sid===s.id && x.code===cOf(s.id, e) && work(x)).length;
-  let focus = ui.exFocus[s.id]; if(!list.some(e => e.c===focus) || S.exskip[s.id+'|'+focus]) focus = (list.find(e => !S.exskip[s.id+'|'+e.c] && cnt(e) < e.s) || {}).c; ui.exFocus[s.id] = focus;
+  let focus = ui.exFocus[s.id]; if(!list.some(e => e.c===focus && !tkOpen(e)) || S.exskip[s.id+'|'+focus]) focus = (list.find(e => !tkOpen(e) && !S.exskip[s.id+'|'+e.c] && cnt(e) < e.s) || {}).c; ui.exFocus[s.id] = focus;
+  if(tickMode(s)) h += '<p class="small tkintro" id="tkintro">Log alleen de oefeningen met gewicht. De rest doe je zoals voorgeschreven en vink je af.</p>';
   for(const e of list){
     const code = cOf(s.id, e), u = unitOf(code), X = EXN(code), timed = !!X.time;
+    if(tkOpen(e) && !S.exskip[s.id+'|'+e.c]){ const on = blkTicked(s.id, e), logged = cnt(e);
+      h += '<div class="card tkblk'+(on || logged >= e.s ? ' on' : '')+'" id="ex_'+e.c+'"><div class="tkhd"><span><span class="small">'+esc(e.lbl)+'</span><b>'+esc(X.n)+'</b></span>'
+        + '<button class="btn sm'+(on ? ' pri' : '')+'" data-tick="'+e.c+'" aria-pressed="'+on+'">'+(on ? '✓ Gedaan' : 'Afvinken')+'</button></div>'
+        + '<div class="presc"><span><b>'+e.s+'</b> sets</span><span><b>'+e.lo+(e.hi!==e.lo?'–'+e.hi:'')+'</b> '+(u==='kg'?'reps':u==='s'?'sec':u)+'</span>'+(e.rir!=null?'<span>RIR <b>'+e.rir+'</b></span>':'')+(e.rest?'<span>rust <b>'+fmtSec(e.rest)+'</b></span>':'')+'</div>'
+        + (e.opts && e.opts.length > 1 ? '<div class="small tkalt">Of: '+e.opts.filter(c => c !== code).map(c => '<button class="btn link" data-pickex="'+c+'" data-mode="swap" data-for="'+e.c+'">'+esc(EXN(c).n.replace(/ \(.*\)$/,''))+'</button>').join(' ')+' <button class="btn link" data-swapopen="'+e.c+'">'+(ui.swap[e.c] ? 'Andere ▴' : 'Andere…')+'</button></div>' : '<div class="small tkalt"><button class="btn link" data-swapopen="'+e.c+'">'+(ui.swap[e.c] ? 'Andere ▴' : 'Andere oefening…')+'</button></div>')
+        + (ui.swap[e.c] ? pickerHtml(s, 'swap', e.c) : '')
+        + (e.note ? '<div class="hint mut">'+esc(e.note)+'</div>' : '')
+        + '<div class="row tkrow">'+(logged ? '<span class="small">'+logged+' sets gelogd</span>' : '')+'<button class="btn link" data-tklog="'+e.c+'">Toch loggen</button><button class="btn link" data-exskip="'+e.c+'">Sla over</button></div></div>';
+      continue; }
     if(e.c!==focus && !S.exskip[s.id+'|'+e.c]){ const sets = S.sets.filter(x => x.sid===s.id && x.code===code && work(x)).sort((a,b)=>a.ts-b.ts); const dn = sets.length >= e.s;
       h += '<button class="exrow'+(dn?' done':'')+'" id="ex_'+e.c+'" data-exfocus="'+e.c+'"><span>'+(e.blk?'<span class="small">'+esc(e.lbl)+'</span><br>':'')+'<b>'+(dn?'✓ ':'')+esc(X.n)+'</b><br><span class="small">'+(sets.length ? sets.map(x => (x.kg?fmtKg(x.kg)+'×':'')+x.reps).join(', ') : e.s+' × '+e.lo+(e.hi!==e.lo?'–'+e.hi:'')+' '+(u==='kg'?'reps':u==='s'?'sec':u))+'</span></span><span class="small">'+sets.length+'/'+e.s+' ▾</span></button>'; continue; }
     if(S.exskip[s.id+'|'+e.c]){ h += '<div class="card small" id="ex_'+e.c+'" style="opacity:.6;display:flex;align-items:center;justify-content:space-between;gap:8px"><span><s>'+esc(X.n)+'</s> · overgeslagen</span><button class="btn sm" data-exskip="'+e.c+'">Toch doen</button></div>'; continue; }
@@ -427,7 +438,7 @@ function setTable(s, e, code, now, prev, sug){ const u = unitOf(code), X = EXN(c
   return h; }
 /* "zoals voorgesteld": logt de openstaande setrijen met de voorgevulde waarden (vorige keer / progressievoorstel) */
 function logAsPlanned(sid, only){ const f = sessById(sid); if(!f) return 0; const s = f.s, batch = 'pl'+Date.now(); let n = 0;
-  for(const e of sessEx(s)){ if(S.exskip[s.id+'|'+e.c]) continue; const code = cOf(s.id, e); if(only && code!==only) continue; const X = EXN(code); if(X.time) continue;
+  for(const e of sessEx(s)){ if(S.exskip[s.id+'|'+e.c]) continue; if(!only && isTickBlk(s, e) && !ui.tkLog[s.id+'|'+e.c]){ continue; }   /* afvinkblok: telt via de afgeronde sessie */ const code = cOf(s.id, e); if(only && code!==only) continue; const X = EXN(code); if(X.time) continue;
     const now = S.sets.filter(x => x.sid===s.id && x.code===code && !x.del).sort((a,b)=>a.ts-b.ts); const prev = prevGroup(code, s.id, f.date); const sug = suggest(e, code, prev);
     const {R} = rowsFor(s, e, code, now, prev, sug);
     for(const r of R.splice(0)){ if(r.reps==null) continue; const ts = Date.now()+n; const id = s.id+'|'+code+'|'+ts;

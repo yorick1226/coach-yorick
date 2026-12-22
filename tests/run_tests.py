@@ -305,7 +305,9 @@ def features(pg, shots=True, v6=False):
     cust = store(pg)["custom"]; code = next((k for k, v in cust.items() if v["n"] == "Sled drag"), None)
     ok(code and code.startswith("U_") and pg.locator(f"#ex_{code}").count() == 1 and pg.locator(f'[data-rkg^="2026-11-24-b|{code}"]').count() == 0, "eigen oefening aangemaakt (zonder kg bij meters)")
     focus(pg, "B3"); pg.click('[data-exskip="B3"]'); ok(store(pg)["exskip"].get("2026-11-24-b|B3") is True and "overgeslagen" in pg.inner_text("#ex_B3"), "oefening overgeslagen")
-    focus(pg, "B2"); pg.click('[data-swapopen="B2"]'); pg.locator('.exlist [data-pickex="BSS"]').click(); ok("kg per dumbbell" in pg.inner_text("#ex_B2"), "dumbbell: kg per dumbbell")
+    focus(pg, "B2")
+    if pg.locator('#ex_B2 [data-tklog]').count(): pg.click('#ex_B2 [data-tklog]'); pg.wait_for_timeout(60)   # v4.47: afvinkblok, toch loggen
+    pg.click('[data-swapopen="B2"]'); pg.locator('.exlist [data-pickex="BSS"]').click(); ok("kg per dumbbell" in pg.inner_text("#ex_B2"), "dumbbell: kg per dumbbell")
     if shots: pg.screenshot(path=str(OUT/"logger.png"))
     # Hyrox tijd
     tab(pg, "week"); pg.click("#prev"); openlog(pg, "2026-11-20-a"); pg.wait_for_selector('[data-secx="SKI"]')
@@ -471,10 +473,30 @@ def features(pg, shots=True, v6=False):
     # v4.4: kracht zoals voorgesteld, afvinken telt als gepland, drempelvoorstel, sleutel voor het Sheet-script
     pg.evaluate("go(() => { ui.tab = 'log'; ui.sid = '2026-11-25-b'; })"); pg.wait_for_selector('[data-asplan="*"]'); pg.click('[data-asplan="*"]')
     st = store(pg); pl = [x for x in st["sets"] if x.get("sid") == "2026-11-25-b" and x.get("pl") and not x.get("del")]
-    ok(len(pl) >= 10 and st["done"]["2026-11-25-b"].get("d") and pg.locator("#asplanned").count() == 1, f"‘Hele sessie zoals voorgesteld’ logt alle sets ({len(pl)})")
+    codes = {x["code"] for x in pl}
+    ok(len(pl) >= 7 and st["done"]["2026-11-25-b"].get("d") and pg.locator("#asplanned").count() == 1 and codes <= {"PU","CHU","LPD","OHP","DBS","MSP","ARN"}, f"‘Hele sessie zoals voorgesteld’ logt alleen de gewichtsoefeningen ({len(pl)}, {sorted(codes)})")
     pg.click('[data-unplan]'); ok(not [x for x in store(pg)["sets"] if x.get("sid") == "2026-11-25-b" and x.get("pl") and not x.get("del")], "zoals voorgesteld ongedaan te maken")
     g = pg.evaluate("(() => { const b = weekGroupSets('2026-11-23').borst||0; S.done['2026-11-23-b'] = {d:true}; return [b, weekGroupSets('2026-11-23').borst||0]; })()")
     ok(g[1] - g[0] >= 5, f"afgevinkte krachtsessie zonder log telt als geplande sets (borst {g})")
+    # v4.47: blokken zonder "log" vink je af; gelogde compounds plus afgevinkte blokken tellen samen
+    pg.evaluate("go(() => { ui.tab = 'log'; ui.sid = '2026-11-25-b'; })"); pg.wait_for_selector("#tkintro")
+    ok(pg.locator(".tkblk").count() == 5 and pg.locator(".tkblk [data-tick]").count() == 5 and pg.locator(".tkblk .presc").count() == 5, f"logger: afvinkblokken met voorschrift ({pg.locator('.tkblk').count()})")
+    ok("rust" in pg.inner_text(".tkblk") and "RIR" in pg.inner_text(".tkblk") and pg.locator(".tkblk .tkalt [data-pickex]").count() >= 3, "afvinkblok: reps, RIR, rust en alternatieven")
+    # echte telling; de Strava-koppeling van deze sessie gaat tijdelijk uit, anders telt alles al als gedaan
+    cnt = pg.evaluate("""(() => { const mw = matchWeek; matchWeek = w => { const m = mw(w); m.by = Object.assign({}, m.by); delete m.by['2026-11-25-b']; return m; };
+      const r = () => weekGroupSets('2026-11-23').rug||0; const d0 = S.done['2026-11-25-b']; delete S.done['2026-11-25-b'];
+      const a = r(); S.sets.push({id:'t|PU|1', date:'2026-11-25', sid:'2026-11-25-b', code:'PU', pc:'B0', kg:10, reps:6, rir:2, ts:1}); const b = r();
+      S.done['2026-11-25-b'] = {tk:{B2:1}}; const c = r(); S.done['2026-11-25-b'] = {d:true}; const d = r();
+      S.sets = S.sets.filter(x => x.id !== 't|PU|1'); if(d0) S.done['2026-11-25-b'] = d0; else delete S.done['2026-11-25-b']; matchWeek = mw; return [a, b, c, d]; })()""")
+    a0 = cnt[0]; ok(cnt == [a0, a0 + 1, a0 + 4, a0 + 4], f"afvinken: gelogde set telt, afgevinkt blok telt 3 voorgeschreven sets, afgeronde sessie telt open afvinkblokken mee ({cnt})")
+    r1 = pg.evaluate("weekGroupSets('2026-11-23').rug||0")
+    pg.click("#ex_B2 [data-tick]"); pg.wait_for_timeout(80)
+    ok(store(pg)["done"]["2026-11-25-b"]["tk"] == {"B2": 1} and pg.locator("#ex_B2.tkblk.on").count() == 1, "afvinken: vinkje bewaard bij de sessie")
+    pg.click("#ex_B2 [data-tick]"); pg.wait_for_timeout(80)
+    ok(pg.evaluate("weekGroupSets('2026-11-23').rug||0") == r1 and "tk" not in store(pg)["done"]["2026-11-25-b"], "afvinken is terug te draaien")
+    pg.click("#ex_B3 [data-tklog]"); pg.wait_for_timeout(80)
+    ok(pg.locator("#ex_B3.exfocus").count() == 1, "afvinkblok: toch loggen opent de invoer")
+    pg.evaluate("S.sets = S.sets.filter(x => x.id !== 't|PU|1'); ui.tkLog = {}; save()")
     tp = pg.evaluate("(() => { S.settings.tpace = 240; const x = tpSuggest(); S.settings.tpace = null; return x && x.nw; })()"); ok(tp and 265 <= tp <= 290, f"drempelvoorstel uit recente wedstrijd ({tp})")
     ok(pg.evaluate("sheetU('all=1','https://x/exec','abc')") == "https://x/exec?k=abc&all=1" and pg.evaluate("sheetU('', 'https://x/exec', '')") == "https://x/exec?", "sleutel gaat mee naar het Sheet-script")
     tab(pg, "meer"); ok(pg.locator("#s_key").count() == 1, "sleutelveld in instellingen")

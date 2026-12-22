@@ -174,6 +174,8 @@ function weekText(start){
       const sets = S.sets.filter(x => x.sid===s.id && !x.del).sort((a,b)=>a.ts-b.ts);
       if(sets.length){ const g = {}; for(const x of sets) (g[x.code] = g[x.code] || []).push((x.wu?'W ':'')+(x.kg?fmtKg(x.kg)+'×':'')+x.reps+(x.rir!=null?'@'+x.rir:'')+(x.sec?' ('+fmtSec(x.sec)+')':''));
         for(const c in g){ const pc = sets.find(x=>x.code===c).pc; const added = (S.extra[s.id]||[]).some(x=>x.c===pc); const bk = blocksOf(s).find(b => b.c===pc); L.push('    '+(bk ? bk.lbl+': ' : '')+EXN(c).n+(added?' (toegevoegd)':'')+(pc && pc!==c && !bk?' (i.p.v. '+EXN(pc).n+')':'')+': '+g[c].join(', ')); } }
+      if(tickMode(s) && sets.length){ const tk = sessEx(s).filter(e => isTickBlk(s, e) && !S.exskip[s.id+'|'+e.c] && !sets.some(x => x.code===cOf(s.id, e)));
+        const yes = tk.filter(e => blkTicked(s.id, e) || st.d || m.by[s.id]); if(yes.length) L.push('    Zoals voorgeschreven (afgevinkt, niet gelogd): '+yes.map(e => e.lbl+' '+EXN(cOf(s.id, e)).n.replace(/ \(.*\)$/,'')+' '+e.s+'×'+e.lo+(e.hi!==e.lo?'–'+e.hi:'')).join(', ')); }
       const skipped = sessEx(s).filter(e => S.exskip[s.id+'|'+e.c]).map(e => e.blk ? e.lbl : EXN(e.c).n); if(skipped.length) L.push('    Overgeslagen oefeningen: '+skipped.join(', '));
       if((st.d || m.by[s.id]) && hasEx(s) && !sets.length){ const L2 = sessEx(s).filter(e => !S.exskip[s.id+'|'+e.c]); L.push('    (afgevinkt zonder te loggen; telt als gepland: '+(st.alt ? 'eerste 3 oefeningen × 2 sets' : L2.map(e => EXN(cOf(s.id, e)).n.replace(/ \(.*\)$/,'')+' '+e.s+'×'+e.lo+(e.hi!==e.lo?'–'+e.hi:'')).join(', '))+')'); } }
     for(const a of ex) L.push('[+] Niet gepland, Strava: '+a.name+' · '+actLine(a));

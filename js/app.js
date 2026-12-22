@@ -106,6 +106,9 @@ document.addEventListener('click', ev => {
     const kg = ki ? num(ki.value) : null, reps = num(ri && ri.value); if(reps==null){ toast('Vul '+(unitOf(c)==='kg'?'reps':'een waarde')+' in'); return; }
     R.splice(k, 1); if(ui.xrows[rk] && R.length < ui.xrows[rk]) ui.xrows[rk] = R.length; logSet(c, reps, null, {kg: ki ? kg : null, wu: !!r.wu}); return; }
   if(ds.rwu){ const [sid, c, k] = ds.rwu.split('|'); const R = ui.rv[sid+'|'+c] || []; if(R[k]){ R[k].wu = !R[k].wu; if(R[k].wu){ const p = Number(R[k].kg); if(p) R[k].kg = Math.round(p*0.5/2.5)*2.5 || p; } } rerender(); return; }
+  if(ds.tick){ const sid = ui.sid, cur = Object.assign({}, (S.done[sid]||{}).tk||{}); const on = !cur[ds.tick]; if(on) cur[ds.tick] = 1; else delete cur[ds.tick];
+    setDone(sid, {tk: Object.keys(cur).length ? cur : null}); toast(on ? 'Afgevinkt, telt mee zoals voorgeschreven' : 'Vinkje weggehaald'); rerender(); return; }
+  if(ds.tklog){ ui.tkLog[ui.sid+'|'+ds.tklog] = true; ui.exFocus[ui.sid] = ds.tklog; rerender(); return; }
   if(ds.asplan){ const n = logAsPlanned(ui.sid, ds.asplan==='*' ? null : ds.asplan); if(ds.asplan==='*' && n) setDone(ui.sid, {d:true}); toast(n ? n+' sets gelogd zoals voorgesteld' : 'Niets open'); rerender(); return; }
   if(ds.unplan){ for(const x of S.sets) if(x.pl===ds.unplan && !x.del){ x.del = true; enqueue('set', x.id, x.date, x); } ui.lastPlan = null; save(); toast('Ongedaan gemaakt'); rerender(); return; }
   if(ds.settp){ S.settings.tpace = Number(ds.settp); save(); toast('Drempel '+fmtPace(Number(ds.settp))+'/km'); rerender(); return; }

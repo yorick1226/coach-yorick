@@ -690,3 +690,16 @@ html[data-look="amethyst"] .v6dn .v6dnh b,html[data-look="amethyst"] .v6dn label
 html[data-look="amethyst"] .v6dn .v6dnh .btn.link{font-size:var(--fs-md)}
 html[data-look="amethyst"] .v6dnt{font-size:var(--fs-md);line-height:1.4}
 html[data-look="amethyst"] #v6status{margin-left:0;margin-right:0}
+/* v4.47 logger: afvinkblokken (zoals voorgeschreven, zonder gewicht) */
+.tkintro{margin:4px 2px 10px}
+.tkblk .tkhd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tkblk .tkhd>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tkblk .tkhd .btn{flex:0 0 auto;min-width:104px}
+.tkblk .presc{margin:8px 0 2px}
+.tkblk.on{border-color:var(--moss)}
+.tkblk.on .tkhd b::before{content:'✓ ';color:var(--moss)}
+.tkalt{margin-top:4px;color:var(--mut)}
+.tkalt .btn.link{min-height:32px;padding:0 4px;font-size:inherit}
+.tkrow{margin-top:2px;align-items:center}
+.tkrow{display:flex;justify-content:flex-start;gap:16px}
+html[data-look="amethyst"] .tkrow .btn.link,.tkrow .btn.link{min-height:36px;padding:0;font-size:var(--fs-s);flex:0 0 auto;width:auto}

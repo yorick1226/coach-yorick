@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.46.0';
+const APP_VERSION = '4.47.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -212,8 +212,20 @@ function groupTargets(wstart){ const tg = Object.assign({}, PLAN.setTargets||{})
 function weekGroupSets(wstart){ const b = addDays(wstart,6), per = {}; for(const x of S.sets) if(work(x) && x.date>=wstart && x.date<=b && (x.rir==null||x.rir<=4)){ const g = EXN(x.code).g; if(g) per[g] = (per[g]||0)+1; }
   for(const [g, n] of Object.entries(plannedSetsTicked(wstart))) per[g] = (per[g]||0)+n; return per; }
 /* afgevinkte (of via Strava gekoppelde) krachtsessie zonder gelogde sets telt als uitgevoerd volgens plan; bij een gekozen alternatief: eerste 3 oefeningen × max 2 sets */
+/* v4.47: blokken zonder "log" in een sessie waar het plan wél "log" gebruikt, vink je af in plaats van te loggen.
+   Telling: per blok tellen gelogde sets (via S.sets); zonder gelogde sets tellen de voorgeschreven sets als het blok is
+   afgevinkt (S.done[sid].tk) of de hele sessie is afgerond. Sessies zonder "log" in het plan: alles loggen, zoals voorheen. */
+const tickMode = s => (s.bl||[]).some(b => b.log);
+const isTickBlk = (s, e) => !!(e.blk && !e.log && tickMode(s));
+const blkTicked = (sid, e) => !!(((S.done[sid]||{}).tk||{})[e.c]);
 function plannedSetsTicked(wstart){ const w = weekByStart(wstart); const per = {}; if(!w) return per; const m = matchWeek(w);
-  for(const it of weekItems(w)){ const s = it.s, st = S.done[s.id]||{}; if(!hasEx(s) || st.skip || !(st.d || m.by[s.id])) continue;
+  for(const it of weekItems(w)){ const s = it.s, st = S.done[s.id]||{}; if(!hasEx(s) || st.skip) continue;
+    const sessDone = !!(st.d || m.by[s.id]);
+    if(tickMode(s)){ for(const e of sessEx(s)){ if(S.exskip[s.id+'|'+e.c]) continue; const code = cOf(s.id, e), g = EXN(code).g; if(!g || ['plyo','hyrox'].includes(g)) continue;
+        if(S.sets.some(x => x.sid===s.id && x.code===code && !x.del)) continue;
+        if(blkTicked(s.id, e) || sessDone) per[g] = (per[g]||0) + (e.s||0); }
+      continue; }
+    if(!sessDone) continue;
     if(S.sets.some(x => x.sid===s.id && !x.del)) continue;
     let L = sessEx(s).filter(e => !S.exskip[s.id+'|'+e.c]); if(st.alt) L = L.slice(0,3);
     for(const e of L){ const g = EXN(cOf(s.id, e)).g; if(!g || ['plyo','hyrox'].includes(g)) continue; per[g] = (per[g]||0) + (st.alt ? Math.min(2, e.s||2) : (e.s||0)); } }
@@ -393,7 +405,7 @@ function lapsTable(a){
 }
 
 /* ---------- UI-status ---------- */
-const ui = {rv:{}, xrows:{}, stack:[], dailyEdit:{}, painOpen:false, wu:{}, tab:'vandaag', week:mondayOf(today()), day:null, sid:null, prefill:null, chkWeek:null, restoreArmed:false, open:{}, menu:{}, laps:{}, swap:{}, rir:{}, sw:{}, exFocus:{}, info:{}};
+const ui = {rv:{}, tkLog:{}, xrows:{}, stack:[], dailyEdit:{}, painOpen:false, wu:{}, tab:'vandaag', week:mondayOf(today()), day:null, sid:null, prefill:null, chkWeek:null, restoreArmed:false, open:{}, menu:{}, laps:{}, swap:{}, rir:{}, sw:{}, exFocus:{}, info:{}};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(()=> t.style.display='none', 1800); }
