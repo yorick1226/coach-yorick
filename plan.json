@@ -45,6 +45,12 @@
    "goal": "3:30 (4:58/km); Mozart gaat voor"
   },
   {
+   "date": "2027-04-17",
+   "name": "Amstel Gold Race toertocht 200 km (fiets)",
+   "prio": "C",
+   "goal": "rustig, wattplafond, voeding oefenen voor Mozart"
+  },
+  {
    "date": "2027-06-05",
    "name": "Mozart Ultra 84 km / 4800 hm",
    "prio": "A"
@@ -6215,7 +6221,7 @@
    "name": "Trail & klim",
    "from": "2027-04-05",
    "to": "2027-05-22",
-   "goal": "Week 1 herstel, dan hoogtemeters naar 1500–2500/week, back-to-back weekenden, excentrische beenkracht, voeding 70–90 g/u oefenen; trainingsweek in de bergen ±3–5 weken voor Mozart.",
+   "goal": "Week 1 herstel na Parijs, week 2 Amstel Gold Race (za 17 apr, 200 km fiets rustig), daarna hoogtemeters naar 1500–2500/week, back-to-back weekenden, excentrische beenkracht, voeding 70–90 g/u oefenen; trainingsweek in de bergen ±3–5 weken voor Mozart.",
    "km": [
     50,
     70
