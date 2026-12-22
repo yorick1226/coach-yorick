@@ -130,10 +130,10 @@ function splitBar(r, m, hd){ const seg = (c, v, l) => v ? '<i class="'+c+'" styl
     +'<div class="sl"><span class="r">rustig '+r+'%</span><span class="m">matig '+m+'%</span><span class="h">hard '+hd+'%</span><span class="g">doel 75%</span></div></div>'; }
 function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; const {w, st} = R; const b = addDays(a,6);
   let h = '<div class="card review" id="review'+(compact?'c':'')+'"><span class="meta-l">Week '+weekIdOf(a).split('-W')[1]+', '+fmtDay(a)+' t/m '+fmtDay(b)+'</span>';
-  h += '<div class="rvhd"><b>'+R.head+'</b><div class="grade"'+(v6On()?' title="Berekend door de app uit je weekregels"':'')+'><b>'+(R.partial ? '…' : R.score)+'</b><span>'+(v6On()?'app':'coach')+'</span></div>'+(R.ci.cijfer ? '<div class="grade you"><b>'+R.ci.cijfer+'</b><span>jij</span></div>' : '')+'</div>';
+  h += '<div class="rvhd"><b>'+R.head+'</b><div class="grade app" title="Berekend door de app uit je weekregels"><b>'+(R.partial ? '…' : R.score)+'</b><span>app</span></div>'+(R.ci.cijfer ? '<div class="grade you"><b>'+R.ci.cijfer+'</b><span>jij</span></div>' : '')+'</div>';
   h += R.plus.map(([l,x]) => '<div class="pm p"><i>+</i><div><b>'+l+'</b> '+x+'</div></div>').join('') + R.minus.map(([l,x]) => '<div class="pm m"><i>−</i><div><b>'+l+'</b> '+x+'</div></div>').join('');
   if(!R.plus.length && !R.minus.length) h += '<div class="small">Nog te weinig data voor een oordeel.</div>';
-  if(v6On()) h += '<div class="v6auto">Automatisch berekend uit je weekregels, geen beoordeling door je coach.</div>';
+  h += '<div class="v6auto">Automatisch berekend uit je weekregels, geen beoordeling door je coach.</div>';
   if(R.act.length) h += '<div class="pm a"><i>→</i><div>'+R.act.slice(0, compact ? 1 : 3).map(esc).join('<br>')+'</div></div>';
   if(compact) return h+'<div class="row"><button class="btn sm" data-review="'+a+'">Bekijk hele evaluatie</button></div></div>';
   h += '</div>';

@@ -284,6 +284,7 @@ def features(pg, shots=True):
     ok(pg.locator("#blockrep").count() == 1 and "BLOKRAPPORT" in pg.inner_text("#blockrep") and "Naleving" in pg.inner_text("#blockrep"), "blokrapport zichtbaar")
     lc = pg.inner_text("#loadcurve") if pg.locator("#loadcurve").count() else ""; ok("Vorm nu" in lc and "fitheid" in lc, "fitheid/vermoeidheid-curve op Overzicht")
     ok(pg.locator("#coachadv").count() == 1 and len(pg.inner_text("#coachadv")) > 20, "coachadvies bovenaan Voortgang")
+    ok("Uit je regels" in pg.inner_text("#coachadv") and "Automatisch" in pg.inner_text("#coachadv"), "regeladvies heet ook in het huidige ontwerp niet 'Coach' (v4.23)")
     instab(pg, "lopen"); ins = pg.inner_text("#view")
     ok("Richting Mozart" in ins and "Voedingslog" in ins and "75" in ins, "inzicht: Mozart-voortgang + voedingslog")
     ok(pg.locator("svg").count() >= 3, "trendgrafieken getekend")
