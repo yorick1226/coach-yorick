@@ -356,7 +356,7 @@ function rMcheck(){ const d = ui.mday || today(), x = dailyOf(d), b = baseline(d
 const V6SRC = {meet:['Gemeten','v6s-m'], auto:['Automatisch berekend','v6s-a'], regel:['Regel in de app','v6s-r'], coach:['Coach (Claude)','v6s-c']};
 function v6Src(k, extra){ const x = V6SRC[k]; return '<span class="v6src2 '+x[1]+'">'+x[0]+(extra ? ', '+esc(extra) : '')+'</span>'; }
 function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon = mondayOf(t), w = weekByStart(mon), rw = addDays(mon, -7);   /* v4.43: deze week bovenaan, vorige week eronder */
-  let h = '<div class="v6coach" id="v6coach"><p class="v6lead">Wat je coach besloot, wat de app berekent en wat er gemeten is, elk met een eigen label.</p>'
+  let h = '<div class="v6coach" id="v6coach">'
     + '<p class="v6legend">'+['meet','auto','regel','coach'].map(k => v6Src(k)).join('')+'</p>';
   if(w && (w.focus || w.note)) h += '<section class="card coach" id="v6focus"><div class="v6hd"><span class="eyebrow">Weekfocus, week '+Number(weekIdOf(mon).split('-W')[1])+'</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div>'
     + (w.focus ? '<p class="v6voice">'+esc(w.focus)+'</p>' : '') + (w.note ? '<p class="small" style="white-space:pre-line">'+esc(w.note)+'</p>' : '') + '</section>';
@@ -368,10 +368,10 @@ function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon 
   if(dec.length) h += '<section class="card" id="v6dec"><div class="v6hd"><span class="eyebrow">Beslissingen</span>'+v6Src('coach')+'</div>'
     + dec.slice(0, 5).map(([d, c]) => '<div class="io"><span>'+esc(fmtDay(d))+', '+esc(c[0])+'</span><b>'+esc(c[1])+'</b></div>').join('') + '</section>';
   if(weekByStart(rw)) h += '<h2 class="v6sec" id="v6prev">Vorige week</h2>' + reviewHtml(rw, true);
-  const past = []; for(let i = 1; i <= 6; i++){ const a = addDays(rw, -7*i); const R = weekReview(a); if(R) past.push([a, R]); }
+  const past = []; for(let i = 1; i <= 3; i++){ const a = addDays(rw, -7*i); const R = weekReview(a); if(R) past.push([a, R]); }
   if(past.length) h += '<section class="card" id="v6past"><div class="v6hd"><span class="eyebrow">Eerdere rapporten</span>'+v6Src('auto')+'</div>'
     + past.map(([a, R]) => '<button class="v6li" data-review="'+a+'"><span><b>Week '+Number(weekIdOf(a).split('-W')[1])+'</b><span class="small">'+esc(fmtDay(a))+', '+esc(R.head)+'</span></span><span class="v6sc">'+(R.partial ? '…' : R.score)+'</span></button>').join('') + '</section>';
-  h += '<section class="card" id="v6ask"><span class="eyebrow">De coach vragen</span><p class="small">Een beoordeling ontstaat in het gesprek met Claude. De app levert de feiten en bewaart wat daar besloten is.</p>'
+  h += '<section class="card" id="v6ask"><span class="eyebrow">De coach vragen</span>'
     + '<div class="row"><button class="btn pri" data-tab="check">Weekcheck-in</button><button class="btn" id="x_sunday">Kopieer weektekst</button></div></section>';
   $('view').innerHTML = h + '</div>'; }
 function rSeasonTab(){ $('htitle').textContent = 'Seizoen'; const t = today();
@@ -382,6 +382,7 @@ function rSeasonTab(){ $('htitle').textContent = 'Seizoen'; const t = today();
     h += '<section class="v6hero" id="v6hero"><p class="small">Seizoen, hoofddoel</p><h2>'+esc(nm)+'</h2><p class="v6hsub">'+esc(fullDay(A.date))+(sub ? ', '+esc(sub) : '')+'</p>'
       + '</section>'; }
   h += seasonHtml() || '<div class="card mut">Nog geen seizoensplan.</div>';
+  { const mz = rInsight({mozart: true}); if(mz){ const ph = h.indexOf('<div class="card" id="formcheck"'); h = ph > 0 ? h.slice(0, ph) + mz + h.slice(ph) : h + mz; } }
   $('view').innerHTML = h + '</div>'; }
 
 /* v4.38: Plan (nieuw ontwerp). Kop met fase en status, schakelaar compact/details, onder de dagen de verdeling van je
@@ -392,10 +393,9 @@ function v6PlanFoot(w){ let h = ''; const sp = intensitySplit(actsIn(w.start, ad
   if(sp.tot > 0){ const pc = k => Math.round(sp.t[k]/sp.tot*100);
     h += '<section class="card" id="v6int"><div class="v6hd"><span class="eyebrow">Looptijd deze week, '+pc('rustig')+'% rustig</span>'+v6Src('meet', 'Strava')+'</div>'+splitBar(pc('rustig'), pc('matig'), pc('hard'))+'</section>'; }
   const ch = ((w.review||{}).changes || []);
-  if(w.focus || w.note || ch.length) h += '<section class="card coach" id="coachnote"><div class="v6hd"><span class="eyebrow">Weekfocus</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div>'
-    + (w.focus ? '<p class="v6voice">'+esc(w.focus)+'</p>' : '') + (w.note ? '<p class="small" style="white-space:pre-line">'+esc(w.note)+'</p>' : '')
-    + (ch.length ? '<div class="v6hd" style="margin-top:10px"><span class="eyebrow">Beslissingen</span></div>'+ch.map(([x, y]) => '<div class="io"><span>'+esc(x)+'</span><b>'+esc(y)+'</b></div>').join('') : '')
-    + '<div class="row"><button class="btn link" data-tab="coach">Naar de coach</button></div></section>';
+  if(w.focus || w.note) h += '<section class="card coach" id="coachnote"><div class="v6hd"><span class="eyebrow">Weekfocus</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div>'
+    + '<p class="v6voice">'+esc(w.focus || w.note.split('\n')[0])+'</p>'
+    + '<div class="row"><button class="btn link" data-tab="coach">Notitie en beslissingen bij de coach</button></div></section>';
   return h; }
 
 /* v4.39: Wat wijkt af? Per kerncijfer de laatste 12 volle weken (weekgemiddelde) tegen je eigen band uit de 26 weken
@@ -434,8 +434,8 @@ function v6Deviate(){ const t = today(), mon = mondayOf(t), N = 12, NB = 26;
       + (d != null ? '<span class="dl">'+(d >= 0 ? '+' : '−')+fm(Math.abs(d))+'</span>' : '')+'</p>'+svg+'<p class="v6dvt">'+esc(txt)+'</p></div>'); }
   if(!cells.length) return '';
   return '<section class="card" id="v6dev"><div class="v6hd"><h3>Wat wijkt af?</h3>'+v6Src('auto')+'</div>'
-    + '<p class="small">De laatste 12 volle weken per kerncijfer, tegen je eigen band uit het halfjaar ervoor (je gemiddelde plus en min de gewone schommeling). Oranje stippen vallen erbuiten. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal is de laatste 4 weken tegen de 4 weken daarvoor.</p>'
-    + '<div class="v6dvg">'+cells.join('')+'</div><p class="small">Buiten je band is een signaal om naar te kijken, geen oordeel.</p></section>'; }
+    + '<p class="small">Je laatste 12 weken tegen je eigen normaal. Oranje valt erbuiten.</p>'
+    + '<div class="v6dvg">'+cells.join('')+'</div>'+why('Per kerncijfer de laatste 12 volle weken tegen een band uit het halfjaar ervoor: je gemiddelde plus en min de gewone schommeling. Alleen bij readiness, HRV, rusthart en slaap zegt de app welke kant ongunstig is; bij volume niet, want meer of minder kan allebei de bedoeling zijn. Het kleine getal is de laatste 4 weken tegen de 4 weken daarvoor. Buiten je band is een signaal om naar te kijken, geen oordeel.')+'</section>'; }
 
 /* v4.40: Meer als lijst (nieuw ontwerp). Snel loggen, routines van vandaag (uit plan.json, zelfde keuze als op Vandaag),
    koppelingen met de echte laatste update. Alles daaronder (export, agenda, herstel, instellingen) blijft zoals het was. */

@@ -62,13 +62,15 @@ function perfCard(){ const br = bestRace(); const tp = Number(setting('tpace')) 
   let h = '<div class="card" id="perf"><h3>Prestatie & tempo’s</h3>';
   if(br){ const T = br.el||br.sec; h += '<div class="small">Uit je beste recente wedstrijd: <b>'+esc(br.name)+'</b> ('+fmtDay(br.date)+', '+fmtN(br.km,1)+' km in '+fmtSec(T)+').</div><table><tr><th>Afstand</th><th class="r">Prognose</th><th class="r">Tempo</th></tr>'
     + [[5,'5 km',1.06],[10,'10 km',1.06],[21.0975,'Halve marathon',1.06],[42.195,'Marathon (Parijs)',1.07]].map(([d,l,k]) => { const x = riegel(T, br.km, d, k); return '<tr><td>'+l+'</td><td class="r">'+fmtSec(x)+(d>40?'*':'')+'</td><td class="r">'+fmtPace(x/d)+'</td></tr>'; }).join('')
-    + '</table><div class="small">Riegel-formule: tot de halve marathon goed op gemiddelde, maar de *marathonprognose is een optimistische bovengrens: voor de helft van de recreanten 10+ min te snel (Vickers & Vertosick 2016). Reken voor Parijs op een marge erbij.</div>';
+    + '</table>'+why('Riegel-formule: tot de halve marathon goed op gemiddelde, maar de *marathonprognose is een optimistische bovengrens: voor de helft van de recreanten 10+ min te snel (Vickers & Vertosick 2016). Reken voor Parijs op een marge erbij.')+'';
     const d60 = br.km * Math.pow(3600/T, 1/1.06); h += '<div class="small" style="margin-top:6px">Drempeltempo afgeleid (≈ 1 uur wedstrijdtempo): <b>'+fmtPace(3600/d60)+'</b>. Ingesteld: <b>'+fmtPace(tp)+'</b>'+(Math.abs(3600/d60 - tp) > 8 ? ' — wijkt af; heuvelachtig parcours geeft een tragere schatting.' : '.')+'</div>'; }
   const z = [['Herstel / easy', tp/0.78, tp/0.70],['Marathontempo', tp/0.92, tp/0.88],['Drempel', tp/1.02, tp/0.98],['Interval (VO2max, 3–5 min)', tp/1.08, tp/1.05],['Snelle herhalingen (200–400 m)', tp/1.15, tp/1.11]];
+  if(v6On()) h += '<details class="v6fold"><summary>Looptempo’s en fietszones</summary>';
   h += '<table style="margin-top:8px"><tr><th>Looptempo’s</th><th class="r">min/km</th></tr>'+z.map(([n,a,b]) => '<tr><td>'+n+'</td><td class="r">'+fmtPace(a)+'–'+fmtPace(b)+'</td></tr>').join('')+'</table>';
   const fz = [['Z1 herstel',0,.55],['Z2 duur',.56,.75],['Z3 tempo',.76,.90],['Sweet spot',.88,.94],['Z4 drempel',.91,1.05],['Z5 VO2max',1.06,1.20]];
   h += '<table style="margin-top:8px"><tr><th>Fietszones (FTP '+ftp+' W)</th><th class="r">watt</th></tr>'+fz.map(([n,a,b]) => '<tr><td>'+n+'</td><td class="r">'+(a?Math.round(ftp*a):0)+'–'+Math.round(ftp*b)+'</td></tr>').join('')+'</table>';
-  h += '<div class="small">Looptempo’s als percentage van je drempelsnelheid en fietszones volgens Coggan (% FTP): schattingen, geen labwaarden. Werk FTP en drempeltempo bij onder Meer na een test.</div></div>';
+  h += why('Looptempo’s als percentage van je drempelsnelheid en fietszones volgens Coggan (% FTP): schattingen, geen labwaarden. Werk FTP en drempeltempo bij onder Meer na een test.</div>');
+  if(v6On()) h += '</details>';
   return h; }
 /* Aerobe efficiëntie: meters per hartslag op rustige, vlakke runs; mediaan per maand. Hoger = fitter.
    Label = tempo dat daarbij hoort op je rustig-grens (easyHr). Alleen zichtbaar met ontsleutelde hartslag. */
@@ -99,8 +101,8 @@ function aeroCard(){ const ref = easyHr(), t = today(); const ms = aeroMonths(ae
   if(a && b && a !== b){ const d = (b.med/a.med - 1)*100;
     h += '<div class="small" style="margin-bottom:2px">Bij hartslag '+ref+' loop je nu ± <b>'+fmtPace(60000/(b.med*ref))+'/km</b>, in '+MND[+a.m.slice(5)-1]+' was dat '+fmtPace(60000/(a.med*ref))+' ('+(d >= 0 ? '+' : '')+fmtN(d)+'% efficiënter).</div>'; }
   return h + aeroSvg(ms, ref) + '<div class="small">Meters per hartslag op rustige, vlakke runs (HF ≤ '+(ref+5)+', ≥ 5 km, geen wedstrijden). Grote stip: mediaan van de maand, met het tempo dat daarbij hoort op HF '+ref+'. Hoger is fitter. Warmte en een polsmeter maken losse runs ruisig: kijk naar de trend. Holle stip: minder dan 3 runs.</div></div>'; }
-function rInsight(){
-  $('htitle').textContent = 'Voortgang';
+function rInsight(opt){
+  if(!(opt && opt.mozart)) $('htitle').textContent = 'Voortgang';
   const t = today(); const thisMon = mondayOf(t); const weeks = []; const NW = ui.range||12; for(let i=NW-1;i>=0;i--) weeks.push(addDays(thisMon, -7*i));
   const lab = weeks.map(w => weekIdOf(w).split('-W')[1]);
   const wk = weeks.map(a => { const b = addDays(a,6); const pw = weekByStart(a); const m = matchWeek(pw);
@@ -142,18 +144,19 @@ function rInsight(){
         +'<div class="subk"><div><b>'+fmtH(cur.sec)+'</b><span>trainingstijd<br>gem. '+fmtH(avg(x=>x.sec))+'</span></div><div><b>'+fmtN(rh)+' u</b><span>fietsen<br>gem. '+fmtN(rhA)+' u</span></div><div><b>'+hs+'</b><span>harde krachtsets<br>deze week</span></div></div></div>'; }
     { const ca = coachAdvice(); if(ca.length) h += '<div class="card" id="coachadv"><div class="coachline">'+ic('progress',18)+'<div><b>Uit je regels</b><div class="v6auto" style="margin:0 0 4px">Automatisch berekend, niet door je coach beoordeeld.</div>'+ca.map(x => '<div class="advice1" style="margin-top:4px">'+x+'</div>').join('')+'</div></div></div>'; }
     { const ph = (PLAN.season||[]).find(x => x.from <= t && t <= x.to); const i = ph ? PLAN.season.indexOf(ph) : -1;
-      if(ph) h += '<div class="card" id="phasecard"><span class="small">Seizoensfase '+(i+1)+'/'+PLAN.season.length+' · t/m '+fmtDay(ph.to)+'</span><b style="display:block;font-size:17px;margin:2px 0">'+esc(ph.name)+'</b><div class="small">'+esc(ph.goal)+'</div><div class="small" style="margin-top:4px">Lopen '+ph.km[0]+'–'+ph.km[1]+' km/week'+(PLAN.season[i+1] ? ' · daarna: '+esc(PLAN.season[i+1].name) : '')+'</div><button class="btn link" data-ins="seizoen">Bekijk seizoen</button></div>'; }
-    h += reviewHtml(reviewWeek(), true);
+      if(ph && !v6On()) h += '<div class="card" id="phasecard"><span class="small">Seizoensfase '+(i+1)+'/'+PLAN.season.length+' · t/m '+fmtDay(ph.to)+'</span><b style="display:block;font-size:17px;margin:2px 0">'+esc(ph.name)+'</b><div class="small">'+esc(ph.goal)+'</div><div class="small" style="margin-top:4px">Lopen '+ph.km[0]+'–'+ph.km[1]+' km/week'+(PLAN.season[i+1] ? ' · daarna: '+esc(PLAN.season[i+1].name) : '')+'</div><button class="btn link" data-ins="seizoen">Bekijk seizoen</button></div>'; }
+    if(!v6On()) h += reviewHtml(reviewWeek(), true);
     h += loadCard();
     if(nr) h += '<div class="card nextrace"><span class="small">Volgende wedstrijd</span><b>'+esc(nr.name)+'</b><span class="small">'+fmtDay(nr.date)+' · over '+nd+' dagen</span></div>'; }
   sec('lopen'); h += tpCard() + aeroCard() + perfCard();
-  h += '<div class="card" id="mozart"><h3>Richting Mozart <span class="small">nog '+days+' dagen</span></h3>';
+  h += '\u0001MZ\u0001'; sec('mozart');   /* v4.44: in het nieuwe ontwerp staat deze kaart op Seizoen */
+  h += '<div class="card" id="mozart"><h3>Richting Mozart'+(v6On() ? '' : ' <span class="small">nog '+days+' dagen</span>')+'</h3>';
   /* v4.13 (fase 3): geen balken of percentages. Per richtlijn: je beste in de laatste 12 weken met datum, en de richtlijn als tekst.
      Een getal halen betekent niet 'klaar'; de kaart laat zien waar je staat en wanneer je het laatst deed. */
   const dy = d => d ? (fmtDay(d)+' '+d.slice(2,4)).replace(/ /g, '\u00a0') : '';
   const pr = (l, v, tg, u, f, d, ever) => '<div class="kv mzrow"><span>'+l+'<div class="small mut">richtlijn '+tg+' '+u+(ever ? ' · '+ever : '')+'</div></span><span style="text-align:right"><b>'+(v ? (f?f(v):Math.round(v))+' '+u : '—')+'</b>'+(d ? '<div class="small mut">'+dy(d)+'</div>' : '')+'</span></div>';
   const evr = (x, val) => x && x.date < MZ_SINCE ? 'beste ooit '+val+' ('+dy(x.date)+')' : '';
-  h += '<div class="small">Je beste in de laatste 12 weken (vanaf '+fmtDay(MZ_SINCE)+'), met de datum. De richtlijnen zijn voor juni; een getal halen betekent nog niet dat je klaar bent.</div>';
+  h += v6On() ? '<p class="small">Je beste in de laatste 12 weken, tegen de richtlijn voor juni.</p>' : '<div class="small">Je beste in de laatste 12 weken (vanaf '+fmtDay(MZ_SINCE)+'), met de datum. De richtlijnen zijn voor juni; een getal halen betekent nog niet dat je klaar bent.</div>';
   h += pr('Langste duurloop', longKm, MZ.longRunKm||50, 'km', v=>fmtN(v), mzNow.km && mzNow.km.date, evr(mzEver.km, mzEver.km && fmtN(mzEver.km.km)+' km'));
   h += pr('Langste tijd op de benen', longH, MZ.timeOnFeetH||8, 'u', v=>fmtN(v), mzNow.sec && mzNow.sec.date, evr(mzEver.sec, mzEver.sec && fmtN(mzEver.sec.sec/3600)+' u'));
   h += pr('Meeste hoogtemeters in een week', maxWkHm, MZ.weekVert||4000, 'm', null, mzWkTop && maxWkHm ? mzWkTop.m : null);
@@ -167,29 +170,28 @@ function rInsight(){
     h += cnt('Afdaal-/excentrische prikkels sinds nov', ecc.size, 20, eL);
     const gut = S.cardio.filter(c => !c.del && c.kh >= 60 && (c.sec||0) >= 5400 && c.date >= since); const gL = gut.map(c => c.date).sort().pop();
     h += cnt('Gut training (≥ 60 g/u, ≥ 1,5 u)', gut.length, 12, gL);
-    h += '<div class="small">Afdalen: na 10 bergaf-sessies was de spierpijn in de quadriceps na een gestandaardiseerde afdaling lager (Bontemps 2024). Maag: 2 weken dagelijks 90 g/u oefenen verminderde maagklachten (Costa 2017). Bouw dus ruim vóór juni op.</div>'; }
-  h += '<div class="small">Bron: Strava + handmatige logs.</div>';
+    h += why('Een getal halen betekent nog niet dat je klaar bent. Afdalen: na 10 bergaf-sessies was de spierpijn in de quadriceps na een gestandaardiseerde afdaling lager (Bontemps 2024). Maag: 2 weken dagelijks 90 g/u oefenen verminderde maagklachten (Costa 2017). Bouw dus ruim vóór juni op. Bron: Strava + handmatige logs.'); }
   const hilly = (STRAVA.activities||[]).filter(a => RUNS.includes(a.sport) && a.km && a.hm >= 300).map(a => ({a, t:(a.el||a.sec), ek:(a.km + a.hm/100), vph: a.hm/((a.sec)/3600), mpk: a.hm/a.km})).map(x => Object.assign(x, {rate: x.ek/(x.t/3600)})).filter(x => x.rate >= 4.5 && x.vph < 1500).sort((x,y)=> y.a.date.localeCompare(x.a.date));
   /* v4.13 (fase 3): geen tijdsvoorspelling meer. De kaart toont wat Mozart vraagt (132 effort-km binnen de limiet, incl. posten)
      naast je tempo in lange heuvelsessies (≥ 3 u, ≥ 25 hm/km, laatste 400 dagen), incl. stops. Geen kleur: een kortere sessie zegt weinig over uur 15. */
   const MZ_EK = 84 + 48, MZ_LIM = MZ.limitH || 19, MZ_REQ = MZ_EK / MZ_LIM;
   const refs = hilly.filter(x => x.t >= 3*3600 && x.mpk >= 25 && diffD(t, x.a.date) <= 400);
-  h += '<div class="banner info" style="margin-top:10px" id="mzmaat"><b>Mozart vraagt gemiddeld '+fmtN(MZ_REQ)+' effort-km/u</b>, inclusief posten<div class="small" style="color:inherit">'+MZ_EK+' effort-km (84 km + 4800 hm/100) binnen de limiet van '+MZ_LIM+' u. Dat is een gemiddelde over de hele dag, stilstand meegeteld.</div>'
+  h += '<div class="banner info" style="margin-top:10px" id="mzmaat"><b>Mozart vraagt gemiddeld '+fmtN(MZ_REQ)+' effort-km/u</b>, inclusief posten'+(v6On() ? '' : '<div class="small" style="color:inherit">'+MZ_EK+' effort-km (84 km + 4800 hm/100) binnen de limiet van '+MZ_LIM+' u. Dat is een gemiddelde over de hele dag, stilstand meegeteld.</div>')+''
     + (refs.length ? '<div class="small" style="color:inherit;margin-top:4px">Jouw lange heuvelsessies (incl. stops):<br>'+refs.slice(0,6).map(x => dy(x.a.date)+' · '+esc(x.a.name.slice(0,30))+' ('+fmtH(x.t)+'): <b>'+fmtN(x.rate)+'</b>').join('<br>')+'</div>' : '<div class="small" style="color:inherit;margin-top:4px">Nog geen heuvelsessie van ≥ 3 u om naast te leggen.</div>')
-    + '<div class="small" style="color:inherit;margin-top:4px">Geen voorspelling: een sessie van 5 u op die maat zegt nog niets over uur 15. Het meest zeggen lange wedstrijden.</div></div>';
+    + (v6On() ? why(MZ_EK+' effort-km (84 km + 4800 hm/100) binnen de limiet van '+MZ_LIM+' u: een gemiddelde over de hele dag, stilstand meegeteld. Geen voorspelling: een sessie van 5 u op die maat zegt nog niets over uur 15. Het meest zeggen lange wedstrijden.') : '<div class="small" style="color:inherit;margin-top:4px">Geen voorspelling: een sessie van 5 u op die maat zegt nog niets over uur 15. Het meest zeggen lange wedstrijden.</div>')+'</div>';
   if(hilly.length) h += '<details style="margin-top:10px"><summary><b style="font-size:15px">Klimsessies (≥ 300 hm)</b></summary><table><tr><th>Datum</th><th class="r">hm</th><th class="r">hm/u</th><th class="r">effort-km/u</th></tr>'+hilly.slice(0,6).map(x => '<tr><td>'+fmtDay(x.a.date)+' '+x.a.date.slice(2,4)+'<div class="small">'+esc(x.a.name.slice(0,34))+'</div></td><td class="r">'+x.a.hm+'</td><td class="r">'+Math.round(x.vph)+'</td><td class="r">'+fmtN(x.rate)+'</td></tr>').join('')+'</table><div class="small">hm/u = hoogtemeters per bewegend uur over de hele sessie (inclusief vlak/dalen), geen pure klimsnelheid.</div></details>';
-  h += '</div>';
+  h += '</div>'; sec('lopen');
   h += PER + '<div class="card" id="runwk"><h3>Hardlopen km/week</h3>'+barSvg(wk.map(x=>x.km), lab)+'</div>';
-  h += '<div class="card"><h3>Looptijd rustig / matig / hard</h3>'+stackSvg(splits, lab)+'<div class="small">Per ronde ingedeeld waar ronden bekend zijn (tempo t.o.v. drempel), anders per sessie op gemiddelde HF (rustig ≤ '+easyHr()+', hard ≥ 160) of tempo. Grof, maar laat het patroon zien. Richting ≥ 75–80% rustig.</div></div>';
+  h += '<div class="card"><h3>Looptijd rustig / matig / hard</h3>'+stackSvg(splits, lab)+''+why('Per ronde ingedeeld waar ronden bekend zijn (tempo t.o.v. drempel), anders per sessie op gemiddelde HF (rustig ≤ '+easyHr()+', hard ≥ 160) of tempo. Grof, maar laat het patroon zien. Richting ≥ 75–80% rustig.')+'<i hidden></i></div>';
   h += '<div class="card"><h3>Hoogtemeters/week</h3>'+barSvg(wk.map(x=>x.hm), lab)+'</div>';
-  sec('overzicht'); { const ms = ijkMeasurements(t); const G = ijkCompare(ms); const keys = Object.keys(G).sort();
+  sec(v6On() ? 'lopen' : 'overzicht'); { const ms = ijkMeasurements(t); const G = ijkCompare(ms); const keys = Object.keys(G).sort();
     const NM = {drempel:'Drempel', klim:'Klim', kracht:'Kracht'};
-    h += '<div class="card" id="ijkcard"><h3>IJkmomenten</h3><div class="small">Vergeleken binnen dezelfde vorm, alleen bij vergelijkbare omstandigheden. Een verschil telt pas als het 2× op rij dezelfde kant op gaat (HF ≥ 3 slagen, kracht ≥ 2 reps). Geen oordeel: dat doen jij en de coach.</div>';
+    h += '<div class="card" id="ijkcard"><h3>IJkmomenten</h3>'+why('Vergeleken binnen dezelfde vorm, alleen bij vergelijkbare omstandigheden. Een verschil telt pas als het 2× op rij dezelfde kant op gaat (HF ≥ 3 slagen, kracht ≥ 2 reps). Geen oordeel: dat doen jij en de coach.');
     if(!keys.length) h += '<div class="mut" style="margin-top:6px">Nog geen ijkmomenten. Drempelsessies met een vorm in de titel ("4 × 8 min") tellen vanzelf mee; klim via het plan; kracht via back squat en bankdrukken in de logger.</div>';
     for(const k of keys){ const [kind, key] = k.split('|'); const g = G[k].slice(-5).reverse();
       h += '<div style="margin-top:10px"><b>'+NM[kind]+' · '+esc(key)+'</b>'+g.map(x => '<div class="small">'+esc(ijkLine(x))+'</div>').join('')+'</div>'; }
-    h += '<div class="small" style="margin-top:8px">Aeroob: zie de kaart aerobe efficiëntie onder Lopen.</div></div>'; }
-  h += '<div class="card"><h3>Trainingsuren per week <span class="small">12 weken</span></h3>'+barSvg(w12.map(x=>x.sec/3600), l12, {fmt:v=>fmtN(v)})+'</div>';
+    h += (v6On() ? '' : '<div class="small" style="margin-top:8px">Aeroob: zie de kaart aerobe efficiëntie onder Lopen.</div>')+'</div>'; }
+  sec('overzicht'); h += '<div class="card"><h3>Trainingsuren per week <span class="small">12 weken</span></h3>'+barSvg(w12.map(x=>x.sec/3600), l12, {fmt:v=>fmtN(v)})+'</div>';
   sec('fietsen'); { const bk = weeks.map(a => actsIn(a, addDays(a,6)).filter(x => /Ride/.test(x.sport||'')).reduce((p,x) => p + (x.sec||0)/3600, 0)
       + S.cardio.filter(c => !c.del && c.sport==='bike' && c.date >= a && c.date <= addDays(a,6) && !c.sid).reduce((p,c) => p + (c.sec||0)/3600, 0));
     const rides = (STRAVA.activities||[]).filter(x => /Ride/.test(x.sport||'') && x.w).sort((p,q) => q.date.localeCompare(p.date)).slice(0,5);
@@ -224,7 +226,7 @@ function rInsight(){
       h += '</div>'; } }
   sec('lopen'); { const dr = (STRAVA.activities||[]).filter(a => a.dec != null && RUNS.includes(a.sport)).sort((p,q) => q.date.localeCompare(p.date)).slice(0,8);
     h += '<div class="card" id="drift"><h3>Duurvermogen: HF-drift lange duurlopen</h3>'+(dr.length ? '<table><tr><th>Run</th><th class="r">km</th><th class="r">drift</th></tr>'+dr.map(a => '<tr><td>'+fmtDay(a.date)+' · '+esc(a.name)+'</td><td class="r">'+fmtN(a.km)+'</td><td class="r" style="color:'+(a.dec < 5 ? 'var(--acc)' : a.dec < 8 ? 'var(--warn)' : 'var(--bad)')+'">'+fmtN(a.dec)+'%</td></tr>').join('')+'</table>' : '<div class="mut">Wordt vanaf nu elke avond berekend voor vlakke duurlopen van ≥ 75 min.</div>')
-      +'<div class="small">Hoeveel je hartslag in de tweede helft oploopt bij hetzelfde tempo (snelheid/HF, eerste 10 min niet meegeteld). Vuistregel uit de coachpraktijk: < 5% = goed aeroob fundament, > 8% = duur nog te lang of te snel voor je huidige basis. Alleen op vlakke runs; warmte, wind en voeding beïnvloeden het ook.</div></div>'; }
+      +why('Hoeveel je hartslag in de tweede helft oploopt bij hetzelfde tempo (snelheid/HF, eerste 10 min niet meegeteld). Vuistregel uit de coachpraktijk: < 5% = goed aeroob fundament, > 8% = duur nog te lang of te snel voor je huidige basis. Alleen op vlakke runs; warmte, wind en voeding beïnvloeden het ook.')+'</div>'; }
   sec('overzicht'); h += blockHtml(); sec('lopen');
   h += recordsHtml();
   const fl = S.cardio.filter(c => !c.del && (c.kh || c.wat)).sort((a,b)=> b.date.localeCompare(a.date)).slice(0,10);
@@ -233,6 +235,7 @@ function rInsight(){
   sec('end');
   { const ws = thisMon, {tg, why} = groupTargets(ws), per = weekGroupSets(ws);
     B.kracht = '<div class="card" id="grpwk"><h3>Deze week per spiergroep</h3><div class="gsg">'+MG.filter(([g]) => tg[g]).map(([g,n]) => gsCell(n, per[g]||0, tg[g], ws, t)).join('')+'</div><div class="small" style="margin-top:6px">Harde sets (RIR ≤ 4, geen opwarmsets). Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week.'+(why?' Benendoel lager: '+esc(why)+'.':'')+'</div></div>' + (B.kracht||''); }
+  { const mz = B.mozart || ''; delete B.mozart; if(opt && opt.mozart) return mz; for(const k in B) B[k] = B[k].replace('\u0001MZ\u0001', v6On() ? '' : mz); }
   B.seizoen = seasonHtml();
   const TABS = [['overzicht','Overzicht'],...(v6On() ? [] : [['seizoen','Seizoen']]),['lopen','Lopen'],['fietsen','Fiets'],['kracht','Kracht'],['lichaam','Lichaam']];
   let top = '<div class="seg" role="tablist">'+TABS.map(([k,l]) => '<button role="tab" class="'+(IT===k?'on':'')+'" data-ins="'+k+'">'+l+'</button>').join('')+'</div>';

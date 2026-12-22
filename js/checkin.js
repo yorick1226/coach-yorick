@@ -223,7 +223,7 @@ function rMeer(){
   h += '<div class="row"><select id="x_week">'+[-1,0].map(o => { const s = addDays(wk, o*7); return '<option value="'+s+'"'+(o===0?' selected':'')+'>Week '+weekIdOf(s).split('-W')[1]+' ('+fmtDay(s)+')</option>'; }).join('')+'</select></div>';
   h += '<div class="row"><button class="btn pri" id="x_text">Kopieer weektekst</button><button class="btn" id="x_json">Kopieer back-upcode</button></div>';
   h += '<textarea id="x_out" readonly style="margin-top:10px;min-height:120px" placeholder="Hier verschijnt de export."></textarea>';
-  h += '<div class="small">De back-upcode bevat geen sleutels en geen Sheet-URL. Op een nieuw toestel vul je die na herstel opnieuw in onder Instellingen.</div>';
+  h += v6On() ? '<div class="small">Zonder sleutels en Sheet-URL.</div>' : '<div class="small">De back-upcode bevat geen sleutels en geen Sheet-URL. Op een nieuw toestel vul je die na herstel opnieuw in onder Instellingen.</div>';
   h += '<div class="small">Laatste back-up: '+(st.lastBackup?fmtDay(iso(new Date(st.lastBackup))):'nooit')+'</div></div>';
   h += '<div class="card"><h3>Agenda</h3><div class="mut">Eén keer abonneren; je agenda werkt zichzelf bij (iPhone ververst periodiek, niet direct).</div>';
   h += '<div class="row"><a class="btn pri" id="ics_sub" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+base.replace(/^https?:/,'webcal:')+'ics/all.ics">📆 Abonneer op trainingsagenda</a></div></div>';
@@ -232,7 +232,7 @@ function rMeer(){
   if(st.sheetUrl) h += '<div class="row"><button class="btn" id="r_sheet">'+(ui.sheetArmed?'Bevestig: vervangen door Sheet-data':'Herstel uit Google Sheet')+'</button></div>';
   if(localStorage.getItem(KEY+'.undo')) h += '<div class="row"><button class="btn" id="r_undo">↶ Laatste herstel ongedaan maken</button></div>';
   h += '</div>';
-  h += '<div class="card"><h3>Weergave</h3><div class="small">Het nieuwe ontwerp is standaard. Liever het oude terug? Zet het hier uit; je gegevens en alle functies blijven gelijk, en je kunt altijd weer wisselen.</div>';
+  h += '<div class="card"><h3>Weergave</h3><div class="small">'+(v6On() ? 'Uitzetten geeft het oude ontwerp; je gegevens blijven gelijk.' : 'Het nieuwe ontwerp is standaard. Liever het oude terug? Zet het hier uit; je gegevens en alle functies blijven gelijk, en je kunt altijd weer wisselen.')+'</div>';
   h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div></div>';
   h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan.</div>';
   h += '<div class="row"><div><label class="f">FTP (W)</label><input id="s_ftp" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.ftp:'')+'" value="'+esc(st.ftp??'')+'"></div><div><label class="f">LTHR (bpm)</label><input id="s_lthr" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.lthr:'')+'" value="'+esc(st.lthr??'')+'"></div></div>';

@@ -667,3 +667,11 @@ html[data-look="amethyst"] .cmp b,html[data-look="amethyst"] .cmp span,html[data
 html[data-look="amethyst"] .keys>div,html[data-look="amethyst"] .keys>div>span{font-size:var(--fs-md)}
 html[data-look="amethyst"] .lims>div>b{font-size:var(--fs-2x)}
 .v6sec{font-size:var(--fs-xl,20px);font-weight:600;margin:22px 2px 8px}
+/* v4.44 Waarom? en ingeklapte tabellen */
+.v6why{margin-top:8px}
+.v6why>summary,.v6fold>summary{cursor:pointer;color:var(--pur);font-size:var(--fs-sm,13px);list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:32px}
+.v6why>summary::-webkit-details-marker,.v6fold>summary::-webkit-details-marker{display:none}
+.v6why>summary::after,.v6fold>summary::after{content:"›";transition:transform .15s}
+.v6why[open]>summary::after,.v6fold[open]>summary::after{transform:rotate(90deg)}
+.v6why>.small{margin-top:2px;line-height:1.45}
+.v6fold{margin-top:10px}

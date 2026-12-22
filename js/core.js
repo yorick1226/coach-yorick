@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.43.0';
+const APP_VERSION = '4.44.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -651,3 +651,6 @@ function loadSignals(w){ if(!w || !w.days.length) return []; const out = []; con
   const bad = []; for(let d = a; d <= b && d <= t; d = addDays(d,1)){ const y = dailyOf(d); const pm = Math.max(y.pain||0, ...Object.values(y.pains||{}).map(Number)); if((y.legs!=null && y.legs<=2) || pm >= 3) bad.push(d); }
   if(bad.length >= 2) out.push({k:'lichaam', txt:'Benen ≤ 2 of pijn ≥ 3 op '+bad.length+' dagen ('+bad.map(fmtDay).join(', ')+').'});
   return out; }
+
+/* v4.44: uitleg en bronnen in het nieuwe ontwerp achter "Waarom?"; het oude ontwerp toont ze zoals altijd */
+function why(html, style){ return v6On() ? '<details class="v6why"'+(style ? ' style="'+style+'"' : '')+'><summary>Waarom?</summary><div class="small">'+html+'</div></details>' : '<div class="small"'+(style ? ' style="'+style+'"' : '')+'>'+html+'</div>'; }
