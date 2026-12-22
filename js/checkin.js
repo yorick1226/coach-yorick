@@ -218,7 +218,7 @@ function rMeer(){
   if(st.sheetUrl) h += '<div class="row"><button class="btn" id="r_sheet">'+(ui.sheetArmed?'Bevestig: vervangen door Sheet-data':'Herstel uit Google Sheet')+'</button></div>';
   if(localStorage.getItem(KEY+'.undo')) h += '<div class="row"><button class="btn" id="r_undo">↶ Laatste herstel ongedaan maken</button></div>';
   h += '</div>';
-  h += '<div class="card"><h3>Weergave</h3><div class="small">Het nieuwe ontwerp, stap voor stap. Nu: Amethyst-kleuren en een nieuw statusblok op Vandaag. Je gegevens en alle functies blijven gelijk; terug kan altijd.</div>';
+  h += '<div class="card"><h3>Weergave</h3><div class="small">Amethyst-kleuren, een statusblok op Vandaag, een stappenteller in de logger, een weekbalk op Plan en fasestatus bij het seizoen. Wat de app zelf berekent, staat als app gemarkeerd. Je gegevens en alle functies blijven gelijk; terug kan altijd.</div>';
   h += '<div class="row"><button class="btn'+(st.look==='amethyst'?' pri':'')+'" id="s_look" aria-pressed="'+(st.look==='amethyst')+'">Nieuw ontwerp: '+(st.look==='amethyst'?'aan':'uit')+'</button></div></div>';
   h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan.</div>';
   h += '<div class="row"><div><label class="f">FTP (W)</label><input id="s_ftp" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.ftp:'')+'" value="'+esc(st.ftp??'')+'"></div><div><label class="f">LTHR (bpm)</label><input id="s_lthr" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.lthr:'')+'" value="'+esc(st.lthr??'')+'"></div></div>';

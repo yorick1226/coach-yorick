@@ -606,6 +606,10 @@ def browser_tests(cur, prev):
         p4.click('#tabs [data-tab="week"]'); p4.wait_for_selector("#v6wbar")
         wb4 = p4.evaluate("(() => { const w = weekByStart(ui.week), st = weekStats(w); return [st.sessDone, st.sessPlan]; })()")
         ok(f"{wb4[0]}" in p4.inner_text("#v6wbar") and f"van {wb4[1]}" in p4.inner_text("#v6wbar") and p4.locator(".day .sess").count() >= 1, f"plan: weekbalk met echte cijfers ({wb4[0]} van {wb4[1]} sessies), dagen blijven")
+        p4.click('#tabs [data-tab="inzicht"]'); p4.wait_for_timeout(150)
+        if p4.locator("#coachadv").count(): ok("Uit je regels" in p4.inner_text("#coachadv") and "Automatisch" in p4.inner_text("#coachadv"), "coach: berekend advies gemarkeerd als app, niet als coach")
+        p4.evaluate("go(() => { ui.tab = 'inzicht'; ui.ins = 'seizoen'; })"); p4.wait_for_timeout(200)
+        if p4.locator("#phases").count(): ok(p4.locator("#phases .v6ph.nu").count() == p4.evaluate("(PLAN.season||[]).filter(x => x.from <= today() && today() <= x.to).length"), "seizoen: fase op nu alleen als vandaag in die fase valt")
         for t_ in ("vandaag", "week", "inzicht", "meer"):
             p4.click(f'#tabs [data-tab="{t_}"]'); p4.wait_for_timeout(150); p4.screenshot(path=str(OUT/f"ui_amethyst_{t_}.png"))
         p4.wait_for_selector("#s_look"); p4.click("#s_look"); p4.wait_for_timeout(150)

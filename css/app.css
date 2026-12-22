@@ -448,3 +448,12 @@ html[data-look="amethyst"] #tfill{background:color-mix(in srgb,var(--pur) 28%,tr
 .v6m .u{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:1px}
 .v6m .t{height:3px;margin-top:6px;border-radius:2px;background:var(--line);overflow:hidden}
 .v6m .t i{display:block;height:100%;background:var(--pur)}
+/* v4.22 nieuw ontwerp, fase 5: wat de app berekent is herkenbaar als app */
+.v6auto{font-size:12px;color:var(--mut);margin-top:8px}
+html[data-look="amethyst"] .grade:not(.you){border:1px dashed var(--line);background:none}
+/* v4.22 nieuw ontwerp, fase 6: seizoen */
+html[data-look="amethyst"] .card.coach,html[data-look="amethyst"] .grade.you{background:var(--ibg);border-color:var(--iln)}
+html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grade.you span{color:var(--itx)}
+.v6ph{font-style:normal;font-size:12px;color:var(--mut);padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.v6ph.nu{color:var(--itx);border-color:var(--iln);background:var(--ibg)}
+.v6ph.gd{color:var(--moss);border-color:transparent}
