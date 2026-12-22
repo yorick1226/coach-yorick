@@ -129,7 +129,8 @@ def check_upgrade(pg, before):
     ok(all(k in after for k in before), "geen velden verloren na migratie")
 
 def features(pg, shots=True):
-    """Nieuwe functies van v2 (huidige versie)."""
+    """Nieuwe functies van v2 (huidige versie). Draait op het oude ontwerp; het nieuwe heeft een eigen blok."""
+    pg.evaluate("S.settings.look = 'classic'; save(); applyLook(); rerender()")
     # Vandaag + ochtendcheck
     tab(pg, "vandaag"); pg.wait_for_selector('[data-dly="rd"]')
     pg.fill('[data-dly="rd"]', "55"); pg.dispatch_event('[data-dly="rd"]', "change"); pg.fill('[data-dly="sl"]', "72"); pg.dispatch_event('[data-dly="sl"]', "change")
@@ -584,13 +585,12 @@ def browser_tests(cur, prev):
             for t_ in ("vandaag", "week", "inzicht", "meer"):
                 p3.click(f'#tabs [data-tab="{t_}"]'); p3.wait_for_timeout(150); p3.screenshot(path=str(OUT/f"ui_{scheme}_{t_}.png"))
             bg = p3.evaluate("getComputedStyle(document.body).backgroundColor")
-            ok(bg == "rgb(18, 22, 27)", f"{scheme}: app is altijd donker ({bg})")
+            ok(bg == "rgb(12, 13, 18)", f"{scheme}: app is altijd donker, nieuw ontwerp standaard ({bg})")
             c3.close()
         print("Weergave: Amethyst-proefpalet (v4.18)")
         c4 = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block"); p4 = c4.new_page(); p4.clock.set_fixed_time(FIXED)
         p4.goto(srv.url); p4.wait_for_selector("#tabs"); p4.click('#tabs [data-tab="meer"]'); p4.wait_for_selector("#s_look")
-        ok(p4.evaluate("JSON.parse(localStorage.getItem('yorick-coach')||'{}').settings?.look || ''") == "", "amethyst staat standaard uit")
-        p4.click("#s_look"); p4.wait_for_timeout(150)
+        ok(p4.evaluate("v6On()") and "aan" in p4.inner_text("#s_look"), "nieuw ontwerp staat standaard aan")
         bg4 = p4.evaluate("getComputedStyle(document.body).backgroundColor")
         ok(bg4 == "rgb(12, 13, 18)" and p4.evaluate("document.documentElement.dataset.look") == "amethyst", f"amethyst aan ({bg4})")
         p4.reload(); p4.wait_for_selector("#tabs")
@@ -686,7 +686,9 @@ def browser_tests(cur, prev):
         for t_ in ("vandaag", "week", "inzicht", "meer"):
             p4.click(f'#tabs [data-tab="{t_}"]'); p4.wait_for_timeout(150); p4.screenshot(path=str(OUT/f"ui_amethyst_{t_}.png"))
         p4.wait_for_selector("#s_look"); p4.click("#s_look"); p4.wait_for_timeout(150)
-        ok(p4.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(18, 22, 27)", "amethyst uit: huidig palet terug")
+        ok(p4.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(18, 22, 27)", "nieuw ontwerp uit: oude palet terug")
+        p4.reload(); p4.wait_for_selector("#tabs")
+        ok(p4.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(18, 22, 27)" and p4.evaluate("JSON.parse(localStorage.getItem('yorick-coach')).settings.look") == "classic", "oude ontwerp blijft gekozen na herladen")
         c4.close()
         b.close()
         print("WebKit (Safari-engine)")

@@ -2,7 +2,7 @@
    Leest dezelfde data en regels als de rest van de app; voegt geen regels of data toe.
    Fase 2: statusblok op Vandaag (wijzerplaat, oordeel, vitale cijfers tegen jouw normaal). */
 
-function v6On(){ return S.settings.look === 'amethyst'; }
+function v6On(){ return S.settings.look !== 'classic'; }
 
 /* wijzerplaat 0–100 met jouw normaal (gemiddelde ± sd uit baseline(), dezelfde grens die het advies gebruikt) */
 function v6Dial(v, band, low){

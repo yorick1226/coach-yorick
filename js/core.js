@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.31.0';
+const APP_VERSION = '4.32.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -123,8 +123,9 @@ function migrate(o){
 }
 function load(){ try { return migrate(JSON.parse(localStorage.getItem(KEY))); } catch(e){ return blank(); } }
 let S = load();
-/* v4.18: weergave. '' = huidig palet, 'amethyst' = proefpalet (fase 1 van het V6-ontwerp). Alleen kleurwaarden, geen andere opmaak. */
-function applyLook(){ const on = S.settings.look === 'amethyst'; document.documentElement.dataset.look = on ? 'amethyst' : '';
+/* weergave. '' of 'amethyst' = nieuw ontwerp (standaard sinds v4.32), 'classic' = oude ontwerp, zelf gekozen in Meer → Weergave. */
+/* v4.32: het nieuwe ontwerp is standaard; alleen 'classic' (zelf uitgezet) geeft het oude */
+function applyLook(){ const on = S.settings.look !== 'classic'; document.documentElement.dataset.look = on ? 'amethyst' : '';
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || m.content; }
 applyLook();
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Opslaan mislukt: '+e.message); } }
