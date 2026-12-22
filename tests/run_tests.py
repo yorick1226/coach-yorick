@@ -644,6 +644,7 @@ def browser_tests(cur, prev):
         ok("ochtendcheck" not in p4.inner_text("#v6h1") and p4.locator("#v6status .v6dn").text_content() == "82", f"nieuw ontwerp: na check oordeel en wijzerplaat ({p4.inner_text('#v6h1')})")
         ok(p4.locator("#dailysum").count() == 0 and p4.locator("#v6status [data-mcheck]").count() == 1, "nieuw ontwerp: check samengevat in het statusblok, wijzigen blijft mogelijk")
         ok(p4.locator(".day.today .v6spec").count() == 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessie als specificatie, weekstrip blijft")
+        ok(p4.evaluate("(() => { const s = document.querySelector('#view .strip'), d = document.querySelector('#view .day.today'); return !!s && !!d && !!(s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()"), "vandaag: deze week staat boven de training van vandaag")
         sp0 = p4.locator(".v6spec").first.get_attribute("id")[len("v6spec_"):]
         ok(p4.locator(f'.v6spec [data-done="{sp0}"]').count() == 1 and p4.locator(f'.v6spec .v6cta [data-open="{sp0}"]').count() == 1, "sessiekaart: afvinken en details bereikbaar")
         p4.click(f'.v6spec .v6cta [data-open="{sp0}"]'); p4.wait_for_timeout(120)

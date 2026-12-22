@@ -262,7 +262,7 @@ function rToday(){
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);
   const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = v6 ? ((dx.rd!=null || dx.sl!=null) ? dailyCard(d, isT, true) : diaryCard(d)) : '';
-  if(v6){ h += v6Status(d, items, m) + (wide ? '' : chk); }
+  if(v6){ h += v6Status(d, items, m) + (wide ? '' : chk) + '<div class="secttl" id="v6wkttl">Deze week</div>'+weekStrip(mondayOf(d), d, 'day'); }   /* v4.45: deze week direct onder de status */
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
   else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !['rest','mobility'].includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }
@@ -282,7 +282,6 @@ function rToday(){
   const tm = addDays(d,1); const items2 = weekItems(weekByStart(mondayOf(tm))).filter(i => i.date===tm);
   if(items2.length) h += '<div class="secttl">'+(isT?'Morgen':fmtDay(tm))+'</div><div class="list" id="tomorrow">'+items2.map(i => '<div class="li">'+(TYPE_ICON[i.s.t]||'')+' <span>'+esc(i.s.title)+'</span><span class="r">'+esc(planLine(i.s))+'</span></div>').join('')+'</div>';
   if(!isT) h += '<div class="row"><button class="btn" data-strip="'+t+'" data-mode="day">↩ Terug naar vandaag</button></div>';
-  if(v6) h += '<div class="secttl">Deze week</div>'+weekStrip(mondayOf(d), d, 'day');
   if(wide) h = '<div class="v6cols"><div class="v6col">'+h.slice(0, cut)+'</div><div class="v6col side">'+chk+h.slice(cut)+'</div></div>';
   $('view').innerHTML = h;
 }
