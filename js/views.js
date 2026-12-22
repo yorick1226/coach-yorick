@@ -409,13 +409,15 @@ function rowsFor(s, e, code, now, prev, sug){ const rk = s.id+'|'+code, u = unit
 function setTable(s, e, code, now, prev, sug){ const u = unitOf(code), X = EXN(code); const {R, hasKg, rk} = rowsFor(s, e, code, now, prev, sug);
   const ul = u==='kg' ? 'reps' : u==='s' ? 'sec' : u; let h = '';
   if(hasKg) h += '<div class="small kgl">'+kgLabel(code)+'</div>';
-  h += '<div class="stab'+(hasKg?'':' nokg')+'"><div class="sh"><span>Set</span><span>Vorige</span>'+(hasKg?'<span>kg</span>':'')+'<span>'+ul+'</span><span></span></div>';
+  const showT = !v6On() || now.length;
+  if(showT) h += '<div class="stab'+(hasKg?'':' nokg')+'"><div class="sh"><span>Set</span><span>Vorige</span>'+(hasKg?'<span>kg</span>':'')+'<span>'+ul+'</span><span></span></div>';
   let wn = 0, kn = 0; const pvStr = x => x ? (x.kg?fmtKg(x.kg)+'×':'')+x.reps : '–';
   for(const x of now){ const lab = x.wu ? 'W'+(++wn) : String(++kn); const p = prev && !x.wu ? prev[kn-1] : null;
     h += '<div class="sr ok'+(x.wu?' wu':'')+'"><span class="sn">'+lab+'</span><span class="pv">'+pvStr(p)+'</span>'+(hasKg?'<span class="v">'+(x.kg!=null?fmtKg(x.kg):'–')+'</span>':'')+'<span class="v">'+x.reps+(x.rir!=null?'<i>@'+x.rir+'</i>':'')+'</span><button class="sx" data-del="'+x.id+'" aria-label="Set verwijderen">×</button></div>'; }
-  R.forEach((r, k) => { const p = prev ? prev[kn + k] || null : null; const lab = r.wu ? 'W' : String(kn + k + 1);
+  const v6 = v6On();
+  if(!v6) R.forEach((r, k) => { const p = prev ? prev[kn + k] || null : null; const lab = r.wu ? 'W' : String(kn + k + 1);
     h += '<div class="sr'+(r.wu?' wu':'')+'" data-row="'+rk+'|'+k+'"><button class="sn" data-rwu="'+rk+'|'+k+'" aria-label="Opwarmset aan/uit">'+lab+'</button><span class="pv">'+pvStr(p)+'</span>'+(hasKg?'<input type="text" inputmode="decimal" data-rkg="'+rk+'|'+k+'" value="'+esc(r.kg==null?'':String(r.kg).replace('.', ','))+'" placeholder="'+(X.eq==='bw'?'0':'kg')+'">':'')+'<input type="text" inputmode="numeric" data-rreps="'+rk+'|'+k+'" value="'+esc(r.reps==null?'':String(r.reps))+'"><button class="sok" data-rset="'+code+'" data-k="'+k+'" aria-label="Set loggen">✓</button></div>'; });
-  h += '</div>'+v6StepBar(s, e, code, R, hasKg, rk, kn)+'<div class="row" style="margin-top:6px"><button class="btn link" data-raddrow="'+rk+'">＋ Set</button>'+(R.length ? '<button class="btn sm" data-asplan="'+code+'">✓ Rest zoals voorgesteld</button>' : '')+'</div><div class="small">Tik het setnummer voor een opwarmset (W).</div>';
+  h += (showT ? '</div>' : '')+v6StepBar(s, e, code, R, hasKg, rk, kn, prev)+'<div class="row" style="margin-top:6px"><button class="btn link" data-raddrow="'+rk+'">＋ Set</button>'+(R.length ? '<button class="btn sm" data-asplan="'+code+'">✓ Rest zoals voorgesteld</button>' : '')+'</div>'+(v6 ? '' : '<div class="small">Tik het setnummer voor een opwarmset (W).</div>');
   if(u==='kg' && e.rir!==0){ const sel = ui.rir[rk] ?? e.rir; h += '<div class="rirrow"><span class="small">RIR volgende set'+infoBtn('rir')+'</span><div class="chips xs">'+[0,1,2,3,4].map(r => '<button class="chip'+(r===sel?' on':'')+'" data-rir="'+rk+'" data-v="'+r+'">'+r+'</button>').join('')+'</div></div>'+infoBox('rir'); }
   if(X.eq==='bb' && R[0] && R[0].kg > 20){ const pl = plates(Number(R[0].kg)); if(pl) h += '<div class="small plates">🏋 '+pl+'</div>'; }
   return h; }

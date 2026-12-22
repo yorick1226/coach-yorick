@@ -484,3 +484,14 @@ html[data-look="amethyst"] .card.coach .eyebrow,html[data-look="amethyst"] .grad
 .v6spec + .sess.hero{margin-top:-6px}
 .v6was{color:var(--mut)!important;text-decoration:line-through;text-decoration-thickness:1px}
 .v6cta .btn{white-space:nowrap}
+/* v4.25 logger opgeruimd: stappenteller is de invoer */
+.v6sh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v6sh .v6pv{font-size:12px;color:var(--mut)}
+.v6sh .v6wu{margin-left:auto;min-height:36px;font-size:13px}
+.v6step.wu{border-color:color-mix(in srgb,var(--warn) 50%,var(--line))}
+.v6step.wu .v6sh span:first-child{color:var(--warn)}
+.v6in{min-height:48px;width:100%;min-width:0;text-align:center;font-size:26px;font-weight:350;font-stretch:108%;font-variant-numeric:tabular-nums;padding:4px;background:var(--inp);border:1px solid var(--line);border-radius:12px;color:var(--tx)}
+.v6next{margin:8px 0 0;font-size:12px;color:var(--mut)}
+.v6sg.two{grid-template-columns:1fr;gap:6px}
+.v6sg.two .v6sc{grid-template-columns:44px 52px minmax(0,1fr) 52px}
+.v6sg.two .v6sc .l{grid-column:auto;font-size:13px}

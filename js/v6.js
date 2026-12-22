@@ -65,26 +65,32 @@ function v6Status(d, items, m){
     + '</div></section>';
 }
 
-/* Fase 3: logger. Grote stappenteller voor de eerstvolgende set. Stuurt de bestaande invoervelden van die rij aan
-   (zelfde opslag, zelfde logSet); voegt geen eigen data toe. */
-function v6StepBar(s, e, code, R, hasKg, rk, doneN){
+/* Fase 3 (v4.25 opgeruimd): logger. In het nieuwe ontwerp ís de stappenteller de invoer van de eerstvolgende set:
+   hij bevat de echte velden [data-rkg]/[data-rreps] en de echte [data-rset] van rij 0. De tabel toont alleen gelogde sets
+   plus een korte regel met wat er nog komt. Zelfde opslag, zelfde logSet, zelfde kg-doorvoer. */
+function v6StepBar(s, e, code, R, hasKg, rk, doneN, prev){
   if(!v6On() || !R.length) return '';
   const r = R[0], X = EXN(code), u = unitOf(code), ul = u==='kg' ? 'reps' : u==='s' ? 'sec' : u;
-  const f = v => v==null || v==='' ? '–' : String(v).replace('.', ',');
-  const cell = (fld, lbl, v) => '<div class="v6sc"><span class="l">'+lbl+'</span><button class="v6b" data-v6st="'+rk+'|'+fld+'|-1" aria-label="'+lbl+' omlaag">−</button><output data-v6o="'+rk+'|'+fld+'">'+f(v)+'</output><button class="v6b" data-v6st="'+rk+'|'+fld+'|1" aria-label="'+lbl+' omhoog">+</button></div>';
-  return '<div class="v6step" id="v6step_'+esc(code)+'"><div class="v6sh">'+(r.wu ? 'Opwarmset' : 'Set '+(doneN+1)+' van '+Math.max(e.s||0, doneN+R.filter(x => !x.wu).length))+'</div>'
-    + '<div class="v6sg">'+(hasKg ? cell('kg', 'kg', r.kg) : '')+cell('reps', ul, r.reps)+'</div>'
-    + '<button class="btn pri v6log" data-v6log="'+esc(code)+'">Log set</button></div>';
+  const p = prev && !r.wu ? prev[doneN] || null : null;
+  const cell = (fld, lbl, inp) => '<div class="v6sc"><label class="l" for="v6i_'+esc(rk)+'_'+fld+'">'+lbl+'</label><button class="v6b" data-v6st="'+rk+'|'+fld+'|-1" aria-label="'+lbl+' omlaag">−</button>'+inp+'<button class="v6b" data-v6st="'+rk+'|'+fld+'|1" aria-label="'+lbl+' omhoog">+</button></div>';
+  const kgI = '<input id="v6i_'+esc(rk)+'_kg" class="v6in" type="text" inputmode="decimal" data-rkg="'+rk+'|0" value="'+esc(r.kg==null?'':String(r.kg).replace('.', ','))+'" placeholder="'+(X.eq==='bw'?'0':'kg')+'">';
+  const rpI = '<input id="v6i_'+esc(rk)+'_reps" class="v6in" type="text" inputmode="numeric" data-rreps="'+rk+'|0" value="'+esc(r.reps==null?'':String(r.reps))+'">';
+  const total = Math.max(e.s||0, doneN+R.filter(x => !x.wu).length);
+  const rest = R.slice(1);
+  return '<div class="v6step sr'+(r.wu?' wu':'')+'" id="v6step_'+esc(code)+'">'
+    + '<div class="v6sh"><span>'+(r.wu ? 'Opwarmset' : 'Set '+(doneN+1)+' van '+total)+'</span>'
+    + (p ? '<span class="v6pv">vorige keer '+(p.kg?fmtKg(p.kg)+' × ':'')+p.reps+'</span>' : '')
+    + '<button class="btn link v6wu" data-rwu="'+rk+'|0" aria-pressed="'+!!r.wu+'">'+(r.wu ? 'Werkset' : 'Opwarmset')+'</button></div>'
+    + '<div class="v6sg'+(hasKg ? ' two' : '')+'">'+(hasKg ? cell('kg', 'kg', kgI) : '')+cell('reps', ul, rpI)+'</div>'
+    + '<button class="btn pri v6log" data-rset="'+code+'" data-k="0">Log set '+(r.wu ? 'W' : doneN+1)+'</button>'
+    + (rest.length ? '<p class="v6next">Daarna: '+rest.map(x => (x.wu?'W ':'')+(hasKg && x.kg!=null ? fmtKg(x.kg)+' × ' : '')+(x.reps??'–')).join(', ')+'</p>' : '')
+    + '</div>';
 }
-function v6Step(ds){ const [sid, c, fld, dir] = ds.v6st.split('|'); const k = 0;
-  const inp = document.querySelector('[data-r'+(fld==='kg'?'kg':'reps')+'="'+sid+'|'+c+'|'+k+'"]'); if(!inp) return;
+function v6Step(ds){ const [sid, c, fld, dir] = ds.v6st.split('|');
+  const inp = document.querySelector('[data-r'+(fld==='kg'?'kg':'reps')+'="'+sid+'|'+c+'|0"]'); if(!inp) return;
   const st = fld==='kg' ? (EXN(c).inc || 1) : 1; const cur = num(inp.value);
   let v = (cur==null ? 0 : cur) + Number(dir)*st; v = Math.max(0, Math.round(v*100)/100);
-  inp.value = String(v).replace('.', ','); inp.dispatchEvent(new Event('input', {bubbles:true}));
-  const o = document.querySelector('[data-v6o="'+sid+'|'+c+'|'+fld+'"]'); if(o) o.textContent = String(v).replace('.', ','); }
-function v6Log(code){ const b = document.querySelector('[data-rset="'+code+'"][data-k="0"]'); if(b) b.click(); }
-document.addEventListener('input', ev => { const ds = (ev.target && ev.target.dataset) || {}; const key = ds.rkg || ds.rreps; if(!key || !v6On()) return;
-  const [sid, c, k] = key.split('|'); if(k !== '0') return; const o = document.querySelector('[data-v6o="'+sid+'|'+c+'|'+(ds.rkg?'kg':'reps')+'"]'); if(o) o.textContent = ev.target.value || '–'; });
+  inp.value = String(v).replace('.', ','); inp.dispatchEvent(new Event('input', {bubbles:true})); }
 
 /* Fase 4: Plan. Weekbalk met wat gedaan is tegen wat gepland staat. Alleen cijfers die al in weekStats/weekDone/intensitySplit zitten. */
 function v6WeekBar(w){

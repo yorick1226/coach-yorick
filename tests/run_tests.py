@@ -613,12 +613,18 @@ def browser_tests(cur, prev):
         fld = "kg" if hask else "reps"; sel = f'[data-r{fld}="{rk0}"]'
         v0 = float((p4.input_value(sel) or "0").replace(",", ".")); p4.click(f'[data-v6st="2026-11-17-b|{stc}|{fld}|1"]'); p4.click(f'[data-v6st="2026-11-17-b|{stc}|{fld}|1"]')
         v1 = float(p4.input_value(sel).replace(",", "."))
-        ok(v1 > v0 and p4.locator(f'[data-v6o="2026-11-17-b|{stc}|{fld}"]').inner_text().replace(",", ".") == p4.input_value(sel).replace(",", "."), f"logger: stappenteller past de setrij aan ({fld} {v0} → {v1})")
+        ok(v1 > v0, f"logger: stappenteller verhoogt de waarde ({fld} {v0} → {v1})")
+        ok(p4.locator(f'[data-rreps="2026-11-17-b|{stc}|0"]').count() == 1 and p4.locator(f'#ex_{stc} .stab [data-rreps]').count() == 0, "logger: één invoer per set, geen dubbele rijen")
         p4.screenshot(path=str(OUT/"ui_amethyst_logger.png"))
-        p4.click(f'[data-v6log="{stc}"]'); p4.wait_for_timeout(150)
+        p4.click(f'#v6step_{stc} [data-rset="{stc}"]'); p4.wait_for_timeout(150)
         st4 = store(p4).get("sets", []); last = st4[-1] if st4 else {}
         ok(len(st4) == n0 + 1 and last.get("code") == stc and float(last.get(fld if fld == "kg" else "reps") or 0) == v1, "logger: Log set bewaart de set in hetzelfde formaat")
         ok(p4.locator("#timer.show").count() == 1 or not exfor_rest(p4, stc), "logger: rusttimer start na set")
+        ok(p4.locator(f'#ex_{stc} .stab .sr.ok').count() >= 1 and p4.locator(f'#v6step_{stc}').count() == 1, "logger: gelogde set staat in de tabel, stappenteller schuift door")
+        if p4.locator(f'[data-rreps="2026-11-17-b|{stc}|0"]').count():
+            p4.fill(f'[data-rreps="2026-11-17-b|{stc}|0"]', "12"); n1 = len(store(p4).get("sets", []))
+            p4.click(f'#v6step_{stc} [data-rset="{stc}"]'); p4.wait_for_timeout(150)
+            ok(len(store(p4).get("sets", [])) == n1 + 1 and store(p4)["sets"][-1].get("reps") == 12, "logger: getypte waarde wordt gelogd")
         p4.click('#tabs [data-tab="week"]'); p4.wait_for_selector("#v6wbar")
         wb4 = p4.evaluate("(() => { const w = weekByStart(ui.week), st = weekStats(w); return [st.sessDone, st.sessPlan]; })()")
         ok(f"{wb4[0]}" in p4.inner_text("#v6wbar") and f"van {wb4[1]}" in p4.inner_text("#v6wbar") and p4.locator(".day .sess").count() >= 1, f"plan: weekbalk met echte cijfers ({wb4[0]} van {wb4[1]} sessies), dagen blijven")

@@ -89,7 +89,6 @@ document.addEventListener('click', ev => {
   if(ds.rep){ logSet(ds.rep, Number(ds.r)); return; }
   if(ds.v6keep){ ui.v6kept[ds.v6keep] = true; toast('Plan blijft staan'); rerender(); return; }
   if(ds.v6st){ v6Step(ds); return; }
-  if(ds.v6log){ v6Log(ds.v6log); return; }
   if(ds.rset){ const c = ds.rset, k = Number(ds.k), rk = ui.sid+'|'+c; const R = ui.rv[rk] || []; const r = R[k] || {};
     const row = b.closest('.sr'); const ki = row && row.querySelector('[data-rkg]'), ri = row && row.querySelector('[data-rreps]');
     const kg = ki ? num(ki.value) : null, reps = num(ri && ri.value); if(reps==null){ toast('Vul '+(unitOf(c)==='kg'?'reps':'een waarde')+' in'); return; }
