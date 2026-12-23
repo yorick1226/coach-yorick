@@ -134,7 +134,7 @@ function rtDef(id, d){ d = d || today();
   if(!lvl) return r; return Object.assign({}, r, {lvl, items: r.items.map(it => it.sec ? Object.assign({}, it, {sec: it.sec + 10*lvl}) : it)}); }
 function rtSteps(r){ const st = [];
   for(const it of r.items){ const ei = exInfo(it); const sets = it.sets||1, sides = it.side ? ['links','rechts'] : [null]; const n = sets*sides.length; let k = 0;
-    for(let a=0;a<sets;a++) for(const sd of sides){ k++; st.push({n:ei.n, how:ei.how, q:ei.q, cue:it.cue||'', sec:it.sec||0, reps:it.reps||'', side:sd, set: sets>1 ? 'set '+(a+1)+'/'+sets : '', rest: (it.rest && k<n) ? it.rest : 0}); } }
+    for(let a=0;a<sets;a++) for(const sd of sides){ k++; st.push({k:it.k, n:ei.n, how:ei.how, q:ei.q, cue:it.cue||'', sec:it.sec||0, reps:it.reps||'', side:sd, set: sets>1 ? 'set '+(a+1)+'/'+sets : '', rest: (it.rest && k<n) ? it.rest : 0}); } }
   return st; }
 function rtList(r){ return '<ol class="small" style="margin:6px 0 0 18px;padding:0">'+r.items.map(it => { const ei = exInfo(it); return '<li style="margin:4px 0">'+esc(ei.n)+' · '+esc(it.sec ? (it.sets?it.sets+' × ':'')+it.sec+' s' : (it.sets?it.sets+' × ':'')+(it.reps||''))+(it.side?' per kant':'')+' <a href="'+VID(ei.q)+'" target="_blank" rel="noopener">▶ video</a></li>'; }).join('')+'</ol>'; }
 function rtDone(date, key){ return !!((S.rt[date]||{})[key]); }
@@ -208,6 +208,7 @@ function rpEnter(i, afterRest){ const p = ui.rp; p.i = i; const st = p.steps[i];
   p.paused = false; rpRender(); }
 function rpTick(){ const p = ui.rp; if(!p || p.paused || !p.end) return; const left = p.end - Date.now();
   if(left <= 0){ const st = p.steps[p.i];
+    if(navigator.vibrate) navigator.vibrate(150);   /* v4.58: ook voelbaar als de telefoon op de mat ligt */
     if(p.phase==='prep'){ beep(); p.phase = 'work'; p.end = Date.now() + st.sec*1000; }
     else if(p.phase==='work'){ beep(); if(st.rest){ p.phase = 'rest'; p.end = Date.now() + st.rest*1000; } else return rpEnter(p.i+1, false); }
     else if(p.phase==='rest'){ const nx = p.steps[p.i+1]; return rpEnter(p.i+1, !!(nx && nx.sec)); } }
@@ -227,6 +228,7 @@ function rpRender(){ const p = ui.rp; if(!p) return; const st = p.steps[p.i]; co
   $('rp').innerHTML = '<div class="rpt"><span>'+esc(p.r.n)+' · '+(p.i+1)+'/'+p.steps.length+'</span><button class="btn sm" data-rp="stop">✕ Stop</button></div>'
     +'<div class="rpbar"><i style="width:'+Math.round(p.i/p.steps.length*100)+'%"></i></div>'
     +'<div class="rpn">'+esc(st.n)+'</div><div class="rps">'+[st.side, st.set].filter(Boolean).join(' · ')+'</div>'
+    +(typeof figHtml === 'function' ? figHtml(st, p.phase) : '')
     +'<div class="rpcue">'+(st.how.length ? '<ol style="margin:0 0 6px 18px;padding:0">'+st.how.map(x => '<li>'+esc(x)+'</li>').join('')+'</ol>' : '')+(st.cue && !st.how.includes(st.cue) ? '<div class="small">'+esc(st.cue)+'</div>' : '')+'<a class="btn sm" style="margin-top:8px;display:inline-flex;align-items:center" href="'+VID(st.q)+'" target="_blank" rel="noopener">▶ Bekijk video</a>'+(p.i===0 && p.r.note ? '<div class="small" style="margin-top:8px;color:var(--warn)">'+esc(p.r.note)+'</div>' : '')+'</div>'
     + big + '<div class="rpph">'+ph+'</div>'
     +'<div class="rpnext">'+(nx ? 'Hierna: '+esc(nx.n)+[nx.side, nx.set].filter(Boolean).map(z=>' · '+z).join('') : 'Laatste oefening')+'</div>'

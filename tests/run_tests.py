@@ -178,6 +178,12 @@ def features(pg, shots=True, v6=False):
     mob = pg.evaluate("chooseMob('2026-11-17')"); ok(mob and mob["id"].startswith("MOB_") and mob["why"], f"mobiliteit op maat gekozen: {mob}")
     ok(pg.evaluate("rtDef('MOB_LANG','2026-11-17').parts.length") == 3, "Mobiliteit compleet = 3 gebieden")
     pg.click('#rtcard [data-rtstart^="RUG"]'); ok(pg.is_visible("#rp") and "Cat-cow" in pg.inner_text("#rp"), "routinespeler opent")
+    if v6:
+        pg.wait_for_timeout(150)
+        ok(pg.locator("#rpfig[data-k='catcow'] svg .fg path").count() >= 8 and pg.locator("#rpfig figcaption").count() == 1, "routinespeler: bewegende figuur bij cat-cow")
+        fk = pg.evaluate("['catcow','curlup','sideplank','birddog','bridge'].every(k => FIG[k] && Object.keys(FIG[k].A).every(j => FIG[k].B[j]))")
+        ok(fk, "figuren: alle vijf rugoefeningen hebben twee volledige houdingen")
+    else: ok(pg.locator("#rpfig").count() == 0, "oud ontwerp: routinespeler zonder figuur")
     pg.click('[data-rp="next"]'); ok("McGill" in pg.inner_text("#rp") and "Klaar maken" in pg.inner_text("#rp"), "timed oefening met aftellen")
     ok(pg.locator('#rp a[href*="youtube.com/results"]').count() == 1 and "handen onder je onderrug" in pg.inner_text("#rp").lower(), "uitleg + video in speler")
     for _ in range(40):

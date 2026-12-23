@@ -502,3 +502,38 @@ function v6MeerTop(){ const t = today(), st = S.settings, dx = dailyOf(t), mchk 
     + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">◉</span><span class="v6mt"><b>Oura via je Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : st.oura ? 'laatst opgehaald '+esc(ag(st.ouraLast)) : 'uit')+'</span></span></div>'
     + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⇅</span><span class="v6mt"><b>Google Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : S.queue.length ? S.queue.length+' wijziging(en) wachten op sync' : 'alles verstuurd')+'</span></span></div></section>';
   return h; }
+
+/* v4.58 proef: bewegende figuur in de routinespeler (alleen nieuw ontwerp).
+   Per oefening twee houdingen (gewrichten in een vlak van 220×120, hoofd links, vloer y=104).
+   Herhalingen: de figuur beweegt heen en weer. Houden (sec): klaar maken = beweging voordoen, bezig = eindhouding vast.
+   Kant rechts = gespiegeld. Bij 'minder beweging' staat de eindhouding stil. Getekend, geen beelden van derden. */
+const FIG = (() => {
+  const quad = {N:[70,64], P:[140,64], E1:[70,84], W1:[70,103], E2:[76,84], W2:[76,103], K1:[140,103], F1:[176,103], K2:[146,103], F2:[182,103]};
+  const sup = {N:[60,98], P:[116,98], H:[40,94], E1:[84,103], W1:[106,102], E2:[86,103], W2:[108,102]};
+  return {
+    catcow: {per:4, A:Object.assign({}, quad, {C:[105,40], H:[52,82]}), B:Object.assign({}, quad, {N:[70,66], P:[140,66], C:[105,86], H:[50,50]}), cue:'Rond omhoog, dan rustig hol. Klein en zonder pijn.'},
+    curlup: {per:5, A:Object.assign({}, sup, {C:[88,98], K1:[150,72], F1:[172,103], K2:[156,99], F2:[198,100]}), B:Object.assign({}, sup, {N:[66,87], H:[49,79], C:[92,95], K1:[150,72], F1:[172,103], K2:[156,99], F2:[198,100]}), cue:'Alleen hoofd en schouders een paar cm. Rug blijft hol op je handen.'},
+    sideplank: {per:4, A:{H:[48,64], N:[60,78], C:[90,90], P:[120,100], E1:[60,103], W1:[88,103], E2:[84,78], W2:[112,90], K1:[152,101], F1:[188,102], K2:[152,98], F2:[188,99]},
+      B:{H:[48,64], N:[60,78], C:[90,83], P:[120,88], E1:[60,103], W1:[88,103], E2:[86,70], W2:[116,82], K1:[154,95], F1:[188,102], K2:[154,92], F2:[188,99]}, cue:'Heup omhoog tot je lijf één rechte lijn is.'},
+    birddog: {per:5, A:Object.assign({}, quad, {C:[105,62], H:[50,62]}), B:Object.assign({}, quad, {C:[105,62], H:[50,62], E1:[48,63], W1:[24,61], K2:[172,63], F2:[206,61]}), hi:['leg2'], cue:'Arm en tegenovergesteld been lang, bekken blijft stil.'},
+    bridge: {per:4, A:Object.assign({}, sup, {C:[88,98], E1:[86,103], W1:[110,103], E2:[88,103], W2:[112,103], K1:[148,70], F1:[166,103], K2:[152,72], F2:[170,103]}),
+      B:Object.assign({}, sup, {P:[115,79], C:[88,89], E1:[86,103], W1:[110,103], E2:[88,103], W2:[112,103], K1:[152,66], F1:[166,103], K2:[156,68], F2:[170,103]}), cue:'Billen aanspannen, heup omhoog tot schouder, heup en knie op één lijn.'}
+  }; })();
+function figHtml(st, phase){ if(!v6On() || !FIG[st.k]) return '';
+  return '<figure class="rpfig" id="rpfig" data-k="'+st.k+'" data-ph="'+phase+'" data-hold="'+(st.sec ? 1 : 0)+'" data-side="'+(st.side||'')+'" aria-label="'+esc(FIG[st.k].cue)+'">'
+    + '<svg viewBox="0 0 220 120" role="img" aria-hidden="true"><line class="fl" x1="6" y1="107" x2="214" y2="107"/><g class="fg"></g></svg>'
+    + '<figcaption>'+esc(FIG[st.k].cue)+'</figcaption></figure>'; }
+function figPose(A, B, t){ const o = {}; for(const k in A){ const b = B[k] || A[k]; o[k] = [A[k][0] + (b[0]-A[k][0])*t, A[k][1] + (b[1]-A[k][1])*t]; } return o; }
+function figDraw(){ const el = document.getElementById('rpfig'); if(!el){ figDraw.on = false; return; } requestAnimationFrame(figDraw);
+  const f = FIG[el.dataset.k]; if(!f) return; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hold = el.dataset.hold === '1' && el.dataset.ph === 'work';
+  const t = still || hold ? 1 : (1 - Math.cos(2*Math.PI*(performance.now()/1000)/f.per))/2;
+  const p = figPose(f.A, f.B, t); const C = p.C || [(p.N[0]+p.P[0])/2, (p.N[1]+p.P[1])/2];
+  const L = (a, b, c) => '<path class="'+c+'" d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+' L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'"/>';
+  const lc = n => (f.hi||[]).includes(n) ? 'bd' : 'far';
+  const g = el.querySelector('.fg'); if(el.dataset.side === 'rechts') g.setAttribute('transform', 'translate(220 0) scale(-1 1)'); else g.removeAttribute('transform');
+  g.innerHTML = L(p.N, p.E2, 'far')+L(p.E2, p.W2, 'far')+L(p.P, p.K2, lc('leg2'))+L(p.K2, p.F2, lc('leg2'))
+    + '<path class="bd" d="M'+p.N[0].toFixed(1)+' '+p.N[1].toFixed(1)+' Q'+C[0].toFixed(1)+' '+C[1].toFixed(1)+' '+p.P[0].toFixed(1)+' '+p.P[1].toFixed(1)+'"/>'
+    + L(p.N, p.H, 'bd')+'<circle class="hd" cx="'+p.H[0].toFixed(1)+'" cy="'+p.H[1].toFixed(1)+'" r="9"/>'
+    + L(p.P, p.K1, 'bd')+L(p.K1, p.F1, 'bd')+L(p.N, p.E1, 'bd')+L(p.E1, p.W1, 'bd'); }
+new MutationObserver(() => { if(!figDraw.on && document.getElementById('rpfig')){ figDraw.on = true; requestAnimationFrame(figDraw); } }).observe(document.documentElement, {childList:true, subtree:true});

@@ -741,3 +741,13 @@ html[data-look="amethyst"] .v6exp h2{color:#F3F1F7}
 @media (prefers-reduced-motion:reduce){.v6chk.pop{animation:none}}
 .card.sess.v6body{margin-top:-6px;border-top-left-radius:0;border-top-right-radius:0}
 .card.sess.v6body>.body{border-top:0;padding-top:4px}
+/* v4.58 bewegende figuur in de routinespeler */
+#rp .rpfig{margin:10px 0 0;padding:8px 8px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+#rp .rpfig svg{display:block;width:100%;height:auto;max-height:26vh}
+#rp .rpfig .fl{stroke:var(--line);stroke-width:2}
+#rp .rpfig path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#rp .rpfig .bd{stroke:var(--pur2);stroke-width:7}
+#rp .rpfig .far{stroke:var(--pur);stroke-width:6;opacity:.55}
+#rp .rpfig .hd{fill:var(--pur2)}
+#rp .rpfig figcaption{font-size:var(--fs-md);color:var(--tx);text-align:center;margin-top:6px;line-height:1.35}
+html[data-look="amethyst"] #rp:has(.rpfig) .rpcue{font-size:var(--fs-sm);color:var(--mut);max-height:22vh}
