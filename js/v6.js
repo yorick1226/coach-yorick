@@ -123,19 +123,18 @@ function v6Targets(s, a){ const t = [], d = s.detail || '';
 function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], done = !st.skip && (st.d || !!a);
   const race = s.t === 'race', alt = st.alt && !done, tt = alt ? [] : v6Targets(s, done ? a : null);
   const kick = (TYPE_ICON[s.t]||'')+'<span>'+(race ? 'Wedstrijd' : TYPE_LABEL[s.t] || s.t)+'</span>'
-    + (st.skip ? '<span class="pill o">vervallen</span>' : done ? '<span class="pill g">gedaan</span>' : S.sets.some(x => x.sid===s.id && !x.del) ? '<span class="pill v6live"><i></i>bezig</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '');
+    + (st.skip ? '<span class="pill o">vervallen</span>' : done ? '' : S.sets.some(x => x.sid===s.id && !x.del) ? '<span class="pill v6live"><i></i>bezig</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '');
   const cta = [];
   if(!o.dim && !st.skip){
     if(hasEx(s)) cta.push('<button class="btn pri" data-logger="'+s.id+'">'+(done ? 'Logger' : 'Start logger')+'</button>');
     else if(s.rt) cta.push('<button class="btn pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">Start routine</button>');
     else if(!['rest','mobility'].includes(s.t) && !done && !alt) cta.push('<button class="btn pri" data-brief="'+s.id+'">Voorbereiding</button>');
-    if(!done) cta.push('<button class="btn'+(alt?' pri':'')+'" data-done="'+s.id+'">Gedaan</button>');
-    else if(!['rest','mobility'].includes(s.t)) cta.push('<button class="btn" data-brief="'+s.id+'">Evaluatie</button>');
+    if(done && !['rest','mobility'].includes(s.t)) cta.push('<button class="btn" data-brief="'+s.id+'">Evaluatie</button>');
     if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>');
     const open = !!ui.open[s.id]; cta.push('<button class="btn link" data-open="'+s.id+'" data-isopen="'+(open?1:0)+'" aria-expanded="'+open+'">'+(open ? 'Minder' : 'Details en opties')+'</button>'); }
   const L = s.title.length;
   return '<article class="v6spec'+(o.dim?' dim':'')+(done?' done':'')+(race?' race':'')+'" id="v6spec_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
-    + '<div class="v6k">'+kick+'</div>'
+    + '<div class="v6k">'+kick+(!o.dim && !st.skip ? '<button class="v6chk'+(done ? ' on' : '')+(done && ui.pop===s.id ? ' pop' : '')+'" data-done="'+s.id+'" aria-pressed="'+done+'" aria-label="'+(done ? 'Gedaan, tik om terug te zetten' : 'Afvinken als gedaan')+'"><span aria-hidden="true">✓</span></button>' : '')+'</div>'
     + (alt ? '<p class="v6was">was: '+esc(s.title)+'</p>' : '')
     + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+(o.dim || st.skip ? esc(s.title) : '<button class="v6tb" data-open="'+s.id+'" data-isopen="'+(ui.open[s.id]?1:0)+'" aria-expanded="'+!!ui.open[s.id]+'">'+esc(s.title)+'</button>')+'</h3>')
     + (tt.length ? '<dl class="v6tg">'+tt.map(x => '<div><dd>'+esc(x[0])+'</dd><dt>'+esc(x[1])+'</dt></div>').join('')+'</dl>' : '')
@@ -157,7 +156,7 @@ function v6Day(d, items, m){ const ad = advice(d);
   const undecided = dec.includes('data-v6keep');
   if(undecided) h += '<p class="v6lbl">Oorspronkelijk gepland</p>';
   h += v6Spec(key, m, {dim: undecided});
-  if(ui.open[key.s.id]) h += sessCard(key, m, {hero:true, open:true});
+  if(ui.open[key.s.id]) h += sessCard(key, m, {hero:true, open:true, bodyOnly:true});
   const others = work.filter(i => i !== key);
   if(others.length) h += '<div class="secttl">Ook vandaag</div>'+others.map(i => sessCard(i, m, {compact:true})).join('');
   return h; }

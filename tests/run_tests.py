@@ -711,6 +711,12 @@ def browser_tests(cur, prev):
         ok(p4.locator(".day.today .v6spec").count() == 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessie als specificatie, weekstrip blijft")
         ok(p4.evaluate("document.querySelector('#view').firstElementChild.classList.contains('strip')"), "vandaag: deze week helemaal bovenaan")
         ok(p4.evaluate("(() => { const k = [...document.querySelectorAll('#view > *')].map(e => e.id || e.className); const st = k.indexOf('v6status'), d = k.indexOf('day today'); return st >= 0 && d === st + 1; })()"), "vandaag: training direct onder de status")
+        sid0 = p4.evaluate("(() => { const b = document.querySelector('.v6spec .v6cta [data-open]'); return b ? b.dataset.open : null; })()")
+        if sid0:
+            ok(p4.locator(f'.v6spec .v6chk[data-done="{sid0}"]').count() == 1 and p4.locator('.v6spec .v6cta [data-done]').count() == 0, "trainingskaart: vinkje op de kaart, geen losse knop Gedaan")
+            p4.click('.v6spec .v6cta [data-open]'); p4.wait_for_timeout(150)
+            ok(p4.locator(".v6body").count() == 1 and p4.locator(".v6body .chk, .v6body .tt, .v6body .glance, .v6body [data-brief]").count() == 0, "uitgeklapt: alleen details, geen tweede kop, vinkje of voorbereiding")
+            p4.click('.v6spec .v6cta [data-open]'); p4.wait_for_timeout(100)
         p4.evaluate("delete (S.daily[today()]||{}).note; ui.noteOpen = {}; rerender()"); p4.wait_for_timeout(100)
         if p4.locator("#dnote [data-noteopen]").count():
             p4.click("#dnote [data-noteopen]"); p4.fill("#dnote_t", "testnotitie kuit"); p4.click("#dnote [data-notesave]"); p4.wait_for_timeout(150)
@@ -720,8 +726,8 @@ def browser_tests(cur, prev):
         ok(p4.locator(f'.v6spec [data-done="{sp0}"]').count() == 1 and p4.locator(f'.v6spec .v6cta [data-open="{sp0}"]').count() == 1, "sessiekaart: afvinken en details bereikbaar")
         p4.click(f'.v6spec .v6cta [data-open="{sp0}"]'); p4.wait_for_timeout(120)
         ok(p4.locator(f'#s_{sp0} [data-menu="{sp0}"]').count() == 1, "sessiekaart: details tonen alle bestaande opties (Lukt niet)")
-        p4.click(f'#s_{sp0} .st [data-open="{sp0}"]'); p4.wait_for_timeout(120)
-        ok(p4.locator(f'#s_{sp0}').count() == 0 and p4.locator(f'.v6spec .v6tt [data-open="{sp0}"]').count() == 1, "nieuw ontwerp: tik op de kop van de open kaart klapt hem dicht")
+        p4.click(f'.v6spec .v6cta [data-open="{sp0}"]'); p4.wait_for_timeout(120)
+        ok(p4.locator(f'#s_{sp0}').count() == 0 and p4.locator(f'.v6spec .v6tt [data-open="{sp0}"]').count() == 1, "nieuw ontwerp: Minder klapt de details weer dicht")
         p4.click(f'.v6spec .v6tt [data-open="{sp0}"]'); p4.wait_for_timeout(120)
         ok(p4.locator(f'#s_{sp0}.open').count() == 1, "nieuw ontwerp: tik op de titel klapt open")
         p4.click(f'.v6spec .v6tt [data-open="{sp0}"]'); p4.wait_for_timeout(120)

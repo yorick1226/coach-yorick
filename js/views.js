@@ -22,13 +22,17 @@ function sessCard(it, m, opt){
   const open = ui.open[s.id] ?? !!opt.open;
   const meta = a ? (a.km ? fmtN(a.km)+' km' : '')+((a.el||a.sec) ? (a.km?' · ':'')+fmtSec(a.el||a.sec) : '') : planLine(s) || (hasEx(s) ? sessEx(s).length+' oefeningen' : '');
   const flag = st.inst ? '<span class="pill b">anders gedaan</span>' : skip ? '<span class="pill o">vervallen</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : (easyFlag(s, a) ? '<span class="pill r">⚠</span>' : '');
+  if(opt.bodyOnly) return sessBody(it, m, opt);   /* v4.56: alleen de details onder de nieuwe kaart, zonder dubbele kop */
   let h = '<div class="card sess'+(opt.hero?' hero':'')+(opt.compact?' compact':'')+(done?' done':'')+(skip?' skip':'')+(open?' open':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><div class="st">';
   h += '<button class="chk'+(done?' on':'')+(done && ui.pop===s.id?' pop':'')+'" data-done="'+s.id+'" aria-label="Afvinken">✓</button>';
   h += (s.t!=='rest' ? '<button class="tt tap" data-open="'+s.id+'" data-isopen="'+(open?1:0)+'" aria-expanded="'+open+'">' : '<div class="tt">')+'<b>'+esc(s.title)+'</b><span class="meta"><span class="tag c">'+(TYPE_ICON[s.t]||'')+' '+(TYPE_LABEL[s.t]||s.t)+'</span>'+(meta?'<span>'+esc(meta)+'</span>':'')+flag+'</span>';
   h += s.t!=='rest' ? '</button><span class="chev" aria-hidden="true">'+(open?'▴':'▾')+'</span></div>' : '</div></div>';
   if(!open || s.t==='rest') return h+'</div>';
+  return h + sessBody(it, m, opt, true) + '</div>'; }
+function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a); const top = !inCard;
+  let h = top ? '<div class="card sess v6body open'+(opt.hero?' hero':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">' : '';
   h += '<div class="body">';
-  const g = glance(s); if(g) h += '<div class="small glance">🎯 '+esc(g)+'</div>';
+  const g = !top && glance(s); if(g) h += '<div class="small glance">🎯 '+esc(g)+'</div>';
   if(it.date!==it.orig) h += '<div class="small">↪ verplaatst van '+fmtDay(it.orig)+'</div>';
   if(skip) h += '<div class="small" style="color:var(--warn)">Niet uitgevoerd: '+esc(skip)+'</div>';
   if(st.alt) h += '<div class="small" style="color:var(--blue)">Alternatief: '+esc(st.alt)+'</div>';
@@ -36,7 +40,7 @@ function sessCard(it, m, opt){
   const ef = easyFlag(s, a), iv = intervalEval(s, a);
   if(ef) h += '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">⚠ '+esc(ef)+'</div>';
   if(iv) h += '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+(iv.other?'':iv.good?'✓ ':'⚠ ')+esc(iv.txt)+'</div>'+ivBars(iv);
-  if(a) h += planVsDone(s, a);
+  if(a && !top) h += planVsDone(s, a);   /* v4.56: bovenaan staan km en tijd al */
   if(a) h += '<div class="strava"><b>✓ Strava</b> '+actLine(a)+(a.laps?'<br><button class="btn link" data-laps="'+s.id+'">'+(ui.laps[s.id]?'Ronden verbergen':'Ronden tonen ('+a.laps.length+')')+'</button>'+(ui.laps[s.id]?lapsTable(a):''):'')+'</div>';
   { const ik = !skip && ijkKind(s); if(ik && ik!=='kracht'){ const fl = ijkFlags(s.id, it.date), d0 = S.done[s.id]||{};
       const ms = it.date <= today() ? ijkMeasurements(it.date) : []; ijkCompare(ms); const mx = ms.find(x => x.sid===s.id);
@@ -45,10 +49,10 @@ function sessCard(it, m, opt){
         +(ik==='klim' ? '<div class="row nw"><input class="num" type="text" inputmode="numeric" placeholder="HF" data-ijhr="'+s.id+'" value="'+esc(d0.ijhr||'')+'"><span class="small" style="align-self:center">gem. HF min 10–20 (borstband)</span></div>' : '')
         +(mx ? '<div class="small" style="margin-top:4px">'+esc(ijkLine(mx))+'</div>' : '')+'</div>'; } }
   const quick = [];
-  if(!skip && !['rest','mobility'].includes(s.t) && !s.rt) quick.push('<button class="btn sm'+(hasEx(s)||done?'':' pri')+'" data-brief="'+s.id+'">Bekijk voorbereiding</button>');
-  if(hasEx(s) && !skip) quick.push('<button class="btn sm pri" data-logger="'+s.id+'">Logger</button>');
+  if(!top && !skip && !['rest','mobility'].includes(s.t) && !s.rt) quick.push('<button class="btn sm'+(hasEx(s)||done?'':' pri')+'" data-brief="'+s.id+'">Bekijk voorbereiding</button>');
+  if(!top && hasEx(s) && !skip) quick.push('<button class="btn sm pri" data-logger="'+s.id+'">Logger</button>');
   if(s.zwo && !skip) quick.push('<button class="btn sm" data-zwo="'+s.id+'">⬇ Zwift-bestand</button>');
-  if(s.rt && !skip) quick.push('<button class="btn sm pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">▶ Start routine</button>');
+  if(!top && s.rt && !skip) quick.push('<button class="btn sm pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">▶ Start routine</button>');
   if(quick.length) h += '<div class="row">'+quick.join('')+'</div>';
   const wc = !skip && wuFor(s); if(wc) h += '<div class="rtchips">'+rtChip(wc[0], wc[0]+'@'+s.id, it.date, 'Warming-up')+(wc[1] ? rtChip(wc[1], wc[1]+'@'+s.id, it.date, 'Cooldown') : '')+'</div>';
   if(!skip && hasEx(s) && backPain(it.date) >= 4){ const has = c => sessEx(s).some(e => cOf(s.id, e)===c && !S.swaps[s.id+'|'+e.c]);
@@ -77,7 +81,7 @@ function sessCard(it, m, opt){
       h += '<div class="small" style="margin-top:6px">Gemiste training niet inhalen; kies liever een alternatief of laat hem vallen.</div>';
     }
   }
-  return h+'</div></div>';
+  return h + (top ? '</div></div>' : '</div>');
 }
 
 /* ---------- views ---------- */

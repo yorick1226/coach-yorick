@@ -277,11 +277,11 @@ function rMeer(){
   const base = location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
   let h = v6On() ? v6MeerTop() : '<div class="card"><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="check">Weekcheck-in en beschikbaarheid</button><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="log">Krachtsessie loggen</button><button class="btn" style="width:100%;text-align:left" data-manual="1">Duursessie handmatig loggen</button></div>'+'';
   { const on = !!st.oura; h += '<div class="card" id="ouracard"><h3>Oura</h3>';
-    if(!st.sheetUrl) h += '<div class="mut">Werkt via je Google Sheet-script: vul eerst onder Instellingen de web-app-URL in.</div>';
+    if(!st.sheetUrl) h += '<div class="mut">Oura en Strava werken via je Google Sheet-script: vul eerst onder Instellingen de web-app-URL in.</div>';
     else h += '<div class="mut">'+(on ? 'Verbonden. Readiness, slaap, HRV en rust-HF komen elke ochtend vanzelf in je ochtendcheck'+(st.ouraLast?' (laatst opgehaald '+new Date(st.ouraLast).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'. Zelf ingevulde waarden worden nooit overschreven.' : 'Niet verbonden. Na verbinden vult de app je ochtendcheck zelf in.')+'</div><div class="row"><button class="btn '+(on?'':'pri')+'" data-oura="1">'+(on?'Opnieuw verbinden':'Verbind Oura')+'</button>'+(on?'<button class="btn" data-ourapull="1">Nu ophalen</button>':'')+'</div>';
     h += '</div>'; }
   { const on = !!st.strava; h += '<div class="card" id="stravacard"><h3>Strava direct</h3>';
-    if(!st.sheetUrl) h += '<div class="mut">Werkt via je Google Sheet-script: vul eerst onder Instellingen de web-app-URL in.</div>';
+    if(!st.sheetUrl) h += '<div class="mut">Zie hierboven.</div>';
     else h += '<div class="mut">'+(on ? 'Verbonden. Na afvinken haalt de app je training direct uit Strava en opent de evaluatie'+(st.stravaLast?' (laatst opgehaald '+new Date(st.stravaLast).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'. De avondsync blijft als controle.' : 'Niet verbonden. Nu komt Strava alleen \'s avonds binnen.')+(st.stravaErr ? '<br>Laatste fout: '+esc(st.stravaErr) : '')+'</div><div class="row"><button class="btn '+(on?'':'pri')+'" data-strava="1">'+(on?'Opnieuw verbinden':'Verbind Strava')+'</button>'+(on?'<button class="btn" data-stravapull="1">Nu ophalen</button>':'')+'</div>';
     h += '</div>'; }
   h += '<div class="card"><h3>Week exporteren</h3><div class="mut">Zondag: plak dit in de chat (of gebruik de knop op Check-in).</div>';
