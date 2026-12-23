@@ -162,14 +162,14 @@ function rInsight(opt){
   h += pr('Meeste hoogtemeters in een week', maxWkHm, MZ.weekVert||4000, 'm', null, mzWkTop && maxWkHm ? mzWkTop.m : null);
   h += pr('Meeste hoogtemeters in één sessie', sessHm, MZ.sessionVert||2500, 'm', null, mzNow.hm && sessHm ? mzNow.hm.date : null, evr(mzEver.hm, mzEver.hm && mzEver.hm.hm+' m'));
   h += pr('Back-to-back (2 dagen)', b2b, MZ.b2bKm||60, 'km', v=>fmtN(v), mzNow.b2bD, mzEver.b2b > b2b ? 'beste ooit '+fmtN(mzEver.b2b)+' km' : '');
-  h += pr('Geteste voeding ≥ '+(MZ.fuelH||4)+' u (maag ≥ 3)', fuelBest, MZ.fuelGph||80, 'g/u', null, fuelTop && fuelTop.date);
+  if(fuelBest) h += pr('Geteste voeding ≥ '+(MZ.fuelH||4)+' u (maag ≥ 3)', fuelBest, MZ.fuelGph||80, 'g/u', null, fuelTop && fuelTop.date);
   { const since = '2026-11-01'; const ecc = new Set(); for(const x of S.sets) if(work(x) && x.date >= since && ['NH','SU','PDK','RNH'].includes(x.code)) ecc.add(x.date);
     for(const a of (STRAVA.activities||[])) if(RUNS.includes(a.sport) && a.date >= since && (a.hm||0) >= 300) ecc.add(a.date);
     const eL = [...ecc].sort().pop();
     const cnt = (l, n, tg, last) => '<div class="kv mzrow"><span>'+l+'<div class="small mut">richtlijn '+tg+' sessies vóór juni</div></span><span style="text-align:right"><b>'+n+'</b>'+(last ? '<div class="small mut">laatst '+dy(last)+'</div>' : '')+'</span></div>';
     h += cnt('Afdaal-/excentrische prikkels sinds nov', ecc.size, 20, eL);
     const gut = S.cardio.filter(c => !c.del && c.kh >= 60 && (c.sec||0) >= 5400 && c.date >= since); const gL = gut.map(c => c.date).sort().pop();
-    h += cnt('Gut training (≥ 60 g/u, ≥ 1,5 u)', gut.length, 12, gL);
+    if(gut.length) h += cnt('Gut training (≥ 60 g/u, ≥ 1,5 u)', gut.length, 12, gL);   /* v4.60: alleen als er ooit voeding gelogd is */
     h += why('Een getal halen betekent nog niet dat je klaar bent. Afdalen: na 10 bergaf-sessies was de spierpijn in de quadriceps na een gestandaardiseerde afdaling lager (Bontemps 2024). Maag: 2 weken dagelijks 90 g/u oefenen verminderde maagklachten (Costa 2017). Bouw dus ruim vóór juni op. Bron: Strava + handmatige logs.'); }
   const hilly = (STRAVA.activities||[]).filter(a => RUNS.includes(a.sport) && a.km && a.hm >= 300).map(a => ({a, t:(a.el||a.sec), ek:(a.km + a.hm/100), vph: a.hm/((a.sec)/3600), mpk: a.hm/a.km})).map(x => Object.assign(x, {rate: x.ek/(x.t/3600)})).filter(x => x.rate >= 4.5 && x.vph < 1500).sort((x,y)=> y.a.date.localeCompare(x.a.date));
   /* v4.13 (fase 3): geen tijdsvoorspelling meer. De kaart toont wat Mozart vraagt (132 effort-km binnen de limiet, incl. posten)

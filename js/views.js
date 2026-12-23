@@ -66,7 +66,7 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
       h += '<div class="row nw"><input class="num" type="text" inputmode="numeric" placeholder="min" data-min="'+s.id+'" value="'+esc(st.min||'')+'">';
       h += '<input type="text" placeholder="Notitie" data-note="'+s.id+'" value="'+esc(st.note||'')+'"></div>'; }
     const btns = [];
-    if(['run','bike','swim','race'].includes(s.t) && !skip && !evalTop) btns.push('<button class="btn" data-cardio="'+s.id+'">'+(a?'RPE/voeding':'Log duur')+'</button>');
+    if(['run','bike','swim','race'].includes(s.t) && !skip && !evalTop) btns.push('<button class="btn" data-cardio="'+s.id+'">'+(a?'RPE':'Log duur')+'</button>');
     if(s.t!=='rest' && !evalTop) btns.push('<button class="btn'+(ui.menu[s.id]?' warn':'')+'" data-menu="'+s.id+'">Lukt niet ▾</button>');
     if(btns.length) h += '<div class="row">'+btns.join('')+'</div>';
     if(ui.menu[s.id] && !evalTop){
@@ -287,7 +287,7 @@ function rToday(){
   const cut = h.length; const td0 = h.length;   /* v4.48: in het nieuwe ontwerp gebundeld onder Nog te doen */
   if(isT){ for(const it of rpeTodo(d)){ const a = matchWeek(weekByStart(mondayOf(it.date))).by[it.s.id];
       h += '<div class="card" id="rpeask_'+it.s.id+'"><div class="small">'+(it.date===d?'Vandaag':'Gisteren')+' · uit Strava: '+(a.km?fmtN(a.km)+' km · ':'')+fmtSec(a.el||a.sec)+'</div><b>Hoe zwaar was '+esc(it.s.title)+'?</b> <span class="small">RPE 1–10</span>'+infoBtn('rpe')+infoBox('rpe')+'<div class="chips xs" style="margin-top:6px">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-srpe="'+it.s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div><button class="btn link" data-norpe="'+it.s.id+'">Overslaan</button></div>'; }
-    for(const it of fuelTodo()) h += '<div class="card"><b>Voeding loggen</b> <span class="small">'+esc(it.s.title)+' · '+fmtDay(it.date)+'</span><div class="small">Hoeveel g KH/uur en hoe ging je maag?</div><div class="row"><button class="btn sm" data-cardio="'+it.s.id+'">Log voeding</button></div></div>'; }
+  }   /* v4.60: voedingsherinnering weg */
   let todo = ''; if(v6){ todo = h.slice(td0); h = h.slice(0, td0); }
   if(isT && isFresh()) h += '<div class="card" id="freshcard"><b>Nieuwe installatie?</b><div class="small">Zet al je gegevens terug uit je Google Sheet. Back-upcode plakken kan ook: Meer → Herstellen.</div><input id="fr_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" style="margin-top:8px"><input id="fr_key" type="text" autocomplete="off" autocapitalize="off" placeholder="geheime sleutel" style="margin-top:6px"><div class="row"><button class="btn pri" id="fr_go">Alles terugzetten</button></div></div>';
   if(!v6) h += dailyCard(d, isT);
@@ -495,15 +495,13 @@ function rDuur(){
   let sv = {}, isRace = false, longS = false;
   if(p.sid){ const f = sessById(p.sid); if(f){ h += '<div class="mut">Hoort bij: '+fmtDay(f.date)+' · '+esc(f.s.title)+'</div>'; isRace = f.s.t==='race'; longS = (f.s.min||0) > 75 || (f.s.km||0) >= 15; }
     const m = f ? matchWeek(f.w) : null; const a = m && m.by[p.sid];
-    if(a){ sv = {km:a.km, sec:a.el||a.sec, hr:a.hr, w:a.w, hm:a.hm}; h += '<div class="banner info" style="margin-top:8px">Overgenomen uit Strava. Vul alleen RPE, voeding of correcties aan. Afstand en tijd tellen niet dubbel.</div>'; } }
+    if(a){ sv = {km:a.km, sec:a.el||a.sec, hr:a.hr, w:a.w, hm:a.hm}; h += '<div class="banner info" style="margin-top:8px">Overgenomen uit Strava. Vul alleen RPE of correcties aan. Afstand en tijd tellen niet dubbel.</div>'; } }
   h += '<label class="f">Datum</label><input type="date" id="c_date" value="'+(p.date||today())+'">';
   h += '<label class="f">Sport</label><select id="c_sport">'+[['run','Hardlopen'],['trail','Trail'],['bike','Fiets'],['swim','Zwemmen'],['other','Anders']].map(o => '<option value="'+o[0]+'"'+(o[0]===sp?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
   h += '<div class="row"><div><label class="f">Afstand (km)</label><input id="c_km" type="text" inputmode="decimal" placeholder="10,0" value="'+(sv.km?fmtN(sv.km,2):'')+'"></div><div><label class="f">Tijd · alleen cijfers</label><input id="c_time" type="text" inputmode="numeric" data-tm="h" placeholder="5230 → 52:30" autocomplete="off" value="'+(sv.sec?fmtSec(sv.sec):'')+'"><div class="small" id="c_time_h">Typ alleen cijfers</div></div></div>';
   h += '<div class="row nw"><div><label class="f">Gem. HF</label><input id="c_hr" type="text" inputmode="numeric" placeholder="bpm" value="'+(sv.hr||'')+'"></div><div id="c_wbox"'+(sp==='bike'?'':' style="display:none"')+'><label class="f">Gem. watt</label><input id="c_w" type="text" inputmode="numeric" placeholder="W" value="'+(sv.w||'')+'"></div><div><label class="f">Hoogtemeters</label><input id="c_hm" type="text" inputmode="numeric" placeholder="m" value="'+(sv.hm||'')+'"></div></div>';
   h += '<label class="f">RPE</label><div class="chips" id="c_rpe">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-rpe="'+r+'">'+r+'</button>').join('')+'</div>';
-  h += '<details class="card" style="background:var(--card2);margin-top:12px"'+(longS?' open':'')+'><summary><b>Voeding</b> <span class="small">(sessies > 75 min)</span></summary>';
-  h += '<div class="row nw"><div><label class="f">KH g/uur</label><input id="c_kh" type="text" inputmode="numeric" placeholder="bv. 70"></div><div><label class="f">Wat</label><input id="c_wat" type="text" placeholder="2× Gel 100, 500 ml 320"></div></div>';
-  h += '<label class="f">Maag (1 slecht – 5 perfect)</label><div class="chips sm">'+[1,2,3,4,5].map(v=>'<button class="chip" data-maag="'+v+'">'+v+'</button>').join('')+'</div></details>';
+  /* v4.60: geen voedingsinvoer meer (Yorick logt voeding niet); advies blijft in voorbereiding en coach. Oude kh/maag-gegevens blijven bewaard. */
   h += '<label class="f">Notitie</label><input id="c_note" type="text" placeholder="Gevoel, terrein, splits…">';
   h += '<label class="f" style="display:flex;gap:10px;align-items:center"><input id="c_race" type="checkbox" style="width:28px;min-height:28px"'+(isRace?' checked':'')+'> Wedstrijd/test (telt mee voor records)</label>';
   h += '<div class="calc" id="c_calc"><span class="mut">Vul afstand en tijd in voor berekening.</span></div>';
@@ -516,6 +514,6 @@ function rDuur(){
 }
 function cardioForm(){ const sec = tmParse($('c_time').value, 'h');
   return {date:$('c_date').value, sport:$('c_sport').value, km:num($('c_km').value), sec: isNaN(sec)?null:sec, hr:num($('c_hr').value), w:num($('c_w').value), hm:num($('c_hm').value),
-    rpe:ui.rpe||null, kh:num($('c_kh').value), maag:ui.maag||null, wat:$('c_wat').value.trim(), note:$('c_note').value.trim(), race:$('c_race').checked}; }
+    rpe:ui.rpe||null, kh:null, maag:null, wat:'', note:$('c_note').value.trim(), race:$('c_race').checked}; }
 function updCalc(){ const o = calcCardio(cardioForm());
   $('c_calc').innerHTML = o.length ? '<div class="small">Berekend door de app:</div>'+o.join('<br>') : '<span class="mut">Vul afstand en tijd in voor berekening.</span>'; }
