@@ -162,7 +162,12 @@ def features(pg, shots=True, v6=False):
     if rq.count():
         sid = rq.first.get_attribute("id")[7:]; pg.click(f'#rpeask_{sid} [data-v="6"]'); ok(store(pg)["done"][sid]["rpe"] == 6 and pg.locator(f"#rpeask_{sid}").count() == 0, "RPE met één tik opgeslagen, vraag verdwijnt")
     ok(pg.locator('[data-srpe="2026-11-17-a"]').count() == 0, "afgeronde sessie op Vandaag ingeklapt (compact)")
-    ensure_open(pg, "2026-11-17-a"); pg.click('[data-info="rpe"]'); ok(pg.locator(".info").count() >= 1, "uitleg RPE via ⓘ")
+    if v6:   # v4.59: RPE van een afgeronde sessie staat in Evaluatie, niet meer onder de uitgeklapte kaart
+        pg.evaluate("go(() => { ui.tab = 'brief'; ui.sid = '2026-11-17-a'; ui.sstepFor = '2026-11-17-a'; ui.sstep = 'log'; })")
+        pg.wait_for_selector('[data-info="rpe"]'); pg.click('[data-info="rpe"]'); ok(pg.locator(".info").count() >= 1, "uitleg RPE via ⓘ (bij Registreren)")
+        tab(pg, "vandaag")
+    else:
+        ensure_open(pg, "2026-11-17-a"); pg.click('[data-info="rpe"]'); ok(pg.locator(".info").count() >= 1, "uitleg RPE via ⓘ")
     if not v6: pg.click('[data-dailydone="2026-11-17"]')
     ok(pg.locator(SUM).count() == 1 and pg.locator('[data-dly="rd"]').count() == 0, "Klaar klapt ochtendcheck in")
     pg.locator('[data-dailyedit="2026-11-17"], [data-mcheck="2026-11-17"]').first.click(); pg.click("text=HRV en rust-HF"); pg.type('[data-dly="hrv"]', "48"); pg.reload(); pg.wait_for_selector("#tabs")
@@ -727,6 +732,9 @@ def browser_tests(cur, prev):
             ok(p4.locator(f'.v6spec .v6chk[data-done="{sid0}"]').count() == 1 and p4.locator('.v6spec .v6cta [data-done]').count() == 0, "trainingskaart: vinkje op de kaart, geen losse knop Gedaan")
             p4.click('.v6spec .v6cta [data-open]'); p4.wait_for_timeout(150)
             ok(p4.locator(".v6body").count() == 1 and p4.locator(".v6body .chk, .v6body .tt, .v6body .glance, .v6body [data-brief]").count() == 0, "uitgeklapt: alleen details, geen tweede kop, vinkje of voorbereiding")
+            p4.evaluate(f"setDone('{sid0}', {{d:true}}); rerender()"); p4.wait_for_timeout(100)
+            ok(p4.locator(".v6body").count() == 1 and p4.locator(".v6body [data-srpe], .v6body [data-cardio], .v6body [data-menu], .v6body [data-note]").count() == 0, "gedaan en uitgeklapt: geen RPE, voeding, notitie of Lukt niet (staat bij Registreren)")
+            p4.evaluate(f"setDone('{sid0}', {{d:null}}); rerender()"); p4.wait_for_timeout(80)
             p4.click('.v6spec .v6cta [data-open]'); p4.wait_for_timeout(100)
         p4.evaluate("delete (S.daily[today()]||{}).note; ui.noteOpen = {}; rerender()"); p4.wait_for_timeout(100)
         if p4.locator("#dnote [data-noteopen]").count():

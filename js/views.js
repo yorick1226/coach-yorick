@@ -60,15 +60,16 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
   {
     if(s.detail) h += '<div class="det">'+esc(s.detail)+'</div>';
     if(hasEx(s)) h += '<table class="extab">'+sessEx(s).filter(e => !S.exskip[s.id+'|'+e.c]).map(e => '<tr><td>'+(e.blk ? '<b>'+esc(e.lbl)+'</b><div class="small">'+esc(EXN(cOf(s.id, e)).n)+'</div>' : esc(EXN(cOf(s.id, e)).n))+'</td><td class="r">'+e.s+'×'+e.lo+(e.hi!==e.lo?'–'+e.hi:'')+'</td><td class="r small">'+(e.rir!=null?'RIR '+e.rir:'')+(e.rest?'<br>'+fmtSec(e.rest):'')+'</td></tr>').join('')+'</table>';
-    if(!skip && s.t!=='rest'){
+    const evalTop = top && done;   /* v4.59: gedaan in het nieuwe ontwerp: RPE, duur en notitie staan bij Registreren, voeding in Nog te doen */
+    if(!skip && s.t!=='rest' && !evalTop){
       if(done) h += '<div class="small" style="margin-top:10px;display:flex;align-items:center">RPE sessie'+infoBtn('rpe')+'</div>'+infoBox('rpe')+'<div class="chips sm">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip'+(st.rpe===r?' on':'')+'" data-srpe="'+s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div>';
       h += '<div class="row nw"><input class="num" type="text" inputmode="numeric" placeholder="min" data-min="'+s.id+'" value="'+esc(st.min||'')+'">';
       h += '<input type="text" placeholder="Notitie" data-note="'+s.id+'" value="'+esc(st.note||'')+'"></div>'; }
     const btns = [];
-    if(['run','bike','swim','race'].includes(s.t) && !skip) btns.push('<button class="btn" data-cardio="'+s.id+'">'+(a?'RPE/voeding':'Log duur')+'</button>');
-    if(s.t!=='rest') btns.push('<button class="btn'+(ui.menu[s.id]?' warn':'')+'" data-menu="'+s.id+'">Lukt niet ▾</button>');
+    if(['run','bike','swim','race'].includes(s.t) && !skip && !evalTop) btns.push('<button class="btn" data-cardio="'+s.id+'">'+(a?'RPE/voeding':'Log duur')+'</button>');
+    if(s.t!=='rest' && !evalTop) btns.push('<button class="btn'+(ui.menu[s.id]?' warn':'')+'" data-menu="'+s.id+'">Lukt niet ▾</button>');
     if(btns.length) h += '<div class="row">'+btns.join('')+'</div>';
-    if(ui.menu[s.id]){
+    if(ui.menu[s.id] && !evalTop){
       const w = sessById(s.id).w; const alts = altOptions(s);
       if(alts.length) h += '<div class="small" style="margin-top:10px">Alternatief doen</div><div class="chips sm">'+alts.map((t,i) => '<button class="chip'+(st.alt===t?' on':'')+'" style="font-size:14px;text-align:left;flex:1 1 100%" data-alt="'+s.id+'" data-i="'+i+'">'+esc(t)+'</button>').join('')+'</div>';
       h += '<div class="small" style="margin-top:10px">Verplaats naar</div><div class="chips sm">'+[0,1,2,3,4,5,6].map(i => { const dd = addDays(w.start,i); return '<button class="chip'+(dd===it.date?' on':'')+'" data-move="'+s.id+'" data-to="'+dd+'">'+DAYS[i]+'</button>'; }).join('')+'</div>';
