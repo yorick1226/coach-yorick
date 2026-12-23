@@ -312,6 +312,7 @@ function rMeer(){
   h += syncStatus();
   h += '</div>';
   h += '<div class="card"><h3>Handmatig loggen</h3><div class="row"><button class="btn" data-manual="1">＋ Duursessie zonder Strava</button></div></div>';
+  h += '<div style="text-align:center;margin:18px 0 6px"><img src="img/logo-mark.png" alt="Logo" width="96" height="68"></div>';
   h += '<div class="card small">App '+APP_VERSION+' · plan v'+(PLAN?PLAN.version+' ('+PLAN.updated+')':'–')+' · Strava '+esc(STRAVA.updated||'–')+' · opslag "'+KEY+'" ('+(ui.persist===true?'blijvend':ui.persist===false?'niet blijvend':'?')+') · '+S.sets.length+' sets, '+S.cardio.length+' duurlogs, '+Object.keys(S.daily).length+' ochtendchecks</div>';
   $('view').innerHTML = h;
 }
