@@ -205,7 +205,40 @@ function fromSheet(d){ const o = blank(); const R = k => (d[k]||[]).map(r => ({i
   for(const [k, dst] of [['done','done'],['checkin','checkins'],['avail','avail'],['daily','daily'],['custom','custom']]) for(const r of R(k)) o[dst][r.id] = r.x;
   for(const r of R('move')) if(r.x.to) o.moves[r.id] = r.x.to;
   for(const r of R('sessmod')){ Object.assign(o.swaps, r.x.swaps||{}); if(r.x.extra && r.x.extra.length) o.extra[r.id] = r.x.extra; Object.assign(o.exskip, r.x.exskip||{}); }
+  for(const r of R('mob')) o.mob.push(r.x);      /* v4.51: mobiliteitstests en routines gingen bij herstel verloren */
+  for(const r of R('routine')) o.rt[r.id] = r.x;
   return migrate(o); }
+/* v4.51: synchronisatie in twee richtingen. Regels per item: staat het nog in de wachtrij van dit toestel (nog niet in de
+   Sheet), dan wint dit toestel. Anders wint de Sheet, behalve als beide een tijdstempel hebben en dit toestel nieuwer is.
+   Wat alleen op dit toestel staat, blijft staan: samenvoegen haalt nooit iets weg dat de Sheet niet kent. */
+function mergeRemote(d){
+  const pend = new Set(S.queue.map(q => q.kind+'|'+q.id));
+  const R = k => (d[k]||[]).map(r => { let x = r.data; if(typeof x === 'string'){ try { x = JSON.parse(x); } catch(_){ x = null; } } return {id: String(r.id), x}; }).filter(r => r.id && r.x && typeof r.x === 'object');
+  const take = (loc, rem) => !(loc && rem && loc.ts && rem.ts && loc.ts > rem.ts);
+  const snap = () => JSON.stringify([S.sets, S.cardio, S.body, S.mob, S.done, S.checkins, S.avail, S.daily, S.custom, S.moves, S.swaps, S.extra, S.exskip, S.rt]);
+  const before = snap();
+  const list = (kind, arr, key) => { const ix = new Map(arr.map((x, i) => [String(x[key]), i]));
+    for(const r of R(kind)){ if(pend.has(kind+'|'+r.id)) continue; const i = ix.get(r.id);
+      if(i == null){ arr.push(r.x); ix.set(r.id, arr.length - 1); } else if(take(arr[i], r.x)) arr[i] = r.x; } };
+  list('set', S.sets, 'id'); list('cardio', S.cardio, 'id'); list('body', S.body, 'id'); list('mob', S.mob, 'date');
+  for(const [kind, dst] of [['done','done'], ['checkin','checkins'], ['avail','avail'], ['daily','daily'], ['custom','custom'], ['routine','rt']])
+    for(const r of R(kind)){ if(pend.has(kind+'|'+r.id)) continue; if(take(S[dst][r.id], r.x)) S[dst][r.id] = r.x; }
+  for(const r of R('move')){ if(pend.has('move|'+r.id)) continue; if(r.x.to) S.moves[r.id] = r.x.to; else delete S.moves[r.id]; }
+  for(const r of R('sessmod')){ if(pend.has('sessmod|'+r.id)) continue; const sid = r.id, mine = k => k.startsWith(sid+'|');
+    if(r.x.swaps){ for(const k of Object.keys(S.swaps)) if(mine(k)) delete S.swaps[k]; Object.assign(S.swaps, r.x.swaps); }
+    if(r.x.exskip){ for(const k of Object.keys(S.exskip)) if(mine(k)) delete S.exskip[k]; Object.assign(S.exskip, r.x.exskip); }
+    if(r.x.extra){ if(r.x.extra.length) S.extra[sid] = r.x.extra; else delete S.extra[sid]; } }
+  return snap() !== before; }
+let pullBusy = false;
+async function syncPull(force){ const st = S.settings; if(!st.sheetUrl || !navigator.onLine || pullBusy) return null;
+  if(!force && Date.now() - (st.pullOk||0) < 2*60000) return null;
+  pullBusy = true;
+  try { const d = await (await fetch(sheetU('all=1'))).json(); if(!d || d.error) throw new Error(d && d.error || 'leeg antwoord');
+    const ch = mergeRemote(d); st.pullOk = Date.now(); st.pullErr = ''; save();
+    const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if(ch && !typing) rerender(); return {changed: ch}; }
+  catch(e){ st.pullErr = String(e && e.message || e).slice(0, 140); save(); return null; }
+  finally { pullBusy = false; } }
 // v4.13: sleutels en de Sheet-URL gaan niet mee in de back-upcode; bij herstel blijven die van dit toestel staan.
 const BK_SECRET = ['hrKey', 'sheetUrl', 'sheetKey'];
 function backupCode(){ const o = JSON.parse(JSON.stringify(S)); for(const k of BK_SECRET) delete o.settings[k];
@@ -300,5 +333,9 @@ function syncStatus(){ const st = S.settings; if(!st.sheetUrl) return '';
   let h = '<div class="small" style="margin-top:8px">Wachtrij: '+S.queue.length+' item(s). '+(st.syncOk ? 'Laatst bevestigd door je Sheet: '+when(st.syncOk)+'.' : st.sheetV===1 ? '' : 'Nog geen bevestiging van je Sheet ontvangen.')+'</div>';
   if(st.sheetV===1) h += '<div class="banner oranje" style="margin-top:8px">Je Sheet-script is een oude versie en bevestigt niet of data binnenkomt. Plak de nieuwe sync/Code.gs in Apps Script en kies Implementeren → Implementaties beheren → bewerken → Nieuwe versie.</div>';
   if(st.syncErr) h += '<div class="banner oranje" style="margin-top:8px">Sync naar Sheet mislukt: '+esc(st.syncErr)+'. De items blijven in de wachtrij.</div>';
+  h += '<div class="small" id="pullstat" style="margin-top:6px">'+(st.pullOk ? 'Laatst opgehaald uit je Sheet: '+when(st.pullOk)+'. Wat je op een ander toestel invulde, staat dan ook hier.' : 'Nog niet opgehaald uit je Sheet.')+' <button class="btn link" data-syncpull="1">Nu ophalen</button></div>';
+  if(st.pullErr) h += '<div class="banner oranje" style="margin-top:8px">Ophalen uit Sheet mislukt: '+esc(st.pullErr)+'.</div>';
   return h; }
 window.addEventListener('online', scheduleSync);
+window.addEventListener('online', () => syncPull());
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ flush(); syncPull(); } });

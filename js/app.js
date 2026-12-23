@@ -25,6 +25,7 @@ document.addEventListener('click', ev => {
   if(ds.tab && b.closest('#tabs')){ /* hoofdtabblad = startpunt: geen terugknop, stapel leeg */
     ui.stack = []; ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null;
     try { history.replaceState({coach:0}, ''); } catch(e){} window.scrollTo(0,0); render(); return; }
+  if(ds.syncpull){ toast('Ophalen…'); syncPull(true).then(r => { toast(r ? (r.changed ? 'Bijgewerkt uit je Sheet' : 'Alles was al gelijk') : 'Ophalen mislukt'); if(ui.tab === 'meer') rMeer(); }); return; }
   if(ds.v6per){ ui.v6per = Number(ds.v6per); rerender(); return; }
   if(ds.raceopen){ go(() => { ui.race = ds.raceopen; }); window.scrollTo(0, 0); return; }
   if(ds.raceclose){ go(() => { ui.race = null; }); return; }
@@ -242,7 +243,7 @@ document.addEventListener('touchend', ev => { if(sx===null) return; const dx = e
           .then(d => { if(d.ok){ S.settings.oura = true; save(); toast('Oura verbonden ✓'); ouraPull(true); } else toast('Oura mislukt: '+(d.error||'onbekend')); rerender(); })
           .catch(() => toast('Oura verbinden mislukt (geen verbinding met je script)')); } }
     else if(q.get('error')){ history.replaceState(null, '', location.pathname); toast('Oura: '+q.get('error')); } }
-  render(); scheduleSync(); ouraPull(); stravaPull();
+  render(); scheduleSync(); ouraPull(); stravaPull(); syncPull(true);
   try { if(navigator.storage && navigator.storage.persist){ ui.persist = await navigator.storage.persisted() || await navigator.storage.persist(); } } catch(e){}
   if('serviceWorker' in navigator){
     const had = !!navigator.serviceWorker.controller;

@@ -509,6 +509,12 @@ def features(pg, shots=True, v6=False):
     tp = pg.evaluate("(() => { S.settings.tpace = 240; const x = tpSuggest(); S.settings.tpace = null; return x && x.nw; })()"); ok(tp and 265 <= tp <= 290, f"drempelvoorstel uit recente wedstrijd ({tp})")
     ok(pg.evaluate("sheetU('all=1','https://x/exec','abc')") == "https://x/exec?k=abc&all=1" and pg.evaluate("sheetU('', 'https://x/exec', '')") == "https://x/exec?", "sleutel gaat mee naar het Sheet-script")
     tab(pg, "meer"); ok(pg.locator("#s_key").count() == 1, "sleutelveld in instellingen")
+    sp = pg.evaluate("""(async () => { const f0 = window.fetch, u0 = S.settings.sheetUrl, q0 = S.queue; S.settings.sheetUrl = 'https://x/exec'; S.queue = [];
+      window.fetch = async u => ({ json: async () => String(u).includes('all=1') ? {set:[{id:'remote|SQ|1', date:'2026-11-20', data: JSON.stringify({id:'remote|SQ|1', date:'2026-11-20', sid:'zz', code:'SQ', kg:70, reps:5, ts:1})}]} : {ok:true} });
+      const r = await syncPull(true); const has = S.sets.some(x => x.id === 'remote|SQ|1'); const again = await syncPull(false);
+      S.sets = S.sets.filter(x => x.id !== 'remote|SQ|1'); window.fetch = f0; S.settings.sheetUrl = u0; S.queue = q0; const p = S.settings.pullOk; S.settings.pullOk = 0; save();
+      return [r && r.changed, has, again, p > 0]; })()""")
+    ok(sp == [True, True, None, True], f"ophalen uit de Sheet: nieuwe set komt binnen, niet vaker dan eens per 2 minuten {sp}")
     # Back-up, herstel, ongedaan maken
     # v4.13: geen sleutels of Sheet-URL in de back-upcode
     pg.evaluate("(() => { S.settings.hrKey = 'YK1:geheimeHrSleutel'; S.settings.sheetKey = 'geheimeSheetSleutel'; S.settings.sheetUrl = 'https://geheim.test/exec'; })()")
@@ -614,6 +620,19 @@ def features(pg, shots=True, v6=False):
     ok(u["ez"] == [True, False] and u["ms"], f"unit: easyFlag/matchScore {u['ez'], u['ms']}")
     ok(u["aero"] == [4, [3, 0, 1], 1190, 1], f"unit: aerobe efficiëntie filtert (hard, kort, heuvel, foute HF, wedstrijd) en telt per maand {u['aero']}")
     ok(u["iv"] == [True, False, 3, 1], f"unit: intervalbeoordeling {u['iv']}")
+    # v4.51: synchronisatie in twee richtingen
+    mg = pg.evaluate("""(() => { const S0 = S; S = migrate(JSON.parse(JSON.stringify(S0)));
+      S.sets = [{id:'L1', sid:'x', code:'SQ', reps:5, kg:100, ts:1}, {id:'P1', sid:'x', code:'SQ', reps:5, kg:100, ts:1}, {id:'ONLY', sid:'x', code:'BP', reps:8, kg:60, ts:1}];
+      S.daily = {'2026-12-01': {rd:70, ts:500}, '2026-12-02': {rd:60, ts:100}}; S.exskip = {'s1|B1': true, 's1|B2': true, 's2|B0': true}; S.moves = {'s3': '2026-12-05'};
+      S.queue = [{kind:'set', id:'P1', ts:9}]; S.done = {}; S.rt = {}; S.mob = [];
+      const row = (id, x) => ({id, date:'', data: JSON.stringify(x)});
+      const d = {set:[row('L1', {id:'L1', sid:'x', code:'SQ', reps:5, kg:100, ts:1, del:true}), row('P1', {id:'P1', sid:'x', code:'SQ', reps:3, kg:90, ts:1}), row('R1', {id:'R1', sid:'x', code:'RDL', reps:6, kg:80, ts:2})],
+        daily:[row('2026-12-01', {rd:50, ts:400}), row('2026-12-02', {rd:66, ts:200})], done:[row('s9', {d:true, ts:5})],
+        sessmod:[row('s1', {exskip:{'s1|B3': true}})], move:[row('s3', {to:null})], routine:[row('2026-12-02', {rek: 7})], mob:[row('2026-12-01', {date:'2026-12-01', heup:3})], kapot:[{id:'z', data:'{oeps'}]};
+      const ch = mergeRemote(d), g = id => S.sets.find(x => x.id === id) || {};
+      const r = [ch, !!g('L1').del, g('P1').kg, g('R1').kg, !!g('ONLY').id, S.daily['2026-12-01'].rd, S.daily['2026-12-02'].rd, !!S.done.s9, Object.keys(S.exskip).sort().join(','), S.moves.s3 || null, S.rt['2026-12-02'].rek, S.mob.length, mergeRemote(d)];
+      const f = fromSheet(d); r.push(f.mob.length, !!f.rt['2026-12-02']); S = S0; return r; })()""")
+    ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
 def browser_tests(cur, prev):
     from playwright.sync_api import sync_playwright
