@@ -221,8 +221,17 @@ function mergeRemote(d){
     for(const r of R(kind)){ if(pend.has(kind+'|'+r.id)) continue; const i = ix.get(r.id);
       if(i == null){ arr.push(r.x); ix.set(r.id, arr.length - 1); } else if(take(arr[i], r.x)) arr[i] = r.x; } };
   list('set', S.sets, 'id'); list('cardio', S.cardio, 'id'); list('body', S.body, 'id'); list('mob', S.mob, 'date');
+  /* v4.52 ochtendcheck: een check met alleen Oura-cijfers (automatisch aangemaakt, op dit of een ander toestel) vervangt nooit
+     een check met jouw eigen invoer. Dan wint de check met invoer en vult de app alleen ontbrekende Oura-cijfers aan; staat
+     de Sheet daarbij achter, dan gaat de samengevoegde versie opnieuw naar de Sheet. */
+  const OURA = ['rd', 'sl', 'hrv', 'rhr', 'temp'], auto = x => !!x && Object.keys(x).every(k => OURA.includes(k) || k === 'src' || k === 'ts'), dayDone = new Set();
+  for(const r of R('daily')){ const loc = S.daily[r.id]; if(!loc || auto(loc) === auto(r.x)) continue;
+    const mineWins = !auto(loc), base = mineWins ? loc : Object.assign({}, r.x), other = mineWins ? r.x : loc;
+    for(const k of OURA) if(base[k] == null && other[k] != null) base[k] = other[k];
+    S.daily[r.id] = base; dayDone.add(r.id);
+    if(mineWins || pend.has('daily|'+r.id)){ base.ts = Math.max(base.ts||0, other.ts||0) + 1; enqueue('daily', r.id, r.id, base); } }
   for(const [kind, dst] of [['done','done'], ['checkin','checkins'], ['avail','avail'], ['daily','daily'], ['custom','custom'], ['routine','rt']])
-    for(const r of R(kind)){ if(pend.has(kind+'|'+r.id)) continue; if(take(S[dst][r.id], r.x)) S[dst][r.id] = r.x; }
+    for(const r of R(kind)){ if(pend.has(kind+'|'+r.id) || (kind === 'daily' && dayDone.has(r.id))) continue; if(take(S[dst][r.id], r.x)) S[dst][r.id] = r.x; }
   for(const r of R('move')){ if(pend.has('move|'+r.id)) continue; if(r.x.to) S.moves[r.id] = r.x.to; else delete S.moves[r.id]; }
   for(const r of R('sessmod')){ if(pend.has('sessmod|'+r.id)) continue; const sid = r.id, mine = k => k.startsWith(sid+'|');
     if(r.x.swaps){ for(const k of Object.keys(S.swaps)) if(mine(k)) delete S.swaps[k]; Object.assign(S.swaps, r.x.swaps); }

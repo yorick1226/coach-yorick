@@ -243,7 +243,7 @@ document.addEventListener('touchend', ev => { if(sx===null) return; const dx = e
           .then(d => { if(d.ok){ S.settings.oura = true; save(); toast('Oura verbonden ✓'); ouraPull(true); } else toast('Oura mislukt: '+(d.error||'onbekend')); rerender(); })
           .catch(() => toast('Oura verbinden mislukt (geen verbinding met je script)')); } }
     else if(q.get('error')){ history.replaceState(null, '', location.pathname); toast('Oura: '+q.get('error')); } }
-  render(); scheduleSync(); ouraPull(); stravaPull(); syncPull(true);
+  render(); scheduleSync(); stravaPull(); syncPull(true).finally(() => ouraPull());   /* v4.52: eerst de Sheet, dan Oura: zo ziet Oura je check van een ander toestel al */
   try { if(navigator.storage && navigator.storage.persist){ ui.persist = await navigator.storage.persisted() || await navigator.storage.persist(); } } catch(e){}
   if('serviceWorker' in navigator){
     const had = !!navigator.serviceWorker.controller;

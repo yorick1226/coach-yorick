@@ -632,6 +632,14 @@ def features(pg, shots=True, v6=False):
       const ch = mergeRemote(d), g = id => S.sets.find(x => x.id === id) || {};
       const r = [ch, !!g('L1').del, g('P1').kg, g('R1').kg, !!g('ONLY').id, S.daily['2026-12-01'].rd, S.daily['2026-12-02'].rd, !!S.done.s9, Object.keys(S.exskip).sort().join(','), S.moves.s3 || null, S.rt['2026-12-02'].rek, S.mob.length, mergeRemote(d)];
       const f = fromSheet(d); r.push(f.mob.length, !!f.rt['2026-12-02']); S = S0; return r; })()""")
+    oq = pg.evaluate("""(() => { const S0 = S; S = migrate(JSON.parse(JSON.stringify(S0))); S.settings.sheetUrl = '';
+      const row = (id, x) => ({id, date:id, data: JSON.stringify(x)});
+      S.daily = {'2026-12-22': {rd:81, sl:77, hrv:50, rhr:48, src:'oura', ts:900}, '2026-12-21': {rd:70, legs:3, note:'kuit stijf', ts:100}};
+      S.queue = [{kind:'daily', id:'2026-12-22', data:S.daily['2026-12-22'], ts:900}];
+      mergeRemote({daily:[row('2026-12-22', {legs:4, pains:{kuit:2}, note:'slecht geslapen', ts:500}), row('2026-12-21', {rd:70, sl:70, src:'oura', ts:300})]});
+      const a = S.daily['2026-12-22'], b = S.daily['2026-12-21'], q = id => (S.queue.find(x => x.kind === 'daily' && x.id === id) || {}).data || {};
+      const r = [a.legs, a.note, a.rd, q('2026-12-22').note, b.note, b.sl, q('2026-12-21').note]; S = S0; return r; })()""")
+    ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
 def browser_tests(cur, prev):
