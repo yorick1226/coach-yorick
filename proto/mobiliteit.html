@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0C0D12">
+<meta name="robots" content="noindex">
+<title>Prototype · herstel en mobiliteit</title>
+<style>
+@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(../fonts/archivo.woff2) format('woff2-variations'),url(../fonts/archivo.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#0C0D12;--card:#13141B;--card2:#191B24;--line:#262836;--tx:#F3F1F7;--tx2:#BAB7C6;--mut:#9592A4;--pur:#A58AD8;--pur2:#D4C8EB;--ti:#C9CCD6;--moss:#8CC7A1;--warn:#D98C5F;--fig-sep:#0C0D12}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Archivo,-apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:24px;font-stretch:88%;margin:6px 0 2px;letter-spacing:-.01em}
+h2{font-size:19px;margin:18px 0 8px;font-stretch:92%}
+h3{font-size:16px;margin:0 0 6px}
+.sub{color:var(--mut);font-size:13px}
+.badge{display:inline-block;font-size:12px;color:var(--pur2);border:1px solid #3a3450;border-radius:99px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:14px 0 12px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:10px;background:none;color:var(--mut);font-weight:650;font-size:14px}
+.seg button.on{background:var(--card2);color:var(--tx);box-shadow:inset 0 0 0 1px #30324a}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.btn{min-height:48px;border-radius:13px;border:1px solid var(--line);background:var(--card2);font-weight:650;padding:0 16px;cursor:pointer;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--pur);border-color:var(--pur);color:#141018}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:11px}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:14px;font-weight:600;color:var(--tx2)}
+.chip.on{border-color:var(--pur);color:var(--tx);background:#231f33}
+.ex{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ex:first-of-type{border-top:0}
+.ex svg{width:64px;height:64px;flex:none;background:#101118;border-radius:12px}
+.ex b{display:block;font-size:15px}
+.ex .sub{font-size:12.5px}
+.pill{display:inline-block;font-size:11.5px;border-radius:99px;padding:1px 8px;margin-right:4px;background:#1f2030;color:var(--tx2)}
+.pill.ev-praktijk{background:#26231b;color:#d8c49a}.pill.ev-beperkt{background:#1b2626;color:#9ad2c9}.pill.ev-sterk{background:#1b2a20;color:#9bd3a6}
+.set{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;font-size:14px;color:var(--tx2)}
+.set .chips{justify-content:flex-end}
+.pfloor{fill:#14151d}.pmat{fill:#1c1a29;stroke:#2a2740;stroke-width:.6}.pwall{fill:#171820;stroke:#2a2c38;stroke-width:.6}.pbox{fill:#20222c;stroke:#30323e;stroke-width:.6}.pbox.top{fill:#2a2c38}
+.ghost path{fill:var(--ti)}
+.trail{fill:none;stroke:var(--ti);stroke-width:1.3;stroke-dasharray:3 3.5;opacity:.75}
+input[type=number],input[type=search]{font:inherit;color:var(--tx);background:#0f1016;border:1px solid var(--line);border-radius:12px;min-height:46px;padding:8px 12px;width:100%}
+.big{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;font-stretch:80%;line-height:1}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+details.sheet summary{cursor:pointer;color:var(--pur2);font-weight:650;font-size:14px;list-style:none;min-height:36px;display:flex;align-items:center}
+details.sheet summary::-webkit-details-marker{display:none}
+dl.std{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:8px 0 0;font-size:14px}
+dl.std dt{color:var(--mut)}dl.std dd{margin:0;color:var(--tx2)}
+ol.st{margin:6px 0;padding-left:20px;color:var(--tx2);font-size:14.5px}
+table.qa{width:100%;border-collapse:collapse;font-size:13.5px}table.qa td,table.qa th{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top;text-align:left}table.qa th{color:var(--mut);font-weight:600}
+.ok{color:var(--moss)}.mid{color:#d8c49a}.bad{color:var(--warn)}
+
+/* speler */
+#pl{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 70% at 50% 30%,#15131f 0%,var(--bg) 62%);display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
+#pl.show{display:flex}
+.ptop{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.ptop .grow{font-variant-numeric:tabular-nums}
+.pbar{display:flex;gap:3px;margin:8px 0 4px}.pbar i{flex:1;height:3px;border-radius:2px;background:#24253a;overflow:hidden;position:relative}.pbar i b{position:absolute;inset:0;width:0;background:var(--pur)}
+.pstage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+.pstage svg.fig{width:100%;height:100%;max-height:52vh}
+.pstage .stat{display:flex;gap:8px;width:100%;height:100%;align-items:center}.pstage .stat svg{flex:1;height:100%;max-height:44vh}
+.pstage .stat .lab{position:absolute;bottom:4px;font-size:12px;color:var(--mut)}
+.pmeta{display:flex;align-items:flex-end;gap:12px;margin-top:2px}
+.pname{font-size:25px;font-weight:750;font-stretch:90%;line-height:1.12;letter-spacing:-.01em}
+.pside{display:inline-block;margin-top:5px;font-size:14px;font-weight:700;color:#141018;background:var(--pur);border-radius:99px;padding:2px 11px}
+.pside.r{background:var(--ti)}
+.pcue{font-size:16px;color:var(--tx2);margin-top:6px;min-height:22px}
+.ring{width:108px;height:108px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .t b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;font-stretch:78%;line-height:1}
+.ring .t span{font-size:11.5px;color:var(--mut);margin-top:3px}
+.pphase{font-size:14px;color:var(--mut);margin-top:10px;min-height:20px}
+.pphase.hl{color:var(--pur2);font-weight:650}
+.pnext{display:flex;align-items:center;gap:10px;margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:rgba(19,20,27,.7);font-size:13.5px;color:var(--mut)}
+.pnext svg{width:44px;height:44px;flex:none}
+.pnext b{color:var(--tx2);font-weight:650}
+.pctl{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px}
+.pctl .btn{min-height:58px;font-size:16px;padding:0 8px;white-space:nowrap}
+.pbanner{position:absolute;left:0;right:0;top:40%;margin:0 auto;max-width:320px;background:var(--card);border:1px solid #3a3450;border-radius:16px;padding:14px;text-align:center;z-index:2;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.skipq{position:absolute;left:0;right:0;bottom:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;z-index:2}
+#ev{display:none}
+#ev.show{display:block}
+pre.json{white-space:pre-wrap;font-size:12px;color:var(--tx2);background:#0f1016;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0 0;overflow:auto}
+.lib svg.fig{width:100%;height:280px;background:#0f1016;border-radius:14px}
+.incl{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;font-stretch:80%}
+@media (prefers-reduced-motion: reduce){ .btn{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <h1>Herstel en mobiliteit <span class="badge">prototype</span></h1>
+  <div class="sub">Losse proefpagina. Niet gekoppeld aan de app, je trainingsdata of je Sheet. Er wordt niets opgeslagen.</div>
+  <div class="seg" role="tablist">
+    <button class="on" data-tab="r">Routine</button><button data-tab="b">Bibliotheek</button><button data-tab="t">Test</button><button data-tab="q">Controle</button>
+  </div>
+  <div id="tab"></div>
+</div>
+
+<div id="pl" role="dialog" aria-label="Routinespeler"></div>
+
+<script src="figuur.js"></script>
+<script src="oefeningen.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const SET = {sw:5, rest:8, sound:true, voice:false, still: RM.matches, lang:'n'};
+const SOORT = {mobiliteit:'mobiliteit', activatie:'activatie', belastbaarheid:'belastbaarheid'};
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const svgEl = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+function thumb(id, mirror, kf){ const s = svgEl(); const f = new FIG.Figure(s, EXS[id], {static:true, ghost:false, arrow:false, mirror}); f.staticKf = kf==null ? (EXS[id].thumbKf||1) % EXS[id].kf.length : kf; f.render(0); return s.outerHTML; }
+const live = [];   // lopende animaties op de pagina
+function loop(now){ for(const f of live) f.tick(now); if(ui.pl) plFrame(now); requestAnimationFrame(loop); }
+const ui = {tab:'r', pl:null, lib:null, libYaw:0};
+
+/* ---------- routine opbouwen tot stappen ---------- */
+function steps(R){ const st = []; let first = true;
+  R.items.forEach((it, ii) => { const ex = EXS[it.ex]; const sides = it.side ? ['links','rechts'] : [null]; const sets = it.sets || 1;
+    for(let si = 0; si < sides.length; si++) for(let k = 0; k < sets; k++){
+      const sd = sides[si];
+      if(first){ st.push({t:'prep', ii, ex:it.ex, side:sd, dur:5}); first = false; }
+      else if(si > 0 && k === 0) st.push({t:'switch', ii, ex:it.ex, side:sd, dur:SET.sw});
+      else if(k > 0) st.push({t:'rest', ii, ex:it.ex, side:sd, dur:it.rest||10, txt:it.restTxt});
+      else st.push({t:'rest', ii, ex:it.ex, side:sd, dur:SET.rest, txt:'Hierna'});
+      const tempo = ex.tempo; const dur = it.sec ? it.sec : it.reps * tempo;
+      st.push({t:'work', ii, ex:it.ex, side:sd, dur, reps:it.reps||0, tempo, sec:it.sec||0, set: sets > 1 ? (k+1)+'/'+sets : ''}); } });
+  return st; }
+const total = st => st.reduce((a, s) => a + s.dur, 0);
+
+/* ---------- geluid, spraak, trillen, scherm aan ---------- */
+let AC = null; function unlock(){ try { AC = AC || new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); } catch(e){} }
+function tone(f, d, v){ if(!SET.sound || !AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, AC.currentTime); g.gain.linearRampToValueAtTime(v||.18, AC.currentTime+.01); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime+d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+d+.02); }
+const tick = () => tone(1320, .05, .07), cnt = () => tone(880, .12, .16), go = () => { tone(660, .09, .2); setTimeout(() => tone(990, .16, .2), 110); };
+function buzz(p){ if(navigator.vibrate) try { navigator.vibrate(p); } catch(e){} }
+let VOICE = null; function pickVoice(){ const vs = speechSynthesis.getVoices(); VOICE = vs.find(v => /^nl(-|_)NL/i.test(v.lang)) || vs.find(v => /^nl/i.test(v.lang)) || null; }
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(t){ if(!SET.voice || !('speechSynthesis' in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; if(VOICE) u.voice = VOICE; u.rate = 1.02; speechSynthesis.speak(u); } catch(e){} }
+let WL = null; async function wake(on){ try { if(on && 'wakeLock' in navigator && !WL){ WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => WL = null); } if(!on && WL){ await WL.release(); WL = null; } } catch(e){ WL = null; } }
+
+/* ---------- speler ---------- */
+function plStart(){ unlock(); if(SET.voice) say(' ');
+  const st = steps(ROUTINE); ui.pl = {st, i:0, t0:performance.now(), pausedAt:0, paused:false, ev:{skip:[], hard:{}, like:{}, feel:null}, lastRep:-1, lastCnt:-1, fig:null, figKey:'', yawOff:0, done:false};
+  $('#pl').classList.add('show'); document.body.style.overflow = 'hidden'; wake(true); plEnter(0); }
+function plEnter(i){ const p = ui.pl; p.i = i; p.t0 = performance.now(); p.pausedAt = p.paused ? p.t0 : 0; p.lastRep = -1; p.lastCnt = -1;
+  const s = p.st[i]; if(!s){ return plFinish(); }
+  const ex = EXS[s.ex];
+  if(s.t==='work'){ go(); buzz(60); say(ex.n + (s.side ? ', '+s.side : '') + (s.reps ? ', '+s.reps+' keer' : ', '+s.sec+' seconden')); }
+  else if(s.t==='switch'){ cnt(); buzz([40,60,40]); say('Wissel. '+s.side+'.'); }
+  else if(s.t==='rest' && s.txt==='Hierna'){ say('Hierna: '+ex.n); }
+  plDraw(); }
+function plElapsed(now){ const p = ui.pl; return ((p.paused ? p.pausedAt : now) - p.t0)/1000; }
+function plFrame(now){ const p = ui.pl; if(!p || p.done) return; const s = p.st[p.i]; const el = plElapsed(now); const left = s.dur - el;
+  if(!p.paused && left <= 0){ plEnter(p.i+1); return; }
+  // aftellen in de laatste 3 s van klaarmaken/wissel/rust
+  if(s.t !== 'work'){ const c = Math.ceil(left); if(c <= 3 && c >= 1 && c !== p.lastCnt && !p.paused){ p.lastCnt = c; cnt(); } }
+  // herhalingen tellen + animatie in het tempo
+  let rep = 0; if(s.t==='work' && s.reps){ rep = Math.min(s.reps, Math.floor(el / s.tempo) + 1); if(rep !== p.lastRep && !p.paused){ if(p.lastRep > 0) tick(); p.lastRep = rep; } }
+  if(p.fig && !SET.still){ const ex = EXS[s.ex]; const per = p.fig.period(); let t;
+    if(s.t==='work'){ t = s.reps ? (el / s.tempo) * per / (ex.repsPerCycle||1) : el; } else t = 0;
+    p.fig.render(t); }
+  // ring en getal
+  const R = 46, C = 2*Math.PI*R; const frac = s.t==='work' && s.reps ? (el % s.tempo)/s.tempo : Math.min(1, el/s.dur);
+  const ring = $('#rg'); if(ring) ring.setAttribute('stroke-dashoffset', (C*(1-frac)).toFixed(1));
+  const nb = $('#rn'); if(nb){ nb.textContent = s.t==='work' && s.reps ? rep+'/'+s.reps : Math.max(0, Math.ceil(left)); }
+  const tl = $('#tl'); if(tl){ const rest = p.st.slice(p.i+1).reduce((a, x) => a + x.dur, 0) + Math.max(0, left); tl.textContent = 'nog '+fmt(rest); }
+  const bars = document.querySelectorAll('.pbar i b'); const per = {}; p.st.forEach((x, k) => { (per[x.ii] = per[x.ii] || []).push(k); });
+  bars.forEach((b, ii) => { const ks = per[ii]; const tot = ks.reduce((a, k) => a + p.st[k].dur, 0); let dn = 0; for(const k of ks){ if(k < p.i) dn += p.st[k].dur; else if(k === p.i) dn += Math.min(p.st[k].dur, el); } b.style.width = Math.round(dn/tot*100)+'%'; });
+}
+function plDraw(){ const p = ui.pl; const s = p.st[p.i]; const ex = EXS[s.ex]; const item = ROUTINE.items[s.ii];
+  const nxW = p.st.slice(p.i+1).find(x => x.t==='work');
+  const mir = s.side === 'rechts';
+  const phase = {prep:'Klaarmaken', switch:'Wissel van kant', rest: s.txt==='Hierna' ? 'Overgang' : (s.txt||'Rust'), work: s.reps ? 'Volg het tempo · '+ex.tempo.toString().replace('.',',')+' s per herhaling' : 'Bezig'}[s.t];
+  let h = '<div class="ptop"><span class="grow">'+esc(ROUTINE.n)+' · <span id="tl"></span></span><button class="btn sm" data-p="close" aria-label="Stop routine">✕</button></div>';
+  h += '<div class="pbar" aria-hidden="true">'+ROUTINE.items.map(() => '<i><b></b></i>').join('')+'</div>';
+  h += '<div class="pstage" id="stage"></div>';
+  h += '<div class="pmeta"><div class="grow"><div class="pname">'+esc(ex.n)+'</div>'+(s.side ? '<span class="pside'+(mir?' r':'')+'">'+s.side+'</span> ' : '')+(s.set ? '<span class="pside r">set '+s.set+'</span>' : '')
+    +'<div class="pcue">'+esc(ex.cue)+'</div></div>'
+    +'<div class="ring" aria-hidden="true"><svg viewBox="0 0 108 108"><circle cx="54" cy="54" r="46" fill="none" stroke="#24253a" stroke-width="6"/><circle id="rg" cx="54" cy="54" r="46" fill="none" stroke="'+(s.t==='work'?'var(--pur)':'var(--ti)')+'" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+(2*Math.PI*46).toFixed(1)+'" stroke-dashoffset="0"/></svg><div class="t"><b id="rn"></b><span>'+(s.t==='work' && s.reps ? 'herhaling' : 'seconden')+'</span></div></div></div>';
+  h += '<div class="pphase'+(s.t!=='work'?' hl':'')+'" aria-live="polite">'+esc(phase)+(s.t==='rest' && s.txt==='Hierna' ? ': '+esc(ex.n) : '')+(p.paused ? ' · gepauzeerd' : '')+'</div>';
+  h += nxW ? '<div class="pnext">'+thumb(nxW.ex, nxW.side==='rechts')+'<span>Hierna <b>'+esc(EXS[nxW.ex].n)+'</b>'+(nxW.side ? ' · '+nxW.side : '')+'</span></div>' : '<div class="pnext"><span>Laatste oefening</span></div>';
+  h += '<div class="pctl"><button class="btn" data-p="prev" aria-label="Terug">◀︎</button><button class="btn pri" data-p="pause">'+(p.paused ? 'Verder' : 'Pauze')+'</button><button class="btn" data-p="skip" aria-label="Oefening overslaan">Sla over</button></div>';
+  h += '<div class="row" style="justify-content:space-between;margin-top:8px"><button class="btn sm" data-p="info">Uitleg</button><button class="btn sm" data-p="view">Ander aanzicht</button><button class="btn sm" data-p="voice">Spraak: '+(SET.voice?'aan':'uit')+'</button></div>';
+  $('#pl').innerHTML = h;
+  const stage = $('#stage');
+  if(SET.still){ stage.innerHTML = '<div class="stat"><svg class="fig a"></svg><svg class="fig b"></svg></div>';
+    const a = new FIG.Figure(stage.querySelector('.a'), ex, {static:true, mirror:mir, yawOff:p.yawOff}); a.staticKf = 0; a.render(0);
+    const b = new FIG.Figure(stage.querySelector('.b'), ex, {static:true, mirror:mir, ghost:false, yawOff:p.yawOff}); b.staticKf = ex.endKf != null ? ex.endKf : Math.min(ex.kf.length-1, 2 > ex.kf.length-1 ? 1 : (ex.kf.length===5 ? 4 : ex.kf.length===4 ? 2 : 1)); b.render(0); p.fig = null; }
+  else { const sv = svgEl(); sv.setAttribute('class', 'fig'); sv.setAttribute('role', 'img'); sv.setAttribute('aria-label', ex.n+' animatie'); stage.appendChild(sv); p.fig = new FIG.Figure(sv, ex, {mirror: mir, yawOff: p.yawOff}); }
+  if(p.banner) stage.insertAdjacentHTML('beforeend', '<div class="pbanner"><b>Gepauzeerd</b><div class="note">Je verliet de app. De routine staat stil op dezelfde plek.</div><button class="btn pri" data-p="pause" style="margin-top:10px;width:100%">Verder</button></div>');
+  if(p.askSkip) stage.insertAdjacentHTML('beforeend', '<div class="skipq"><div class="sub" style="margin-bottom:6px">'+esc(EXS[p.askSkip].n)+' overgeslagen. Waarom? (mag ook niet)</div><div class="chips">'+['geen tijd','pijn','geen zin','lastig','anders'].map(r => '<button class="chip" data-skipr="'+r+'">'+r+'</button>').join('')+'</div></div>');
+  plFrame(performance.now()); }
+function plPause(){ const p = ui.pl; const now = performance.now(); if(p.paused){ p.t0 += now - p.pausedAt; p.paused = false; p.banner = false; unlock(); } else { p.pausedAt = now; p.paused = true; } plDraw(); }
+function plPrev(){ const p = ui.pl; const el = plElapsed(performance.now()); let i = p.i;
+  if(el < 2){ i = Math.max(0, i-1); while(i > 0 && p.st[i].t !== 'work') i--; } else { while(i > 0 && p.st[i].t !== 'work' && p.st[i-1].ii === p.st[i].ii) i--; }
+  plEnter(i); }
+function plSkip(){ const p = ui.pl; const ii = p.st[p.i].ii; const id = p.st[p.i].ex; p.ev.skip.push({ex:id, why:null}); let i = p.i; while(i < p.st.length && p.st[i].ii === ii) i++; p.askSkip = id; plEnter(i); setTimeout(() => { if(ui.pl && ui.pl.askSkip === id){ ui.pl.askSkip = null; plDraw(); } }, 7000); }
+function plFinish(){ const p = ui.pl; p.done = true; go(); buzz([80,60,80]); say('Klaar. Goed gedaan.'); wake(false);
+  const ids = ROUTINE.items.map(it => it.ex);
+  let h = '<div class="ptop"><span class="grow">'+esc(ROUTINE.n)+' · klaar</span><button class="btn sm" data-p="close">✕</button></div><div style="overflow:auto;flex:1;padding-top:10px">';
+  h += '<div class="pname">Hoe voelde het?</div><div class="note">Vijf seconden, overslaan mag. Geen score en geen reeks.</div>';
+  h += '<div class="chips" style="margin:12px 0">'+['stijf','normaal','soepel'].map(v => '<button class="chip'+(p.ev.feel===v?' on':'')+'" data-feel="'+v+'">'+v+'</button>').join('')+'</div>';
+  h += '<div class="sub" style="margin-top:6px">Tik aan wat lastig was (optioneel):</div><div class="chips" style="margin:8px 0 14px">'+ids.map(id => '<button class="chip'+(p.ev.hard[id]?' on':'')+'" data-hard="'+id+'">'+esc(EXS[id].n)+'</button>').join('')+'</div>';
+  const rec = {rt:'WU_BERG', d: new Date().toISOString().slice(0,10), ev:{feel:p.ev.feel, hard:Object.keys(p.ev.hard), skip:p.ev.skip}};
+  const line = '- Mobiliteit: warming-up berg 1× · gevoel '+(p.ev.feel||'–')+(rec.ev.hard.length ? ' · lastig: '+rec.ev.hard.map(id => EXS[id].n).join(', ') : '')+(p.ev.skip.length ? ' · overgeslagen: '+p.ev.skip.map(x => EXS[x.ex].n+(x.why?' ('+x.why+')':'')).join(', ') : '');
+  h += '<div class="card"><h3>Wat de app zou bewaren (proef)</h3><div class="note">In het echte systeem: als extra velden in hetzelfde routinerecord (<code>S.rt</code>). Er komt geen nieuwe opslag bij en niets wordt dubbel geregistreerd.</div><pre class="json">'+esc(JSON.stringify(rec, null, 1))+'</pre><h3 style="margin-top:12px">Regel voor de coach (weekexport)</h3><pre class="json">'+esc(line)+'</pre></div>';
+  h += '<button class="btn pri" data-p="close" style="width:100%;margin-top:6px">Sluiten</button></div>';
+  $('#pl').innerHTML = h; }
+function plClose(){ ui.pl = null; $('#pl').classList.remove('show'); $('#pl').innerHTML = ''; document.body.style.overflow = ''; wake(false); if('speechSynthesis' in window) speechSynthesis.cancel(); render(); }
+document.addEventListener('visibilitychange', () => { const p = ui.pl; if(!p || p.done) return;
+  if(document.visibilityState === 'hidden'){ if(!p.paused){ p.pausedAt = performance.now(); p.paused = true; p.banner = true; } }
+  else { wake(true); plDraw(); } });
+
+/* ---------- tabbladen ---------- */
+function render(){ document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab)); live.length = 0;
+  const T = $('#tab');
+  if(ui.tab === 'r'){ const st = steps(ROUTINE); let h = '<div class="card"><div class="row"><div class="grow"><h3 style="margin:0">'+esc(ROUTINE.n)+'</h3><div class="sub">± '+Math.round(total(st)/60)+' min · '+ROUTINE.items.length+' oefeningen · geen materiaal behalve een trede en een muur</div></div></div>';
+    h += '<div class="note" style="margin-bottom:6px">'+esc(ROUTINE.doel)+'</div>';
+    for(const it of ROUTINE.items){ const ex = EXS[it.ex]; h += '<div class="ex">'+thumb(it.ex)+'<div class="grow"><b>'+esc(ex.n)+'</b><div class="sub">'+(it.reps ? it.reps+'×' : it.sets+' × '+it.sec+' s')+(it.side ? ' per kant' : '')+' · '+esc(ex.soort)+' · '+esc(ex.gebied)+'</div></div></div>'; }
+    h += '<button class="btn pri" data-start="1" style="width:100%;margin-top:10px;min-height:56px;font-size:17px">Start routine</button></div>';
+    h += '<div class="card"><h3>Instellingen speler</h3><div class="set">'
+      + '<span>Wisseltijd tussen kanten</span><div class="chips">'+[3,5,8].map(v => '<button class="chip'+(SET.sw===v?' on':'')+'" data-set="sw" data-v="'+v+'">'+v+' s</button>').join('')+'</div>'
+      + '<span>Overgang tussen oefeningen</span><div class="chips">'+[5,8,15].map(v => '<button class="chip'+(SET.rest===v?' on':'')+'" data-set="rest" data-v="'+v+'">'+v+' s</button>').join('')+'</div>'
+      + '<span>Geluid (tik per herhaling, aftellen)</span><div class="chips"><button class="chip'+(SET.sound?' on':'')+'" data-tog="sound">'+(SET.sound?'aan':'uit')+'</button></div>'
+      + '<span>Gesproken instructies</span><div class="chips"><button class="chip'+(SET.voice?' on':'')+'" data-tog="voice">'+(SET.voice?'aan':'uit')+'</button></div>'
+      + '<span>Beweging beperken (start- en eindbeeld)</span><div class="chips"><button class="chip'+(SET.still?' on':'')+'" data-tog="still">'+(SET.still?'aan':'uit')+'</button></div>'
+      + '</div><div class="note">Spraak gebruikt een Nederlandse stem van je telefoon'+(('speechSynthesis' in window) ? (VOICE ? ' ('+esc(VOICE.name)+')' : ' (nog geen Nederlandse stem gevonden)') : ' (niet beschikbaar)')+'. Trillen: '+(('vibrate' in navigator) ? 'beschikbaar' : 'niet beschikbaar op dit toestel (iPhone ondersteunt het niet)')+'. Scherm aan houden: '+(('wakeLock' in navigator) ? 'beschikbaar' : 'niet beschikbaar')+'.</div></div>';
+    T.innerHTML = h; }
+  if(ui.tab === 'b'){ const ids = Object.keys(EXS); const q = (ui.q||'').toLowerCase(), fs = ui.fs || '';
+    let h = '<input type="search" id="q" placeholder="Zoek oefening of lichaamsdeel" value="'+esc(ui.q||'')+'"><div class="chips" style="margin:8px 0 10px">'+['', 'mobiliteit','activatie','belastbaarheid'].map(v => '<button class="chip'+(fs===v?' on':'')+'" data-fs="'+v+'">'+(v||'alles')+'</button>').join('')+'</div>';
+    if(ui.lib){ const ex = EXS[ui.lib], I = ex.info || {};
+      h += '<div class="card lib"><div class="row"><button class="btn sm" data-lib="">← Terug</button><div class="grow"></div><span class="pill ev-'+esc(I.bewijs)+'">'+esc(I.bewijs||'')+'</span></div><h2 style="margin-top:10px">'+esc(ex.n)+'</h2><div class="sub">'+esc(ex.soort)+' · '+esc(ex.gebied)+'</div>';
+      h += '<svg class="fig" id="libfig" style="margin-top:10px"></svg><div class="row" style="margin-top:8px"><span class="sub grow">Draai de camera</span><input type="range" id="yaw" min="-90" max="90" step="5" value="'+ui.libYaw+'" style="flex:2"></div>';
+      h += '<p style="margin:10px 0 4px"><b>Doel.</b> '+esc(I.doel)+'</p><p style="margin:4px 0"><b>Waarom voor jou.</b> '+esc(I.waarom)+'</p>';
+      if(I.start) h += '<p style="margin:4px 0"><b>Start.</b> '+esc(I.start)+'</p>';
+      h += '<ol class="st">'+(I.stappen||[]).map(x => '<li>'+esc(x)+'</li>').join('')+'</ol>';
+      h += '<dl class="std">'+[['Adem', I.adem], ['Dosering', I.dosering], ['Intensiteit', I.intensiteit], ['Gebieden', (I.gebieden||[]).join(', ')], ['Fouten', (I.fouten||[]).join(' · ')], ['Cue in de speler', ex.cue], ['Materiaal', I.materiaal], ['Makkelijker', I.makkelijker], ['Moeilijker', I.moeilijker], ['Wanneer wel', I.wel], ['Niet of anders', I.niet], ['Veiligheid', I.veilig], ['Onderbouwing', I.bewijsTxt]].filter(r => r[1]).map(r => '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl></div>';
+      T.innerHTML = h; const f = new FIG.Figure($('#libfig'), ex, {yawOff: ui.libYaw}); live.push(f); return; }
+    for(const id of ids){ const ex = EXS[id]; const hay = (ex.n+' '+ex.gebied+' '+ex.soort).toLowerCase(); if(q && !hay.includes(q)) continue; if(fs && ex.soort !== fs) continue;
+      h += '<button class="card ex" data-lib="'+id+'" style="width:100%;text-align:left;border:1px solid var(--line)">'+thumb(id)+'<div class="grow"><b>'+esc(ex.n)+'</b><div class="sub">'+esc(ex.soort)+' · '+esc(ex.gebied)+'</div><span class="pill ev-'+esc((ex.info||{}).bewijs)+'">'+esc((ex.info||{}).bewijs||'')+'</span></div><span class="sub">›</span></button>'; }
+    h += '<div class="note">In de echte bibliotheek: ±75 oefeningen, filters op soort, gebied en materiaal, en de lichaamskaart.</div>';
+    T.innerHTML = h; }
+  if(ui.tab === 't'){ const m = ui.mt || (ui.mt = {ktwL:'', ktwR:'', irL:null, irR:null});
+    let h = '<div class="card"><h3>Knie-naar-muur</h3><div class="note">Uitvalspas voor de muur. Schuif je voet naar achter tot je knie de muur nét raakt met de hiel plat. Meet teen tot muur.</div><svg class="fig" id="ktwfig" style="width:100%;height:200px;background:#0f1016;border-radius:14px;margin:8px 0"></svg>'
+      + '<div class="row"><label class="grow">Links (cm)<input type="number" inputmode="decimal" id="ktwL" value="'+esc(m.ktwL)+'"></label><label class="grow">Rechts (cm)<input type="number" inputmode="decimal" id="ktwR" value="'+esc(m.ktwR)+'"></label></div><div class="note" id="ktwd"></div></div>';
+    h += '<div class="card"><h3>Interne rotatie heup (zittend), met je telefoon</h3><div class="note">Zit op de rand van een stoel, knie 90°. Houd je telefoon plat tegen de voorkant van je scheenbeen, bovenkant naar de knie. Zet op nul, draai dan je voet naar buiten (je dij blijft stil) en tik op Vastleggen.</div>'
+      + '<div class="incl" id="deg">–</div><div class="row"><button class="btn sm grow" data-incl="perm">Sensor</button><button class="btn sm grow" data-incl="zero">Nul</button><button class="btn sm grow" data-incl="L" aria-label="Vastleggen links">Links</button><button class="btn sm grow" data-incl="R" aria-label="Vastleggen rechts">Rechts</button></div>'
+      + '<div class="row" style="margin-top:8px"><span class="sub">Zonder sensor (computer): </span><input type="range" id="sim" min="0" max="60" value="0" class="grow"></div>'
+      + '<div class="note" id="ird">Links '+(m.irL!=null?m.irL+'°':'–')+' · rechts '+(m.irR!=null?m.irR+'°':'–')+'</div>'
+      + '<div class="note">Eerlijke kanttekening: hoe nauwkeurig dit is, moet nog blijken. Dat is precies wat dit prototype test. Een verschil binnen ongeveer 5° (aanname) toont de app als "gelijk".</div></div>';
+    T.innerHTML = h; const f = new FIG.Figure($('#ktwfig'), EXS.anklerock, {}); live.push(f); ktwDiff(); }
+  if(ui.tab === 'q'){ T.innerHTML = QA; }
+}
+function ktwDiff(){ const m = ui.mt, a = parseFloat(m.ktwL), b = parseFloat(m.ktwR), el = $('#ktwd'); if(!el) return;
+  el.textContent = isNaN(a) || isNaN(b) ? 'Vul beide kanten in.' : Math.abs(a-b) <= 2 ? 'Links en rechts zijn gelijk (verschil binnen ~2 cm, de aangenomen meetfout).' : 'Verschil '+Math.abs(a-b).toFixed(1).replace('.',',')+' cm, groter dan de aangenomen meetfout (~2 cm). In het echte systeem zou je ' + (a < b ? 'linker' : 'rechter') + 'enkel dan 4 weken voorrang krijgen.'; }
+/* hellingmeter */
+const INC = {on:false, zero:0, v:0};
+function incl(e){ const g = e.gamma; if(g == null) return; INC.v = g; showDeg(); }
+function showDeg(){ const d = Math.round(Math.abs(INC.v - INC.zero)); const el = $('#deg'); if(el) el.textContent = d+'°'; }
+async function inclPerm(){ try { if(typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){ const r = await DeviceOrientationEvent.requestPermission(); if(r !== 'granted') return alert('Geen toestemming voor de bewegingssensor.'); }
+  if(!INC.on){ addEventListener('deviceorientation', incl); INC.on = true; } } catch(e){ alert('Sensor niet beschikbaar: '+e.message); } }
+
+/* controlelijst animaties: eigen beoordeling, eerlijk */
+const QA = '<div class="card"><h3>Kwaliteitscontrole per animatie</h3><div class="note">Mijn eigen controle op stilstaande frames per oefening, links en rechts. Groen = klopt volgens mij; geel = leesbaar, maar met een bekende beperking; oranje = niet goed genoeg voor productie. Jij beoordeelt mee: een mooie maar foute animatie gaat niet live.</div>'
+ + '<table class="qa"><tr><th>Oefening</th><th>Gewrichten</th><th>Leesbaar</th><th>Opmerking</th></tr>'
+ + '<tr><td>Ankle rocks</td><td class="ok">goed</td><td class="ok">goed</td><td>Hiel blijft plat, knie gaat over de voet naar de muur. Achterste voet staat op de tenen.</td></tr>'
+ + '<tr><td>World\'s greatest stretch</td><td class="mid">redelijk</td><td class="mid">redelijk</td><td>Achterste knie raakt de grond (makkelijke variant). Elleboog-naar-enkel is moeilijk te zien vanuit één hoek; draai de camera in de bibliotheek.</td></tr>'
+ + '<tr><td>90/90</td><td class="ok">goed</td><td class="mid">redelijk</td><td>Van voren en boven is de draaiing duidelijk. Halverwege staan de knieën omhoog, en dat klopt. Voeten schuiven iets over de grond.</td></tr>'
+ + '<tr><td>Open book</td><td class="mid">redelijk</td><td class="mid">redelijk</td><td>Van boven gezien lijkt liggen soms op zitten; de mat helpt. Bekken blijft stil, borst draait mee.</td></tr>'
+ + '<tr><td>A-skip</td><td class="ok">goed</td><td class="ok">goed</td><td>Op de plaats, armen tegengesteld. Echte A-skip gaat vooruit; dat laat de animatie bewust weg.</td></tr>'
+ + '<tr><td>Step-down</td><td class="ok">goed</td><td class="mid">redelijk</td><td>Knie blijft boven de voet. Hoe hoog de trede is, is van voren lastig te zien; draai de camera.</td></tr>'
+ + '</table><div class="note" style="margin-top:10px">Bekende beperkingen van het systeem: de handen en voeten zijn eenvoudig (geen vingers), en er zijn geen spiervormen, alleen volumes met paarse accenten. Rotaties zie je het best met een tweede camerahoek.</div></div>'
+ + '<div class="card"><h3>Technische maat</h3><div class="note" id="size"></div></div>';
+
+/* ---------- invoer ---------- */
+document.addEventListener('click', e => { const b = e.target.closest('button,[data-lib]'); if(!b) return; const d = b.dataset;
+  if(d.tab){ ui.tab = d.tab; ui.lib = null; render(); if(d.tab==='q') sizeNote(); return; }
+  if(d.start){ plStart(); return; }
+  if(d.set){ SET[d.set] = +d.v; render(); return; }
+  if(d.tog){ SET[d.tog] = !SET[d.tog]; if(d.tog==='voice' && SET.voice){ unlock(); say('Spraak staat aan.'); } render(); return; }
+  if(d.fs != null){ ui.fs = d.fs; render(); return; }
+  if(d.lib != null){ ui.lib = d.lib || null; ui.libYaw = 0; render(); window.scrollTo(0, 0); return; }
+  if(d.incl){ if(d.incl==='perm') inclPerm(); if(d.incl==='zero'){ INC.zero = INC.v; showDeg(); } if(d.incl==='L' || d.incl==='R'){ ui.mt['ir'+d.incl] = Math.round(Math.abs(INC.v - INC.zero)); const m = ui.mt; const el = $('#ird'); const dif = m.irL!=null && m.irR!=null ? Math.abs(m.irL - m.irR) : null; el.textContent = 'Links '+(m.irL!=null?m.irL+'°':'–')+' · rechts '+(m.irR!=null?m.irR+'°':'–')+(dif!=null ? (dif <= 5 ? ' · gelijk' : ' · verschil '+dif+'°') : ''); } return; }
+  if(d.feel){ ui.pl.ev.feel = d.feel; plFinish(); return; }
+  if(d.hard){ const h = ui.pl.ev.hard; if(h[d.hard]) delete h[d.hard]; else h[d.hard] = 1; plFinish(); return; }
+  if(d.skipr){ const p = ui.pl; const last = p.ev.skip[p.ev.skip.length-1]; if(last) last.why = d.skipr; p.askSkip = null; plDraw(); return; }
+  if(d.p){ const p = ui.pl; if(!p) return;
+    if(d.p==='close') return plClose(); if(d.p==='pause') return plPause(); if(d.p==='prev') return plPrev(); if(d.p==='skip') return plSkip();
+    if(d.p==='voice'){ SET.voice = !SET.voice; unlock(); if(SET.voice) say('Spraak staat aan.'); return plDraw(); }
+    if(d.p==='view'){ p.yawOff = p.yawOff === 0 ? 40 : p.yawOff === 40 ? -40 : 0; return plDraw(); }
+    if(d.p==='info'){ if(!p.paused) plPause(); const ex = EXS[p.st[p.i].ex], I = ex.info||{}; $('#stage').insertAdjacentHTML('beforeend', '<div class="pbanner" style="top:6%;text-align:left;max-width:440px"><b>'+esc(ex.n)+'</b><ol class="st">'+(I.stappen||[]).map(x => '<li>'+esc(x)+'</li>').join('')+'</ol><div class="note">Adem: '+esc(I.adem||'–')+'<br>Fouten: '+esc((I.fouten||[]).join(' · '))+'</div><button class="btn pri" data-p="pause" style="margin-top:10px;width:100%">Verder</button></div>'); return; }
+  }
+});
+document.addEventListener('input', e => { const t = e.target;
+  if(t.id==='q'){ ui.q = t.value; const pos = t.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); }
+  if(t.id==='yaw'){ ui.libYaw = +t.value; const f = live[0]; if(f) f.set(EXS[ui.lib], {yawOff: ui.libYaw}); }
+  if(t.id==='ktwL' || t.id==='ktwR'){ ui.mt[t.id] = t.value; ktwDiff(); }
+  if(t.id==='sim'){ INC.v = +t.value; showDeg(); } });
+async function sizeNote(){ let tot = 0; const rows = []; for(const f of ['figuur.js','oefeningen.js','mobiliteit.html']){ try { const r = await fetch(f, {cache:'no-store'}); const b = await r.blob(); tot += b.size; rows.push(f+' '+(b.size/1024).toFixed(1)+' KB'); } catch(e){} }
+  const el = $('#size'); if(el) el.textContent = rows.join(' · ')+' · samen '+(tot/1024).toFixed(1)+' KB, zonder gzip. Geen externe bibliotheken, werkt offline zodra de pagina geladen is.'; }
+render(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
