@@ -31,7 +31,7 @@ document.addEventListener('click', ev => {
   if(ds.tab){ go(() => { ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null; if(ds.tab==='seizoen') ui.race = null; if(ds.tab==='week' && ds.wk) ui.week = ds.wk; if(ds.tab==='log' && !ui.sid){ const it = weekItems(weekByStart(mondayOf(today()))).find(i => i.date===today() && hasEx(i.s) && !isSkipped(i.s.id)); if(it) ui.sid = it.s.id; } }); return; }
   if(ds.done){ const cur = (S.done[ds.done]||{}).d;
     if(!cur && !(S.done[ds.done]||{}).min){ const ss = S.sets.filter(x => x.sid===ds.done && !x.del).map(x=>x.ts); if(ss.length > 1) setDone(ds.done, {min: String(Math.round((Math.max(...ss)-Math.min(...ss))/60000) + 5)}); } const f = sessById(ds.done); const auto = f && matchWeek(f.w).by[ds.done];
-    if(auto && !cur){ toast('Al gedaan volgens Strava'); return; } setDone(ds.done, {d:!cur}); if(!cur){ if(f && ['vandaag','log'].includes(ui.tab)) v6Finish(f.s.title); ui.pop = ds.done; ui.popDay = f ? f.date : null; setTimeout(() => { ui.pop = ui.popDay = null; }, 900); } rerender(); return; }
+    if(auto && !cur){ toast('Al gedaan volgens Strava'); return; } setDone(ds.done, {d:!cur}); if(!cur){ if(f && ['vandaag','log'].includes(ui.tab)) v6Finish(f.s.title); stravaAfterDone(ds.done); ui.pop = ds.done; ui.popDay = f ? f.date : null; setTimeout(() => { ui.pop = ui.popDay = null; }, 900); } rerender(); return; }
   if(ds.norpe){ setDone(ds.norpe, {norpe:true}); rerender(); return; }
   if(ds.ijf){ const d = S.done[ds.ijf]||{}, f = ds.v; const on = ijkFlags(ds.ijf, ds.d).includes(f); let c = (d.ijc||[]).slice(), x = (d.ijx||[]).slice();
     if(on){ c = c.filter(z => z!==f); if(ijkAutoFlags(ds.d).includes(f) && !x.includes(f)) x.push(f); } else { if(!c.includes(f)) c.push(f); x = x.filter(z => z!==f); }
@@ -88,6 +88,8 @@ document.addEventListener('click', ev => {
   if(ds.pick){ ui.sid = null; rLog(); return; }
   if(ds.cardio){ const f = sessById(ds.cardio); go(() => { ui.prefill = {sid:ds.cardio, date:f.date, sport:({bike:'bike',swim:'swim'})[f.s.t]||'run'}; ui.tab='duur'; }); return; }
   if(ds.oura){ location.href = ouraAuthUrl(); return; }
+  if(ds.strava){ toast('Strava openen…'); stravaAuthUrl().then(u => { location.href = u; }).catch(e => toast('Strava: '+(e.message||e))); return; }
+  if(ds.stravapull){ stravaPull(true).then(d => { toast(d ? d.acts.length+' activiteiten uit Strava ('+d.n+' nieuw)' : 'Ophalen mislukt'+(S.settings.stravaErr ? ': '+S.settings.stravaErr : '')); rerender(); }); return; }
   if(ds.ourapull){ ouraPull(true).then(d => toast(d ? (d.days||[]).length+' dagen uit Oura' : 'Ophalen mislukt')); return; }
   if(ds.adapt){ const pl = adaptPlan(ds.adapt, ds.lvl); for(const p of pl) setDone(p.it.s.id, {alt:p.alt, auto:ds.lvl, skip:null}); toast(pl.length+' sessie(s) aangepast'); rerender(); return; }
   if(ds.unadapt){ for(const [sid, v] of Object.entries(S.done)) if(v.auto && sid.startsWith(ds.unadapt)) setDone(sid, {alt:null, auto:null}); toast('Terug naar het plan'); rerender(); return; }
@@ -229,13 +231,18 @@ document.addEventListener('touchend', ev => { if(sx===null) return; const dx = e
   /* #ib=YB1:… : importlink voor lichaamsmetingen. De hash gaat nooit naar de server en wordt direct gewist. */
   const hm = location.hash.match(/^#ib=(.+)$/); if(hm){ history.replaceState(null, '', location.pathname); if(importBody(decodeURIComponent(hm[1]))){ ui.tab = 'inzicht'; ui.ins = 'lichaam'; } }
   { const q = new URLSearchParams(location.search); const code = q.get('code');
-    if(code && q.get('state') && q.get('state')===sessionStorage.getItem('ouraState')){ history.replaceState(null, '', location.pathname); ui.tab = 'meer';
+    if(code && q.get('state') && q.get('state')===sessionStorage.getItem('stravaState')){ history.replaceState(null, '', location.pathname); ui.tab = 'meer'; sessionStorage.removeItem('stravaState');
+      if(!S.settings.sheetUrl) toast('Eerst je Google Sheet-URL invullen onder Meer'); else {
+        toast('Strava verbinden…'); fetch(sheetU('strava_code='+encodeURIComponent(code))).then(r => r.json())
+          .then(d => { if(d.ok){ S.settings.strava = true; save(); toast('Strava verbonden ✓'); stravaPull(true).then(() => rerender()); } else toast('Strava mislukt: '+(d.error||'onbekend')); rerender(); })
+          .catch(() => toast('Strava verbinden mislukt (geen verbinding met je script)')); } }
+    else if(code && q.get('state') && q.get('state')===sessionStorage.getItem('ouraState')){ history.replaceState(null, '', location.pathname); ui.tab = 'meer';
       if(!S.settings.sheetUrl) toast('Eerst je Google Sheet-URL invullen onder Meer'); else {
         toast('Oura verbinden…'); fetch(sheetU('oura_code='+encodeURIComponent(code))).then(r => r.json())
           .then(d => { if(d.ok){ S.settings.oura = true; save(); toast('Oura verbonden ✓'); ouraPull(true); } else toast('Oura mislukt: '+(d.error||'onbekend')); rerender(); })
           .catch(() => toast('Oura verbinden mislukt (geen verbinding met je script)')); } }
     else if(q.get('error')){ history.replaceState(null, '', location.pathname); toast('Oura: '+q.get('error')); } }
-  render(); scheduleSync(); ouraPull();
+  render(); scheduleSync(); ouraPull(); stravaPull();
   try { if(navigator.storage && navigator.storage.persist){ ui.persist = await navigator.storage.persisted() || await navigator.storage.persist(); } } catch(e){}
   if('serviceWorker' in navigator){
     const had = !!navigator.serviceWorker.controller;

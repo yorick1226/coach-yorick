@@ -260,6 +260,15 @@ def features(pg, shots=True, v6=False):
     ok(nt == (6 if v6 else 4), f"{nt} tabbladen" + (": Vandaag, Plan, Coach, Voortgang, Seizoen, Meer" if v6 else ": Vandaag, Plan, Voortgang, Meer"))
     n = pg.evaluate("applyOura([{day:'2026-11-19', rd:81, sl:77, hrv:52.4, rhr:46, temp:0.1}, {day:'2026-11-17', rd:90, sl:90}])")
     y = store(pg)["daily"]; ok(n == 1 and y["2026-11-19"]["rd"] == 81 and y["2026-11-19"]["hrv"] == 52 and y["2026-11-19"]["src"] == "oura" and y["2026-11-17"]["rd"] == 55, "Oura vult ochtendcheck aan, overschrijft niets wat je zelf invulde")
+    r = pg.evaluate("""(()=>{ const ex = STRAVA.activities.find(a => a.km && a.sec); const before = JSON.stringify(ex);
+      const n = mergeLive([{id:String(ex.id), date:ex.date, sport:ex.sport, name:'overschreven?', sec:1, km:999, hr:150}, {id:'live-test-1', date:'2026-11-12', t:'07:00', sport:'Run', name:'Test', sec:1800, km:5}]);
+      const ex2 = STRAVA.activities.find(a => String(a.id)===String(ex.id)); const nw = STRAVA.activities.find(a => a.id==='live-test-1');
+      const n2 = mergeLive([{id:'live-test-1', date:'2026-11-12', sport:'Run', name:'Test', sec:1800, km:5}]);
+      const keep = ex2.km===JSON.parse(before).km && ex2.name===JSON.parse(before).name && (JSON.parse(before).hr != null || ex2.hr === 150);
+      STRAVA.activities = STRAVA.activities.filter(a => a.id!=='live-test-1').map(a => String(a.id)===String(ex.id) ? JSON.parse(before) : a);
+      return {n, n2, keep, live: !!(nw && nw.live), inS: JSON.stringify(S).includes('live-test-1')}; })()""")
+    ok(r["n"] == 1 and r["n2"] == 0 and r["keep"] and r["live"] and not r["inS"], "Strava direct: nieuwe activiteit erbij, bestaande niet overschreven, niet in de opslag van de app")
+    ok(pg.evaluate("typeof stravaAfterDone === 'function' && typeof stravaAuthUrl === 'function'"), "Strava direct: ophalen na afvinken aanwezig")
     u = pg.evaluate("ouraAuthUrl()"); ok("response_type=code" in u and "redirect_uri=https%3A%2F%2Fyorick1226.github.io%2Fcoach-yorick%2F" in u and "client_secret" not in u, "Oura-autorisatie zonder secret in de app")
     pg.click("#prev"); ok("Vóór de start van het plan" in pg.inner_text("#view") and "Benen loslopen" in pg.inner_text("#view"), "week vóór het plan toont Strava-activiteiten")
     pg.click("#next"); pg.click("#next")

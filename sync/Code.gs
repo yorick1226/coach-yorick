@@ -2,6 +2,7 @@
  * Coach → Google Sheet. Upsert op id per tabblad (set, cardio, done, checkin, daily, avail, body, …).
  * doGet?all=1 geeft alles terug voor 'Herstel uit Google Sheet' in de app.
  * Ontvangstbevestiging (v2): de app post met ?n=<nonce> en vraagt daarna ?ack=<nonce>. ?ping=1 → {v:2}.
+ * Strava direct (v3): ?strava_cfg=1, ?strava_code=<code>, ?strava=1&days=N. Zie het blok Strava onderaan.
  * Installeren: zie ONDERHOUD.md, paragraaf "Google Sheet-koppeling".
  */
 const HEAD = ['id', 'date', 'ts', 'json'];
@@ -41,9 +42,12 @@ function doPost(e) {
 function doGet(e) {
   if (!keyOk_(e)) return json_({ error: 'sleutel onjuist of ontbreekt' });
   const q = (e && e.parameter) || {};
-  if (q.ping) return json_({ v: 2, ok: true });
+  if (q.ping) return json_({ v: 2, strava: 1, ok: true });
   if (q.ack) return json_({ v: 2, ok: acks_().some(a => a[0] === String(q.ack)) });
   if (q.oura_code) return json_(ouraConnect_(q.oura_code));
+  if (q.strava_cfg) return json_({ client_id: props_().getProperty('STRAVA_CLIENT_ID') || '', connected: !!props_().getProperty('STRAVA_REFRESH') });
+  if (q.strava_code) return json_(stravaConnect_(q.strava_code));
+  if (q.strava) return json_(stravaPull_(Number(q.days) || 10));
   if (q.oura) { try { ouraSync(); } catch (err) {} return json_(ouraRows_(Number(q.days) || 21)); }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const out = {};
@@ -135,3 +139,87 @@ function installOuraTrigger() {
   ScriptApp.newTrigger('ouraCron').timeBased().everyMinutes(30).create();
 }
 function ouraCron() { const h = Number(Utilities.formatDate(new Date(), 'Europe/Amsterdam', 'H')); if (h >= 5 && h < 12) ouraSync(3); }
+
+/* ================= Strava (direct na afvinken) =================
+ * Strava-API-app (strava.com/settings/api): Authorization Callback Domain = yorick1226.github.io
+ * Scripteigenschappen:
+ *   STRAVA_CLIENT_ID      = client-ID van je Strava-app
+ *   STRAVA_CLIENT_SECRET  = client-secret (nooit in de app of repo)
+ * Tokens (STRAVA_ACCESS/STRAVA_REFRESH/STRAVA_EXP) beheert het script zelf.
+ * Activiteiten komen in tabblad 'strava' (id, json, ts) van je eigen Sheet; hartslag staat daar leesbaar, dus nooit naar de repo.
+ * De avondsync van strava.json (repo, hartslag verzegeld) blijft bestaan als controle en voor beste prestaties/HF-drift.
+ */
+const STRAVA_API = 'https://www.strava.com';
+function stravaToken_(params) {
+  const P = props_();
+  params.client_id = P.getProperty('STRAVA_CLIENT_ID');
+  params.client_secret = P.getProperty('STRAVA_CLIENT_SECRET');
+  if (!params.client_id || !params.client_secret) throw new Error('STRAVA_CLIENT_ID/STRAVA_CLIENT_SECRET ontbreken in scripteigenschappen');
+  const r = UrlFetchApp.fetch(STRAVA_API + '/oauth/token', { method: 'post', payload: params, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('Strava token ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  const t = JSON.parse(r.getContentText());
+  P.setProperty('STRAVA_ACCESS', t.access_token);
+  if (t.refresh_token) P.setProperty('STRAVA_REFRESH', t.refresh_token);
+  P.setProperty('STRAVA_EXP', String((Number(t.expires_at) || (Date.now() / 1000 + 3600)) * 1000 - 120000));
+  return t.access_token;
+}
+function stravaConnect_(code) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { stravaToken_({ grant_type: 'authorization_code', code: code }); return { ok: true }; }
+  catch (err) { return { ok: false, error: String(err.message || err) }; }
+  finally { lock.releaseLock(); }
+}
+function stravaAccess_() {
+  const P = props_();
+  if (P.getProperty('STRAVA_ACCESS') && Date.now() < Number(P.getProperty('STRAVA_EXP') || 0)) return P.getProperty('STRAVA_ACCESS');
+  const rt = P.getProperty('STRAVA_REFRESH'); if (!rt) throw new Error('Strava nog niet verbonden');
+  return stravaToken_({ grant_type: 'refresh_token', refresh_token: rt });
+}
+function stravaGet_(path) {
+  const r = UrlFetchApp.fetch(STRAVA_API + '/api/v3/' + path, { headers: { Authorization: 'Bearer ' + stravaAccess_() }, muteHttpExceptions: true });
+  if (r.getResponseCode() === 429) throw new Error('Strava: te veel verzoeken, probeer het over 15 minuten opnieuw');
+  if (r.getResponseCode() !== 200) throw new Error('Strava ' + r.getResponseCode());
+  return JSON.parse(r.getContentText());
+}
+const STRAVA_LAPS = ['Run', 'TrailRun', 'VirtualRun', 'Ride', 'VirtualRide', 'GravelRide'];
+/* zelfde velden als strava.json (tools/strava_build.py), zonder omschrijvingen */
+function stravaMap_(a) {
+  const n = { id: String(a.id), date: a.start_date_local.slice(0, 10), t: a.start_date_local.slice(11, 16), sport: a.sport_type || a.type, name: String(a.name || '').slice(0, 80), sec: a.moving_time };
+  if (a.elapsed_time > a.moving_time * 1.05) n.el = a.elapsed_time;
+  if (a.distance) n.km = Math.round(a.distance) / 1000;
+  if (a.total_elevation_gain) n.hm = Math.round(a.total_elevation_gain);
+  if (a.has_heartrate && a.average_heartrate) n.hr = Math.round(a.average_heartrate);
+  if (a.device_watts && a.average_watts) n.w = Math.round(a.average_watts);
+  const nm = n.name.toLowerCase();
+  if (n.sport === 'WeightTraining' && /mobil|stretch|yoga/.test(nm)) n.kind = 'mobility';
+  else if (/hrx|hyrox/.test(nm)) n.kind = 'hyrox';
+  return n;
+}
+function stravaPull_(days) {
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    if (!props_().getProperty('STRAVA_REFRESH')) return { connected: false, acts: [] };
+    const after = Math.floor(Date.now() / 1000 - Math.min(days || 10, 30) * 86400);
+    const list = stravaGet_('athlete/activities?per_page=60&after=' + after);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName('strava'); if (!sh) { sh = ss.insertSheet('strava'); sh.appendRow(['sid', 'json', 'ts']); }
+    const n = sh.getLastRow(), rows = n > 1 ? sh.getRange(2, 1, n - 1, 2).getValues() : [];
+    const have = {}; rows.forEach((r, i) => { try { have[String(r[0]).replace(/^'/, '')] = { i: i, o: JSON.parse(r[1]) }; } catch (err) {} });
+    let lapCalls = 0;
+    const acts = list.map(a => {
+      const o = stravaMap_(a), old = have[o.id];
+      if (old && old.o.laps) o.laps = old.o.laps;
+      else if (STRAVA_LAPS.indexOf(o.sport) >= 0 && lapCalls < 8) {
+        lapCalls++;
+        try { const L = stravaGet_('activities/' + a.id + '/laps');
+          if (L.length > 1) o.laps = L.map(l => { const x = { m: Math.round(l.distance), sec: l.elapsed_time, mv: l.moving_time }; if (l.average_heartrate) x.hr = Math.round(l.average_heartrate); return x; });
+        } catch (err) {}
+      }
+      const vals = ["'" + o.id, JSON.stringify(o), new Date()];
+      if (old) sh.getRange(old.i + 2, 1, 1, 3).setValues([vals]); else sh.appendRow(vals);
+      return o;
+    });
+    return { connected: true, acts: acts, ts: Date.now() };
+  } catch (err) { return { connected: true, error: String(err.message || err), acts: [] }; }
+  finally { lock.releaseLock(); }
+}

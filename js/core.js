@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.49.0';
+const APP_VERSION = '4.50.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -108,6 +108,40 @@ async function ouraPull(force){ const url = S.settings.sheetUrl; if(!url || !S.s
   const last = Number(sessionStorage.getItem('ouraPull')||0); if(!force && Date.now()-last < 20*60000) return; sessionStorage.setItem('ouraPull', Date.now());
   try { const d = await (await fetch(sheetU('oura=1&days=21'))).json(); if(d && d.error){ toast('Sheet: '+d.error); return null; } S.settings.ouraLast = Date.now();
     const n = applyOura(d.days); save(); if(n && typeof rerender==='function') rerender(); return d; } catch(e){ return null; } }
+/* ---------- Strava direct (via je Sheet-script; secret en tokens staan alleen in het script) ----------
+   Na afvinken haalt de app je laatste activiteiten op en voegt ze samen met strava.json (avondsync, repo).
+   Live-data (met leesbare hartslag) staat alleen in localStorage onder KEY+'.strava' en in je eigen Sheet, nooit in de repo. */
+const STRAVA_LIVE = KEY+'.strava';
+function liveLoad(){ try { return JSON.parse(localStorage.getItem(STRAVA_LIVE)||'[]'); } catch(e){ return []; } }
+function mergeLive(list){ const acts = STRAVA.activities = STRAVA.activities || []; let added = 0;
+  const by = {}; for(const a of acts) by[String(a.id)] = a;
+  for(const l of list||[]){ if(!l || !l.id || !l.date) continue; const old = by[String(l.id)];
+    if(old){ for(const k of ['hr','w','laps','el','hm','km']) if(old[k] == null && l[k] != null) old[k] = l[k];
+      if(old.live){ for(const k of ['name','sec','sport','t']) if(l[k] != null) old[k] = l[k]; } }
+    else { const n = Object.assign({}, l, {live:true}); acts.push(n); by[String(l.id)] = n; added++; } }
+  if(added) acts.sort((p, q) => (p.date+(p.t||'')).localeCompare(q.date+(q.t||'')));
+  return added; }
+async function stravaCfg(){ const d = await (await fetch(sheetU('strava_cfg=1'))).json(); if(d && d.error) throw new Error(d.error); return d; }
+async function stravaAuthUrl(){ const d = await stravaCfg(); if(!d.client_id) throw new Error('STRAVA_CLIENT_ID ontbreekt in je script');
+  const st = Math.random().toString(36).slice(2); sessionStorage.setItem('stravaState', st);
+  return 'https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(d.client_id)+'&response_type=code&approval_prompt=auto&scope='+encodeURIComponent('read,activity:read_all')+'&redirect_uri='+encodeURIComponent(APP_URL)+'&state='+st; }
+async function stravaPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.strava || !navigator.onLine) return null;
+  const last = Number(sessionStorage.getItem('stravaPull')||0); if(!force && Date.now()-last < 20*60000) return null; sessionStorage.setItem('stravaPull', Date.now());
+  try { const d = await (await fetch(sheetU('strava=1&days=10'))).json(); if(!d || d.error){ S.settings.stravaErr = String(d && d.error || 'onbekend').slice(0, 160); save(); return null; }
+    if(d.connected === false){ S.settings.strava = false; save(); return null; }
+    const keep = liveLoad().filter(a => a.date >= addDays(today(), -21) && !(d.acts||[]).some(x => String(x.id) === String(a.id)));
+    try { localStorage.setItem(STRAVA_LIVE, JSON.stringify(keep.concat(d.acts||[]))); } catch(e){}
+    const n = mergeLive(d.acts); S.settings.stravaLast = Date.now(); S.settings.stravaErr = ''; save();
+    if(n && !force && typeof rerender==='function') rerender(); return {n, acts:d.acts||[]}; } catch(e){ return null; } }
+/* na afvinken: Strava een paar keer proberen (Garmin → Strava duurt soms even) en dan de evaluatie openen */
+function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) return; const f0 = sessById(sid); if(!f0 || !SPORTMAP[f0.s.t]) return;
+  if(f0.date < addDays(today(), -9)) return;
+  const tab0 = ui.tab, waits = [0, 45000, 120000, 300000]; let i = 0;
+  const found = () => { const f = sessById(sid); return f && matchWeek(f.w).by[sid]; };
+  const step = async () => { if(found()) return done(); await stravaPull(true); if(found()) return done(); if(++i < waits.length) setTimeout(step, waits[i]); else if(ui.tab === tab0) toast('Nog niet in Strava. Het komt vanzelf binnen bij openen van de app.'); };
+  const done = () => { if(ui.tab === tab0 && typeof go === 'function'){ go(() => { ui.tab = 'brief'; ui.sid = sid; ui.sstepFor = null; }); toast('Strava binnen, evaluatie staat klaar'); }
+    else { toast('Strava binnen voor '+f0.s.title); if(typeof rerender==='function') rerender(); } };
+  setTimeout(step, 1500); }
 /* ---------- opslag ---------- */
 function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{},
   settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',sheetV:null,sheetVts:0,look:''}, queue:[]}; }
@@ -141,6 +175,7 @@ async function loadData(){
   try { const r = await fetch('plan.json', {cache:'no-cache'}); PLAN = await r.json(); } catch(e){ PLAN = null; }
   try { const r = await fetch('strava.json', {cache:'no-cache'}); if(r.ok) STRAVA = await r.json(); } catch(e){}
   try { await openStrava(STRAVA, S.settings.hrKey); } catch(e){ HRSTATE = {st:'fout', n:0}; }
+  try { mergeLive(liveLoad()); } catch(e){}
 }
 /* ---------- hartslag uit strava.json ontsleutelen ----------
    De repo is openbaar: hr, dec en HF per ronde staan verzegeld in a.x (zie tools/strava_seal.py).
@@ -430,7 +465,7 @@ function tick(){
 function stopTimer(){ document.body.classList.remove('timeron'); tEnd = 0; sessionStorage.removeItem('tEnd'); $('timer').classList.remove('show','end'); }
 async function keepAwake(on){ try { if(on && 'wakeLock' in navigator && !wake){ wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', ()=> wake = null); }
   else if(!on && wake){ await wake.release(); wake = null; } } catch(e){} }
-document.addEventListener('visibilitychange', ()=> { if(document.visibilityState==='visible'){ if(ui.tab==='log') keepAwake(true); ouraPull(); } });
+document.addEventListener('visibilitychange', ()=> { if(document.visibilityState==='visible'){ if(ui.tab==='log') keepAwake(true); ouraPull(); stravaPull(); } });
 
 /* ---------- zones (berekend) ---------- */
 function hrZone(hr){ const l = Number(setting('lthr')); if(!hr || !l) return null; const p = hr/l*100;
