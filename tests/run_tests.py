@@ -169,8 +169,11 @@ def features(pg, shots=True, v6=False):
     ok(store(pg)["daily"]["2026-11-17"].get("hrv") == 48, "getypte waarde bewaard zonder veld te verlaten (app sluiten)")
     tab(pg, "check"); ok(pg.locator("#ckq").count() == 1 and pg.locator('[data-ct="pijn"]').count() == 0, "check-in v3: 3 tikken + opmerkingen") if pg.evaluate("!S.checkins[weekIdOf(ui.chkWeek)]") else None
     # Routines
-    tab(pg, "vandaag"); ok(pg.locator('#rtcard .rtrow [data-rtchk]').count() == 0 and "volgende: wo 18 nov" in pg.inner_text("#rtcard"), "geen dagelijkse routine-lijst; vaste momenten met ‘volgende’")
+    tab(pg, "vandaag")
+    if v6: ok(pg.locator("#rtcard").count() == 0 and "Rekken deze week" not in pg.inner_text("#view"), "nieuw ontwerp: geen blok herstel en mobiliteit op Vandaag zonder rugpijn")
+    else: ok(pg.locator('#rtcard .rtrow [data-rtchk]').count() == 0 and "volgende: wo 18 nov" in pg.inner_text("#rtcard"), "geen dagelijkse routine-lijst; vaste momenten met ‘volgende’")
     vm = pg.evaluate("[0,1,2,3,4,5,6].map(i => dailyList(addDays('2026-11-16', i)).length)"); ok(sum(vm) == 3 and vm[1] == 0, f"3 vaste routinemomenten per week {vm}")
+    if v6: pg.evaluate("{ const y = S.daily['2026-11-18'] || (S.daily['2026-11-18'] = {}); y.pains = Object.assign({}, y.pains, {'Onderrug': 5}); save(); }")
     pg.click('#view [data-strip="2026-11-18"][data-mode="day"]'); ok(pg.locator('#rtcard [data-rtstart^="RUG"]').count() == 1, "woensdag: rug & core")
     mob = pg.evaluate("chooseMob('2026-11-17')"); ok(mob and mob["id"].startswith("MOB_") and mob["why"], f"mobiliteit op maat gekozen: {mob}")
     ok(pg.evaluate("rtDef('MOB_LANG','2026-11-17').parts.length") == 3, "Mobiliteit compleet = 3 gebieden")
@@ -187,7 +190,7 @@ def features(pg, shots=True, v6=False):
     ok(pg.locator('[data-rtkey^="WU_"]').count() >= 1, "warming-up bij training (uitgeklapt)")
     ok(pg.locator(".banner.oranje", has_text="back-up").count() == 0 and "badge" in (pg.get_attribute('#tabs [data-tab="meer"]', "class") or ""), "back-upmelding als stip op Meer, niet op Vandaag")
     ok(pg.evaluate("chooseRug('2026-11-25')") == "RUG_B", "rug & core roteert (A → B)")
-    ok("Rekken deze week" in pg.inner_text("#rtcard") and "Massagegun" in pg.inner_text("#rtcard") and pg.locator("#rtcard > .rtrow").count() <= 6, "compacte herstelkaart: max 6 regels, rekteller, herstel op maat")
+    if not v6: ok("Rekken deze week" in pg.inner_text("#rtcard") and "Massagegun" in pg.inner_text("#rtcard") and pg.locator("#rtcard > .rtrow").count() <= 6, "compacte herstelkaart: max 6 regels, rekteller, herstel op maat")
     ok(pg.evaluate("(() => { const k = dayKind(dayItems('2026-11-21')); return k.long && !k.q; })()"), "dagtype lange duur herkend")
     pg.evaluate("{ const y = S.daily['2026-11-17'] || (S.daily['2026-11-17'] = {}); y.pains = Object.assign({}, y.pains, {'Onderrug':5}); save(); render(); }")
     ok("Onderrug 5/8" in pg.inner_text("#rtcard") and pg.evaluate("chooseRug('2026-11-17')") == "RUG", "rugadvies bij onderrugpijn")
@@ -197,7 +200,9 @@ def features(pg, shots=True, v6=False):
         ok(any(k.startswith(sid) and v in ("HT","LP") for k, v in sw.items()), "rugvriendelijk wisselen")
     pg.evaluate("delete S.daily['2026-11-17'].pains.Onderrug; save(); render()")
     ok("Routines (vaste momenten): rug 1/1" in pg.evaluate("weekText('2026-11-16')"), "routines in zondag-export")
-    pg.click("#rtcard details summary"); pg.click('[data-mobtest="1"]'); pg.fill("#mt_ktwL", "8"); pg.fill("#mt_sq", "35"); pg.click("#mt_save")
+    if v6: tab(pg, "check"); pg.click("#mobcard summary")   # v4.57: in het nieuwe ontwerp via de weekcheck-in
+    else: pg.click("#rtcard details summary"); pg.click('[data-mobtest="1"]')
+    pg.fill("#mt_ktwL", "8"); pg.fill("#mt_sq", "35"); pg.click("#mt_save")
     ok(store(pg)["mob"][-1]["ktwL"] == 8, "mobiliteitstest bewaard")
     tab(pg, "inzicht"); instab(pg, "lichaam"); ok("Knie-naar-muur links" in pg.inner_text("#mobins"), "mobiliteit in inzicht"); tab(pg, "vandaag")
     pg.reload(); pg.wait_for_selector("#tabs"); tab(pg, "vandaag")

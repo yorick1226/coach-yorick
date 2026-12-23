@@ -164,6 +164,11 @@ function dayKind(list){ const w = it => (wuFor(it.s)||[])[0] || '';
   return {q: list.some(i => ['WU_RUNQ','WU_PLYO','WU_RACE'].includes(w(i))), lower: list.some(i => w(i)==='WU_LOWER' || i.s.t==='hyrox' || sessEx(i.s).some(e => ['SQ','RDL','LP','BSS','HSQ','FSQ','SMS'].includes(cOf(i.s.id, e)))),
     long: list.some(i => ['WU_LONG','WU_RACE'].includes(w(i))), easy: list.some(i => ['WU_RUNE','WU_BIKE'].includes(w(i))), upper: list.some(i => w(i)==='WU_UPPER'), n: list.filter(i => !['rest','mobility'].includes(i.s.t)).length}; }
 function weekCount(d, key){ const mon = mondayOf(d); let n = 0; for(let i=0;i<7;i++) if((S.rt[addDays(mon,i)]||{})[key]) n++; return n; }
+/* v4.57: in het nieuwe ontwerp alleen de rugroutine, en alleen als je onderrugpijn ≥ 4 invult (of hem al deed vandaag) */
+function v6RugCard(d){ const id = chooseRug(d), on = rtDone(d, id); if(backPain(d) < 4 && !on) return '';
+  const r = rtDef(id, d);
+  return '<div class="card" id="rtcard"><b>Rug &amp; core</b><div class="small">'+(backPain(d) >= 4 ? 'Onderrug '+backPain(d)+'/8: side plank op je knieën, geen hamstringstretch. ' : '')+esc(r.n)+', ~'+(r.min||7)+' min. Advies van de huisarts gaat voor.</div>'
+    + '<div class="row"><button class="btn sm'+(on?'':' pri')+'" data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+d+'">'+(on?'✓ Gedaan, opnieuw':'Start routine')+'</button></div></div>'; }
 function routinesCard(d, items){
   const bp = backPain(d); const act = items.filter(i => !isSkipped(i.s.id)); const K = dayKind(act); const tips = PLAN.recoveryTips || {};
   const cm = chooseMob(d); const late = K.q || K.lower; const Y = dayItems(addDays(d,-1)); const KY = dayKind(Y); const ad = advice(d); const x = dailyOf(d);
@@ -286,7 +291,7 @@ function rToday(){
   { const dow = (parseD(d).getDay()+6)%7; const wid = weekIdOf(mondayOf(d)); const ci = S.checkins[wid] || {};
     if(isT && dow >= 5 && !ci.cijfer && w){ const hb = h.length; h += '<div class="card" id="checkcard" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Weekcheck-in</b><div class="small">1 minuut · cijfer, benen, richting en beschikbaarheid volgende week</div></div><button class="btn sm pri" data-tab="check">Start</button></div>'; if(v6){ todo += h.slice(hb); h = h.slice(0, hb); } } }
   if(todo){ const n = (todo.match(/<div class="card"/g)||[]).length; h += '<section class="v6todo" id="v6todo" aria-labelledby="v6todoh"><div class="secttl" id="v6todoh">Nog te doen <span class="v6cnt">'+n+'</span></div>'+todo+'</section>'; }
-  h += routinesCard(d, items);
+  h += v6 ? v6RugCard(d) : routinesCard(d, items);   /* v4.57: herstel en mobiliteit uit Vandaag; alleen rug bij pijn */
   const tm = addDays(d,1); const items2 = weekItems(weekByStart(mondayOf(tm))).filter(i => i.date===tm);
   if(items2.length) h += '<div class="secttl">'+(isT?'Morgen':fmtDay(tm))+'</div><div class="list" id="tomorrow">'+items2.map(i => '<div class="li">'+(TYPE_ICON[i.s.t]||'')+' <span>'+esc(i.s.title)+'</span><span class="r">'+esc(planLine(i.s))+'</span></div>').join('')+'</div>';
   if(!isT) h += '<div class="row"><button class="btn" data-strip="'+t+'" data-mode="day">↩ Terug naar vandaag</button></div>';
