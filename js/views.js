@@ -333,7 +333,14 @@ function setDone(sid, patch){
   for(const k in n) if(n[k]===null) delete n[k];
   S.done[sid] = n; const f = sessById(sid);
   enqueue('done', sid, f ? f.date : '', n);
+  if(n.d || n.skip || (f && !sessOpenLeft(f.s))) stopTimer();   /* v4.55: afgerond, overgeslagen of alles afgevinkt: geen rust meer */
 }
+/* v4.55: nog te loggen sets in een sessie (afvinkblokken die je niet opende, overgeslagen en tijdoefeningen tellen niet) */
+function sessOpenLeft(s){ const st = S.done[s.id]||{}; if(st.d || st.skip) return 0; let n = 0;
+  for(const e of sessEx(s)){ if(S.exskip[s.id+'|'+e.c] || EXN(cOf(s.id, e)).time) continue;
+    if(isTickBlk(s, e) && (blkTicked(s.id, e) || !ui.tkLog[s.id+'|'+e.c])) continue;
+    n += Math.max(0, (e.s||0) - S.sets.filter(x => x.sid===s.id && x.code===cOf(s.id, e) && work(x)).length); }
+  return n; }
 
 function rLog(){
   $('htitle').textContent = 'Logger';
@@ -463,7 +470,7 @@ function logSet(code, reps, extra, opt){
   const n = S.sets.filter(x => x.sid===f.s.id && x.code===code && work(x)).length;
   if(e.s && n >= e.s){ const nx = sessEx(f.s).find(x => !S.exskip[f.s.id+'|'+x.c] && S.sets.filter(y => y.sid===f.s.id && y.code===cOf(f.s.id, x) && !y.del).length < x.s); ui.exFocus[f.s.id] = nx ? nx.c : null; }
   enqueue('set', id, f.date, rec);
-  unlockAudio(); startTimer(rec.wu ? 60 : e.rest);
+  unlockAudio(); if(rec.wu || sessOpenLeft(f.s)) startTimer(rec.wu ? 60 : e.rest); else stopTimer();
   const y = window.scrollY; rLog(); window.scrollTo(0, y);
   { let dl = ''; if(v6On() && !rec.wu){ const pg = prevGroup(code, f.s.id, f.date); const k = S.sets.filter(x => x.sid===f.s.id && x.code===code && work(x) && !x.wu).length; const d = v6SetDelta(rec, pg && pg[k-1]); if(d) dl = d.cls==='eq' ? ', zelfde als vorige keer' : ', '+d.txt+' t.o.v. vorige keer'; }
     toast((kg?fmtKg(kg)+' kg × ':'')+reps+(rec.rir!=null?' @RIR '+rec.rir:'')+(rec.sec?' in '+fmtSec(rec.sec):'')+' gelogd'+dl); }

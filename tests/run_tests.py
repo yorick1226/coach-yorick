@@ -753,6 +753,15 @@ def browser_tests(cur, prev):
         st4 = store(p4).get("sets", []); last = st4[-1] if st4 else {}
         ok(len(st4) == n0 + 1 and last.get("code") == stc and float(last.get(fld if fld == "kg" else "reps") or 0) == v1, "logger: Log set bewaart de set in hetzelfde formaat")
         ok(p4.locator("#timer.show").count() == 1 or not exfor_rest(p4, stc), "logger: rusttimer start na set")
+        if p4.locator("#timer.show").count():
+            p4.evaluate("setDone('2026-11-17-b', {d:true})"); p4.wait_for_timeout(100)
+            ok(p4.locator("#timer.show").count() == 0 and not p4.evaluate("sessionStorage.getItem('tEnd')"), "rusttimer stopt als je de sessie afrondt")
+            p4.evaluate("setDone('2026-11-17-b', {d:null}); rerender()"); p4.wait_for_timeout(80)
+        tl = p4.evaluate("""(() => { const f = sessById('2026-11-17-b'); const S0 = JSON.stringify(S.sets); const s = f.s; const before = sessOpenLeft(s);
+          for(const e of sessEx(s)){ if(S.exskip[s.id+'|'+e.c] || EXN(cOf(s.id, e)).time || (isTickBlk(s, e) && !ui.tkLog[s.id+'|'+e.c])) continue; const c = cOf(s.id, e);
+            for(let i = 0; i < (e.s||0); i++) S.sets.push({id:'tt|'+c+'|'+i, date:f.date, sid:s.id, code:c, reps:8, kg:20, ts:i+1}); }
+          const after = sessOpenLeft(s); S.sets = JSON.parse(S0); return [before > 0, after]; })()""")
+        ok(tl == [True, 0], f"rusttimer: telt hoeveel sets er nog open staan, geen rust meer na de laatste {tl}")
         ok(p4.locator(f'#ex_{stc} .stab .sr.ok').count() >= 1 and p4.locator(f'#v6step_{stc}').count() == 1, "logger: gelogde set staat in de tabel, stappenteller schuift door")
         if p4.locator(f'[data-rreps="2026-11-17-b|{stc}|0"]').count():
             p4.fill(f'[data-rreps="2026-11-17-b|{stc}|0"]', "12"); n1 = len(store(p4).get("sets", []))
