@@ -639,6 +639,12 @@ def features(pg, shots=True, v6=False):
       mergeRemote({daily:[row('2026-12-22', {legs:4, pains:{kuit:2}, note:'slecht geslapen', ts:500}), row('2026-12-21', {rd:70, sl:70, src:'oura', ts:300})]});
       const a = S.daily['2026-12-22'], b = S.daily['2026-12-21'], q = id => (S.queue.find(x => x.kind === 'daily' && x.id === id) || {}).data || {};
       const r = [a.legs, a.note, a.rd, q('2026-12-22').note, b.note, b.sl, q('2026-12-21').note]; S = S0; return r; })()""")
+    sid_ = pg.evaluate("""(() => { const S0 = S; S = migrate(JSON.parse(JSON.stringify(S0))); S.queue = []; S.daily = {}; S.rt = {};
+      const d = {daily:[{id:'Wed Dec 23 2026 00:00:00 GMT+0100 (Midden-Europese standaardtijd)', data: JSON.stringify({legs:3, ts:100})}, {id:'Wed Dec 23 2026 00:00:00 GMT+0100 (Midden-Europese standaardtijd)', data: JSON.stringify({legs:5, note:'later', ts:200})}, {id:'Tue Dec 22 2026 00:00:00 GMT+0100', data: JSON.stringify({legs:2, ts:50})}],
+        routine:[{id:'Mon Dec 21 2026 00:00:00 GMT+0100', data: JSON.stringify({rek: 1})}], set:[{id:'2026-12-22-a|SQ|1', data: JSON.stringify({id:'2026-12-22-a|SQ|1', ts:1})}]};
+      mergeRemote(d); const f = fromSheet(d);
+      const r = [Object.keys(S.daily).sort().join(','), S.daily['2026-12-23'].legs, S.daily['2026-12-23'].note, !!S.rt['2026-12-21'], f.daily['2026-12-23'].legs, sheetId('2026-12-22-a|SQ|1'), sheetId('2026-W52')]; S = S0; return r; })()""")
+    ok(sid_ == ["2026-12-22,2026-12-23", 5, "later", True, 5, "2026-12-22-a|SQ|1", "2026-W52"], f"Sheet-datums: datumcel wordt weer een dag, dubbele rijen tellen de nieuwste, andere ids blijven gelijk {sid_}")
     ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 

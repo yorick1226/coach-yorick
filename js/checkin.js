@@ -198,7 +198,19 @@ function weekText(start){
   return L.join('\n');
 }
 /* Bouw de app-stand opnieuw op uit Sheet-rijen: {kind: [data, …]} (zie sync/Code.gs doGet). */
-function fromSheet(d){ const o = blank(); const R = k => (d[k]||[]).map(r => ({id: r.id, x: typeof r.data==='string' ? JSON.parse(r.data) : r.data})).filter(r => r.id && r.x);
+/* v4.53: rijen uit de Sheet lezen. Google Sheets maakt van een id als 2026-12-23 een datumcel; het script geeft die terug als
+   "Wed Dec 23 2026 00:00:00 GMT+0100 (…)" of als ISO-tijd. Die worden weer een gewone datum. Staat dezelfde id er meer dan
+   eens in (het script vond de datumcel niet terug en voegde een rij toe), dan telt de nieuwste: hoogste ts, anders de laatste. */
+function sheetId(id){ id = String(id == null ? '' : id).trim();
+  const m = id.match(/^[A-Z][a-z]{2} ([A-Z][a-z]{2}) (\d{1,2}) (\d{4}) \d{2}:\d{2}/), mi = m ? 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3 : -1;
+  if(m && mi >= 0 && mi % 1 === 0) return m[3]+'-'+String(mi+1).padStart(2,'0')+'-'+m[2].padStart(2,'0');
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(id)){ const t = new Date(id); if(!isNaN(t)) return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+  return id; }
+function sheetRows(d, k){ const by = new Map();
+  for(const r of (d && d[k]) || []){ let x = r.data; if(typeof x === 'string'){ try { x = JSON.parse(x); } catch(_){ x = null; } } const id = sheetId(r.id);
+    if(!id || !x || typeof x !== 'object') continue; const o = by.get(id); if(!o || !(o.x.ts && x.ts && o.x.ts > x.ts)) by.set(id, {id, x}); }
+  return [...by.values()]; }
+function fromSheet(d){ const o = blank(); const R = k => sheetRows(d, k);
   for(const r of R('set')) o.sets.push(r.x);
   for(const r of R('cardio')) o.cardio.push(r.x);
   for(const r of R('body')) o.body.push(r.x);
@@ -213,7 +225,7 @@ function fromSheet(d){ const o = blank(); const R = k => (d[k]||[]).map(r => ({i
    Wat alleen op dit toestel staat, blijft staan: samenvoegen haalt nooit iets weg dat de Sheet niet kent. */
 function mergeRemote(d){
   const pend = new Set(S.queue.map(q => q.kind+'|'+q.id));
-  const R = k => (d[k]||[]).map(r => { let x = r.data; if(typeof x === 'string'){ try { x = JSON.parse(x); } catch(_){ x = null; } } return {id: String(r.id), x}; }).filter(r => r.id && r.x && typeof r.x === 'object');
+  const R = k => sheetRows(d, k);
   const take = (loc, rem) => !(loc && rem && loc.ts && rem.ts && loc.ts > rem.ts);
   const snap = () => JSON.stringify([S.sets, S.cardio, S.body, S.mob, S.done, S.checkins, S.avail, S.daily, S.custom, S.moves, S.swaps, S.extra, S.exskip, S.rt]);
   const before = snap();
