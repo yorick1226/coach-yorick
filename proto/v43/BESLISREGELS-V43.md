@@ -1,4 +1,4 @@
-# Beslisregels V4.3: ter goedkeuring
+# Beslisregels V4.3: goedgekeurd op 24 december 2026
 
 Stand 24 december 2026. Alles hieronder werkt alleen in het prototype (`proto/v43`). De productie-app, `plan.json`, de coachlogica in `js/`, de Google Sheet en de synchronisatie zijn niet veranderd.
 
@@ -11,6 +11,25 @@ In het scenario "Mozart-blok: dag na een lange bergtraining" (morgen 28 km met h
 1. Alleen Vandaag vroeg de voorwaarden op. De focuskaart, favorieten, recent, de lichaamskaart, de bibliotheek, de eigen routine, "oefenen" en directe links naar `speler.html` startten zonder controle. De focuskaart gaf alleen een tekstwaarschuwing.
 2. De kuitroutine was op de dag ná een lange of bergtraining niet uitgesloten. K1 sloot alleen "kracht onderlichaam" en "zwaar" uit.
 3. Losse belastende oefeningen vielen buiten elke regel: de langzame calf raise, de excentrische calf drop, tibialis raises en de Nordic. Ook routines die ze bevatten maar "mobiliteit" heten, zoals Enkel & kuit A en C, vielen erbuiten.
+
+## Jouw besluiten van 24 december 2026
+
+Je antwoord: "b1 a b2 a b3 a b4 B b5 b b6 A b7 A b8 A". Daarmee zijn de regels VW, Q1, K1, K1t, C1, P5, A1, V3, V4, D1, W1, V5, V5k, K1g en V5h goedgekeurd, met deze aanpassingen:
+
+| # | Besluit | Wat er in het prototype veranderde | Getest |
+|---|---|---|---|
+| B1 a | Mobiliteit mag de dag vóór kwaliteit, zoals productie. De kuitroutine niet. | **K2 vervalt.** `MOB_*` blokkeert alleen nog de dag vóór een lange training of wedstrijd, en vlak vóór een lange training. | v43: B1a |
+| B2 a | Kwaliteit = `isQuality` | Was al zo. | regels3, vw421 |
+| B3 a | Pijnblokkade per gebied, indeling voorlopig | De tekst in de speler zegt nu "goedgekeurd, indeling voorlopig tot een fysio ernaar kijkt". | reg4_basis, v421 |
+| B4 b | Na 6 keer eerst vragen of de houdtijd 10 s langer mag | Het prototype verlengt niets automatisch, dus hier verandert niets. Dit is een wijziging in productie (`mobLevel`) en komt in de integratie. | n.v.t. |
+| B5 b | Taper voor kuitbelasting: één week | Kuitbelasting (`KUIT_NA` en elke routine met kracht of belastbaarheid) stopt 7 dagen vóór de A-wedstrijd. **Mobiliteit (`MOB_*`) houdt twee weken**; dat stond niet in je vraag, dus heb ik het niet veranderd. | v43: B5b |
+| B6 a | Hard voor kracht en belastbaarheid, waarschuwing voor mobiliteit | Was al zo. | v43 |
+| B7 a | Kuitbelasting uit de drie routines | Uit Enkel & kuit A: tibialis raises en langzame kuitheffen. Uit C: kuitdrop. Uit Onderhoud drukke week: excentrische kuitheffen. In `besluiten43.js`. | v43: B7a |
+| B8 a | Klassen voorlopig gebruiken, vóór integratie laten nakijken | Status in `VW` zegt "klassen voorlopig tot fysio-controle". | v43 |
+
+**Twee dingen om te weten:**
+- Tibialis raises zat in de klasse belastbaarheid en is met B7 ook uit Enkel & kuit A gegaan. Als je die er wel in wilt houden, moet de klasse naar stabiliteit (dat valt onder B8).
+- **Onderhoud, rustige week** bevat ook excentrische kuitheffen en blijft daardoor op de meeste dagen geblokt. Die routine viel niet onder B7. Wil je dezelfde keuze daar, dan zeg je dat.
 
 ## Nieuw en aangevuld
 

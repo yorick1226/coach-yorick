@@ -4,12 +4,12 @@ Stand 24 december 2026. Alles staat in `proto/v43`. In de productie-app, `plan.j
 
 ## Eerst wat niet goed is of nog openstaat
 
-1. **Er zijn nog geen goedgekeurde beslisregels.** Je vroeg om "overal dezelfde goedgekeurde regels". V4.3 gebruikt nu overal dezelfde regels, maar dat zijn nog steeds voorstellen: alles uit V4.2.1 plus de nieuwe regel V5. Zie `BESLISREGELS-V43.md`.
+1. **De beslisregels zijn op 24 december goedgekeurd** (B1a, B2a, B3a, B4b, B5b, B6a, B7a, B8a). B1, B5 en B7 zijn verwerkt en getest; B4 hoort bij productie. De klassen en de pijngebieden blijven voorlopig tot een fysio ernaar kijkt. Zie `BESLISREGELS-V43.md`.
 2. **Geen enkel beeld is professioneel beoordeeld.** Er zijn nu 15 van de 85 oefeningen met beeld (8 video, 7 animatie). Dat zijn er meer dan de 9 uit V4.2.1, maar het is nog steeds een minderheid.
 3. **De heupbuiger-video heeft een zichtbare fout.** Op weg naar boven gaat de arm vóór het gezicht langs. De leg swings hebben een te stijf steunbeen. Details staan in `PRODUCTIEPLAN-ANIMATIES-V43.md`.
 4. **Het zwarte vlak heb ik in Chromium niet kunnen nabootsen.** De oorzaak is waarschijnlijk dat Safari een video pas bij het afspelen decodeert. Dat is aannemelijk, maar niet op een iPhone vastgesteld. De oplossing (een vaste beginafbeelding onder de video) werkt in Chromium, ook als de video 9 seconden vertraagd binnenkomt. Of hij op jouw iPhone werkt, moet stap B4 uit het acceptatieplan uitwijzen.
 5. **Safari op iOS is niet getest.** Alleen Chromium en WebKitGTK. Het acceptatieplan is daarvoor.
-6. **Enkel & kuit A en C en ONDH_DRUK** bevatten een belastende oefening en zijn daardoor op veel dagen geblokt. Dat vraagt een besluit (B7).
+6. **Enkel & kuit A en C en ONDH_DRUK** bevatten geen kuitbelasting meer (B7a). **Onderhoud, rustige week** nog wel; die viel niet onder je besluit.
 
 ## 1 · Coachlogica: één startpoort
 
@@ -124,8 +124,8 @@ Alle tests draaien op `proto/v43` in Chromium, tenzij anders vermeld.
 
 | Suite | Wat | Uitslag |
 |---|---|---|
-| v43 (nieuw), 390 × 844 | alle ingangen in het Mozart-scenario, 22 scenario's zonder tegenstrijdigheid, ontbrekende gegevens, beginbeeld bij trage video, uitleg zonder bijsnijden, teller, nieuwe video, bibliotheek (Voor jou, hotel, filters, alle 85, favorieten), klassen zonder gaten, geen localStorage | 30 goed, 0 fout |
-| v43, 320 × 568 | idem op het kleinste scherm | 30 goed, 0 fout |
+| v43 (nieuw), 390 × 844 | alle ingangen in het Mozart-scenario, 22 scenario's zonder tegenstrijdigheid, ontbrekende gegevens, beginbeeld bij trage video, uitleg zonder bijsnijden, teller, nieuwe video, bibliotheek (Voor jou, hotel, filters, alle 85, favorieten), klassen zonder gaten, geen localStorage | 33 goed, 0 fout |
+| v43, 320 × 568 | idem op het kleinste scherm | 33 goed, 0 fout |
 | regels3_v4 | 22 advies-scenario's | 22 goed, 0 fout |
 | vw421 | eigenschapstest, 50.400 combinaties | 0 fouten |
 | v421 | pijnblokkade, ISO-weken, ontbrekend is geen "geen klachten" | 15 goed, 0 fout |
@@ -139,7 +139,7 @@ Alle tests draaien op `proto/v43` in Chromium, tenzij anders vermeld.
 | webkit42 | kernroutes in WebKitGTK, plus nieuw: Mozart-poort en beginbeeld | 7 goed, 0 fout |
 | beeldvulling | 14 oefeningen met beeld × 5 schermformaten | 70 metingen, 0 problemen |
 
-Samen 286 controles, plus de eigenschapstest en de beeldmetingen: 0 fout. Na de laatste tekstwijziging (kleine letter in het blokkadevenster) heb ik v43 en v4 opnieuw gedraaid; die zijn groen.
+Samen 292 controles, plus de eigenschapstest en de beeldmetingen: 0 fout. Na de laatste tekstwijziging (kleine letter in het blokkadevenster) heb ik v43 en v4 opnieuw gedraaid; die zijn groen. Na je besluiten van 24 december (B1, B5, B7) heb ik alle suites opnieuw gedraaid, ook WebKitGTK: alles groen.
 
 **Testen die ik heb aangepast, en waarom:**
 - Directe links naar KUIT_NA, Enkel & kuit A en C gebruiken nu het scenario "rustig morgen". De standaard-rustdag heeft morgen een drempeltraining, en dan blokkeert de nieuwe poort die routines terecht.

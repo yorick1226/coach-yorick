@@ -35,7 +35,7 @@ const W = +(process.argv[2] || 390), H = +(process.argv[3] || 844);
   await T('Bibliotheek · losse oefening: calf raise (belastbaarheid) geblokt, bird dog (stabiliteit) startbaar', async p => { await p.goto(U+'index.html?s=mozart&tab=bieb&btab=oef#studio'); await p.fill('#q', 'calf raise op trede'); await p.click('.xc-main[data-ex="calfslow"]');
     await p.waitForSelector('.v3sheet .ex-klasse'); ok_(/belastbaarheid/i.test(await p.textContent('.v3sheet .ex-klasse')), 'klasse calfslow'); ok_(!(await p.$('.v3sheet [data-playex]')), 'calfslow startbaar'); await p.click('.v3sheet [data-blok]'); await blokZichtbaar(p);
     await E(p, () => { __v3.closeSheet(); __v3.exSheet('birddog'); }); await p.waitForSelector('.v3sheet [data-playex]'); ok_(/stabiliteit/i.test(await p.textContent('.v3sheet .ex-klasse')), 'klasse birddog'); });
-  await T('Bibliotheek · routine met een belastende oefening erin (Enkel & kuit A) is ook geblokt', async p => { await studio(p); await E(p, () => __v3.rtSheet('MOB_ENKEL_A')); await p.waitForSelector('.v3sheet .stt-geblokt'); });
+  await T('Bibliotheek · routine met een belastende oefening erin (Onderhoud, rustige week) is ook geblokt', async p => { await studio(p); await E(p, () => __v3.rtSheet('ONDH_RUST')); await p.waitForSelector('.v3sheet .stt-geblokt'); });
   await T('Eigen routine met een belastende oefening: geen start', async p => { await p.goto(U+'index.html?s=mozart&tab=bieb&btab=eigen#studio'); await E(p, () => { __v3.st.eigen = ['birddog', 'calfslow']; __v3.render(); });
     ok_(!(await p.$('[data-playeigen]')), 'eigen routine startbaar'); await p.click('[data-blok="EIGEN"]'); await blokZichtbaar(p); });
   await T('Eigen routine zonder belasting: start gewoon (handmatige keuze)', async p => { await p.goto(U+'index.html?s=mozart&tab=bieb&btab=eigen#studio'); await E(p, () => { __v3.st.eigen = ['birddog', 'catcow']; __v3.render(); });
@@ -94,6 +94,18 @@ const W = +(process.argv[2] || 390), H = +(process.argv[3] || 844);
   await T('Elke oefening in elke routine en in de bibliotheek heeft een belastingsklasse (geen gat in de poort)', async p => { await studio(p);
     const z = await E(p, () => { const s = new Set(); Object.values(__v3.R).forEach(r => (r.items || []).forEach(x => { const k = x.ex || x.k; if(k && !VW.klasse(k)) s.add(k); })); (window.LIB || []).concat(V3.NIEUW).forEach(x => { if(!VW.klasse(x.k)) s.add(x.k); }); return [...s]; });
     ok_(!z.length, 'zonder klasse: '+z.join(', ')); });
+  /* ---------- 5 · jouw besluiten van 24 december ---------- */
+  await T('B1a: enkelmobiliteit mag de dag vóór kwaliteit, de kuitroutine niet', async p => { await studio(p);
+    const r = await E(p, () => { const c = VW.ctxVan(V3.SCEN3.rustdag), l = VW.ctxVan(V3.SCEN3.combi); return {mob:VW.mag('MOB_ENKEL_A', c).ok, kuit:VW.mag('KUIT_NA', c).ok, k:[...VW.kenmerk(VW.lijst(c.morgen)[0])]}; });
+    ok_(r.k.includes('kwaliteit'), 'morgen geen kwaliteit: '+r.k); ok_(r.mob === true, 'mobiliteit geblokt vóór kwaliteit'); ok_(r.kuit === false, 'kuitroutine mag vóór kwaliteit'); });
+  await T('B5b: kuitbelasting stopt 7 dagen vóór de A-wedstrijd, mobiliteit 14 dagen', async p => { await studio(p);
+    const r = await E(p, () => [8, 7, 13, 14].map(d => [VW.mag('KUIT_NA', {totA:d}).ok, VW.mag('MOB_ENKEL_A', {totA:d}).ok]));
+    ok_(JSON.stringify(r) === JSON.stringify([[true,false],[false,false],[true,false],[true,false]]), JSON.stringify(r)); ok_(await E(p, () => VW.mag('MOB_ENKEL_A', {totA:15}).ok), 'mobiliteit geblokt 15 dagen vooraf');
+    const t = await E(p, () => VW.tekst('KUIT_NA').niet.join(' ')); ok_(/laatste week/.test(t), t); });
+  await T('B7a: geen kuitbelasting meer in Enkel & kuit A en C en Onderhoud drukke week', async p => { await studio(p);
+    const r = await E(p, () => ['MOB_ENKEL_A', 'MOB_ENKEL_C', 'ONDH_DRUK'].map(id => [id, (__v3.R[id].items || []).map(x => x.ex || x.k).filter(k => VW.PRIKKEL.includes(VW.klasse(k)))]));
+    ok_(r.every(([, l]) => !l.length), JSON.stringify(r));
+    const s = await E(p, () => ['MOB_ENKEL_A', 'MOB_ENKEL_C'].map(id => VW.startStatus({id}, VW.ctxVan({vandaag:[], morgen:[{title:'Intervallen'}]})).staat)); ok_(!s.includes('geblokt'), s); });
   await T('Geen localStorage, ook niet na starten en blokkeren', async p => { await studio(p); await p.click('.focus [data-blok]'); ok_(await E(p, () => localStorage.length === 0), 'localStorage gebruikt'); });
 
   console.log('v43 '+W+'x'+H+': '+ok+' goed, '+bad+' fout'); await b.close(); process.exit(bad ? 1 : 0);

@@ -53,7 +53,7 @@
   const PLAN = {soort:'plan', niet:{}, herstel:[], auto:'bij de sessie in je plan'};
   const R = {
     KUIT_NA:{soort:'belastend', gebied:['onderbeen'], alleen:'rustig', niet:{morgen:['kwaliteit','lang','berg','wedstrijd','brick'], gisteren:['kracht_onder','zwaar','lang','berg']}, herstel:ALLE,
-      auto:'als enkel of kuit een aandachtspunt is', pees:true, fase:['taper']},
+      auto:'als enkel of kuit een aandachtspunt is', pees:true, fase:['taper'], taperDagen:7, besluit:'B5b: taper voor kuitbelasting is één week'},
     NA_DUUR:{soort:'comfort', niet:{gisteren:['wedstrijd']}, herstel:['slaap','benen','spier','week'], auto:'na een lange of zware training, of na meerdere bergdagen'},
     NA_FIETS:{soort:'comfort', niet:{gisteren:['wedstrijd']}, herstel:['slaap','benen','spier','week'], auto:'na een rit van 2 uur of langer'},
     AVOND:{soort:'comfort', niet:{gisteren:['wedstrijd']}, herstel:['benen','spier','week'], auto:'als je slecht sliep (2 of lager)'},
@@ -70,7 +70,7 @@
   };
   for(const id of ['WU_BERG2','KRACHT_ON','BRICK_T','ZWEM_DROOG','WU_RUNQ','WU_RUNE','WU_LONG','WU_LOWER','WU_UPPER','WU_PLYO','WU_HYROX','WU_BIKE','WU_RACE']) R[id] = Object.assign({}, PLAN);
   R.WU_BERG2.auto = 'de dag vóór 600 hoogtemeters of meer: dan bekijken, en de dag zelf vlak voor vertrek doen';
-  for(const g of ['HEUP','ENKEL','THOR','ACHTER']) for(const v of ['A','B','C']) R['MOB_'+g+'_'+v] = {soort:'mobiliteit', niet:{vandaag:['wedstrijd'], morgen:['kwaliteit','lang','wedstrijd']}, voor:['kwaliteit','lang'], fase:['taper'], herstel:ALLE, auto:null, keuze:'K2'};
+  for(const g of ['HEUP','ENKEL','THOR','ACHTER']) for(const v of ['A','B','C']) R['MOB_'+g+'_'+v] = {soort:'mobiliteit', niet:{vandaag:['wedstrijd'], morgen:['lang','wedstrijd']}, voor:['lang'], fase:['taper'], taperDagen:14, herstel:ALLE, auto:null, besluit:'B1a: de dag vóór kwaliteit mag, zoals in productie'};
 
   /* ---------- mag deze routine vandaag? ---------- */
   function mag(id, c){ const r = R[id]; const uit = []; if(!r) return {ok:false, redenen:['geen voorwaarden vastgelegd']}; c = c || {};
@@ -81,7 +81,9 @@
     for(const t of (r.niet.morgen || [])) if(mo.has(t)) uit.push('morgen '+KORT[t]+waar(c.morgen, t));
     for(const t of (r.niet.gisteren || [])) if(gi.has(t)) uit.push('gisteren '+KORT[t]+waar(c.gisteren, t));
     for(const t of (r.voor || [])) if(vd.has(t)) uit.push('niet vlak vóór '+KORT[t]+waar(c.vandaag, t)+'; na afloop mag');
-    if(c.fase && (r.fase || []).includes(c.fase)) uit.push('je zit in de '+c.fase);
+    /* B5b: taper in dagen tot de A-wedstrijd: kuitbelasting de laatste week niet, mobiliteit (ontwikkelen) de laatste twee weken niet */
+    if(c.totA != null && r.taperDagen){ if(c.totA <= r.taperDagen) uit.push('nog '+c.totA+' '+(c.totA === 1 ? 'dag' : 'dagen')+' tot je A-wedstrijd (taper: de laatste '+(r.taperDagen === 7 ? 'week' : 'twee weken')+')'); }
+    else if(c.fase && (r.fase || []).includes(c.fase)) uit.push('je zit in de '+c.fase);
     const ck = c.check; if(ck) for(const h of r.herstel) if(HERSTEL[h].f(ck, c)) uit.push(HERSTEL[h].t);
     const vg = c.pijnVandaag; if(vg && r.gebied && vg.gebied && r.gebied.some(g => vg.gebied.includes(g))) uit.push('vandaag pijn gemeld bij '+vg.naam+' ('+GNAAM[r.gebied.find(g => vg.gebied.includes(g))]+')');
     return {ok:!uit.length, redenen:uit}; }
@@ -96,7 +98,7 @@
     if(r.niet.morgen && r.niet.morgen.length) n.push('Niet de dag vóór '+zin(r.niet.morgen)+'.');
     if(r.niet.gisteren && r.niet.gisteren.length) n.push('Niet de dag na '+zin(r.niet.gisteren)+'.');
     if(r.voor) n.push('Niet vlak vóór '+zin(r.voor)+'; na afloop mag, met minstens 6 uur ertussen.');
-    if(r.fase) n.push('Niet in de '+r.fase.join(' of ')+' (laatste twee weken vóór een A-wedstrijd).');
+    if(r.fase) n.push('Niet in de taper: de laatste '+(r.taperDagen === 7 ? 'week' : 'twee weken')+' vóór een A-wedstrijd.');
     if(r.soort === 'comfort' && r.niet.gisteren) n.length && (n[n.length-1] = n[n.length-1].replace('Niet de dag na een wedstrijd.', 'Niet de dag na een wedstrijd: eerst 1–2 dagen niets rekken.'));
     if(r.herstel.length) n.push('De module stelt hem niet voor bij '+r.herstel.map(h => HERSTEL[h].t).join(', ').replace(/, ([^,]*)$/, ' of $1')+'.');
     if(r.pees) n.push('Bij peespijn: alleen als de pijn de ochtend erna niet hoger is (pijnmonitoring; Silbernagel e.a. 2007, niet opnieuw nagekeken).');
@@ -118,7 +120,7 @@
   const klasse = k => { const al = window.RT41 && RT41.alias && RT41.alias[k]; if(al && al !== k) return klasse(al) || KL_EXTRA[k] || null;
     if(KL_OVR[k]) return KL_OVR[k]; if(KL_EXTRA[k]) return KL_EXTRA[k]; const l = lib(k); return l ? (KLAS[l.soort] || 'bereik') : null; };
   const PRIKKEL = ['belastbaarheid', 'kracht'];
-  R._PRIKKEL = {soort:'belastend', alleen:'rustig', niet:{vandaag:['wedstrijd'], morgen:R.KUIT_NA.niet.morgen, gisteren:R.KUIT_NA.niet.gisteren}, herstel:ALLE, fase:['taper']};
+  R._PRIKKEL = {soort:'belastend', alleen:'rustig', niet:{vandaag:['wedstrijd'], morgen:R.KUIT_NA.niet.morgen, gisteren:R.KUIT_NA.niet.gisteren}, herstel:ALLE, fase:['taper'], taperDagen:7};
 
   /* ---------- V4.3 · één startstatus voor elke ingang ----------
      aanbevolen: de module stelt hem vandaag voor · plan: hoort bij je sessie · zelf: zelf gekozen en mag ·
@@ -134,6 +136,6 @@
     return {staat: hard.length ? 'geblokt' : o.aanbevolen ? 'aanbevolen' : 'zelf', hard:u(hard), zacht:u(zacht).filter(x => !hard.includes(x)), prikkel:pk}; }
 
   /* context voor 'past het vandaag?' uit een scenario of uit de dag in de app */
-  const ctxVan = sc => sc ? {gisteren:sc.gisteren, vandaag:lijst(sc.vandaag).concat(lijst(sc.ook)), morgen:sc.morgen, check:sc.check, belasting:sc.belasting, fase:sc.fase} : {};
-  W.VW = {ctxVan, D, R, kenmerk, dag, lijst, mag, tekst, gebieden, belastend, GNAAM, NAAM, HERSTEL, isQuality, norm, klasse, KLNAAM, PRIKKEL, startStatus, versie:'4.3', status:'voorstel, niet goedgekeurd'};
+  const ctxVan = sc => sc ? {gisteren:sc.gisteren, vandaag:lijst(sc.vandaag).concat(lijst(sc.ook)), morgen:sc.morgen, check:sc.check, belasting:sc.belasting, fase:sc.fase, totA:sc.totA} : {};
+  W.VW = {ctxVan, D, R, kenmerk, dag, lijst, mag, tekst, gebieden, belastend, GNAAM, NAAM, HERSTEL, isQuality, norm, klasse, KLNAAM, PRIKKEL, startStatus, versie:'4.3', status:'goedgekeurd 24-12-2026 (B1a B2a B3a B4b B5b B6a B7a B8a); klassen voorlopig tot fysio-controle'};
 })(window);
