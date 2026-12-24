@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A0B0F">
+<meta name="robots" content="noindex">
+<title>Concept B · Coach-tijdlijn</title>
+<link rel="stylesheet" href="studio.css">
+<style>
+body{background:#0a0b0f}
+main{max-width:620px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.hd h1{margin:0;font-size:30px;font-stretch:80%;letter-spacing:-.015em}.hd span{color:var(--mut);font-size:14px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 6px}.wd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:12px;border:1px solid transparent;font-size:12px;color:var(--mut)}
+.wd b{font-size:15px;color:var(--tx)}.wd.now{border-color:#3b3754;background:#15141e}.wd i{width:6px;height:6px;border-radius:50%;background:#2a2b3a}.wd i.t{background:var(--ti)}.wd i.m{background:var(--pur)}.wd i.r{background:#e39a6c}
+.wl{display:flex;gap:12px;font-size:12.5px;color:var(--mut);margin:0 0 14px}.wl span::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--c)}
+.tl{position:relative;padding-left:24px;margin-top:14px}.tl::before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:1.5px;background:linear-gradient(#2a2b3a,#3b3754 40%,#2a2b3a)}
+.nd{position:relative;margin-bottom:14px}.nd::before{content:'';position:absolute;left:-21px;top:14px;width:10px;height:10px;border-radius:50%;background:#0a0b0f;border:1.5px solid #4a4566}.nd.now::before{background:var(--pur);border-color:var(--pur2);box-shadow:0 0 0 4px rgba(165,138,216,.15)}
+.nd .when{font-size:12.5px;color:var(--mut);margin:0 0 5px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}.card h2{margin:0;font-size:19px;font-stretch:88%}.card p{margin:6px 0 0;color:var(--tx2);font-size:14.5px}
+.stats{display:flex;gap:14px;margin-top:8px;font-size:13px;color:var(--mut)}.stats b{color:var(--tx);font-size:15px;display:block}
+.slot{display:flex;gap:12px;align-items:center;margin-top:10px;background:#15141e;border:1px solid #2c2a40;border-radius:16px;padding:8px}
+.slot .sf{flex:none;width:72px;height:72px;border-radius:12px;background:radial-gradient(80% 80% at 50% 40%,#1e1b2c,#0e0f15);padding:4px}.slot .sf svg{width:100%;height:100%}
+.slot .st{flex:1}.slot b{display:block;font-size:15px}.slot span{font-size:13px;color:var(--tx2)}.slot .btn{flex:none}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 8px;border:1px solid;margin-bottom:4px}
+.t-plan{color:#cfe9d8;border-color:#2e4a3b}.t-optioneel{color:#e3dbf7;border-color:#393554}.t-geen{color:#f1d9c6;border-color:#4a3a2c}
+.reco{border-color:#3b3754;background:linear-gradient(180deg,#191726,#13141b)}
+.trace{margin-top:10px;border-top:1px solid #23243a;padding-top:8px}.trace summary{cursor:pointer;color:var(--pur2);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.trace ol{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.trace li{font-size:13.5px;color:var(--tx2);display:flex;gap:8px}.trace code{flex:none;font:700 11.5px/1 ui-monospace,monospace;color:#121118;background:var(--ti);border-radius:5px;padding:4px 5px;height:fit-content}
+.trace .src{display:block;color:var(--mut);font-size:12px}
+section.blk{margin-top:26px}section.blk>h2{font-size:19px;font-stretch:88%;margin:0 0 4px}section.blk>p.mut{margin:0 0 10px;font-size:14px}
+.time{display:flex;gap:6px}.sug{margin-top:10px}
+.feel{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start}
+.feel .bmh{position:relative;height:340px;border-radius:18px;background:radial-gradient(70% 60% at 50% 40%,#1b1a28,#0c0d12 72%);border:1px solid #1f1f2d}.feel .bmh .bm-host,.feel .bmh .bm3,.feel .bmh canvas,.feel .bmh svg{position:absolute;inset:0;width:100%!important;height:100%!important}
+.feel .rlist{display:flex;flex-wrap:wrap;gap:6px}
+.meter{height:10px;border-radius:99px;background:#1f2030;overflow:hidden;margin:8px 0 4px;position:relative}.meter b{display:block;height:100%;background:linear-gradient(90deg,#7F5FE0,#D4C8EB);border-radius:99px}.meter i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--pearl)}
+.mrow{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.libbtn{width:100%;margin-top:10px}
+.libfull .mini-list{display:grid;gap:8px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <div class="hd"><h1>Vandaag</h1><span>dinsdag 23 december</span></div>
+  <div class="fict" role="note" style="margin-top:10px"><b>Voorbeelddata (fictief)</b><span>Situatie:</span><select id="scen" aria-label="Kies een fictieve situatie"></select></div>
+  <div class="week" id="week" aria-label="Deze week"></div>
+  <div class="wl"><span style="--c:var(--ti)">training</span><span style="--c:var(--pur)">mobiliteit</span><span style="--c:#e39a6c">wedstrijd of berg</span></div>
+  <div class="tl" id="tl"></div>
+
+  <section class="blk"><h2>Weinig tijd?</h2><p class="mut">Kies hoeveel minuten je hebt. Het voorstel past bij je aandachtspunt en bij wat er morgen komt.</p>
+    <div class="time" role="group" aria-label="Beschikbare tijd" id="time"></div><div class="sug" id="sug"></div></section>
+
+  <section class="blk"><h2>Waar voel je het?</h2><p class="mut">Tik op een gebied voor oefeningen. Dit is geen pijnmelding: pijn meld je in de ochtendcheck.</p>
+    <div class="feel"><div class="bmh"><div class="bm-host" id="bm" role="group" aria-label="Lichaamskaart"></div></div><div class="rlist" id="rl"></div></div>
+    <button class="btn libbtn" data-lib>Hele bibliotheek · 67 oefeningen</button></section>
+
+  <section class="blk"><h2>Deze week</h2><div class="card"><div class="mrow"><span id="wk-t"></span><span>doel ±30 min</span></div><div class="meter" aria-hidden="true"><b id="wk-b"></b><i style="left:75%"></i></div><p id="wk-p" style="margin:6px 0 0"></p>
+    <p class="mut" style="font-size:13.5px">Knie-naar-muur links 7,5 · rechts 11,0 cm (12 dagen geleden). <button class="lnk" data-prog>Ontwikkeling</button></p></div></section>
+</main>
+<script src="rig.js"></script><script src="render2d.js"></script><script src="oefeningen.js"></script><script src="bibliotheek.js"></script><script src="data.js"></script><script src="studio.js"></script><script src="speler.js"></script>
+<script>
+(function(){ const S = STUDIO, $ = s => document.querySelector(s), esc = S.esc;
+const st = {scen: new URLSearchParams(location.search).get('s') || 'berg', min:6, region:null};
+$('#scen').innerHTML = Object.entries(SCEN).map(([k, v]) => '<option value="'+k+'"'+(k === st.scen ? ' selected' : '')+'>'+esc(v.n)+'</option>').join('');
+$('#scen').onchange = e => { st.scen = e.target.value; render(); };
+const DAYS = [['ma',22,'t m'],['di',23,''],['wo',24,'r'],['do',25,''],['vr',26,'t'],['za',27,'t m'],['zo',28,'t']];
+const TYPE = {duur:'Duurloop', kwaliteit:'Intervaltraining', kracht_onder:'Kracht onderlichaam', rust:'Rust', berg:'Bergtocht', wedstrijd:'Wedstrijd', fiets:'Fietsrit'};
+function slot(id, sub, status){ const r = ROUTINES[id]; if(!r) return '<div class="slot"><div class="st"><span class="tag t-plan">Uit je plan</span><b>Je eigen warming-up</b><span>Staat in je trainingsplan; verandert niet.</span></div></div>';
+  return '<div class="slot"><span class="sf">'+S.thumb(r.items[Math.min(1, r.items.length-1)].ex)+'</span><div class="st">'+(status ? '<span class="tag t-'+status+'">'+({plan:'Hoort bij je plan', optioneel:'Optioneel'}[status])+'</span>' : '')+'<b>'+esc(r.n)+'</b><span>'+esc(sub || ('±'+S.routineMin(r)+' min'))+'</span></div><button class="btn sm" data-rt="'+id+'" aria-label="'+esc(r.n)+' bekijken">Bekijk</button></div>'; }
+function render(){ const c = SCEN[st.scen], a = advies(c); st.a = a;
+  $('#week').innerHTML = DAYS.map(([d, n, k], i) => '<div class="wd'+(i === 1 ? ' now' : '')+'"><span>'+d+'</span><b>'+n+'</b><span style="display:flex;gap:3px;min-height:6px">'+(i === 0 ? '<i class="t"></i>' : '')+(i === 1 ? (c.vandaag.type !== 'rust' ? '<i class="'+(c.vandaag.type === 'wedstrijd' ? 'r' : 't')+'"></i>' : '')+(a.routine && !a.wanneer ? '<i class="m"></i>' : '') : '')+(i === 2 ? (c.morgen.type === 'berg' || c.morgen.type === 'wedstrijd' ? '<i class="r"></i>' : c.morgen.type !== 'rust' ? '<i class="t"></i>' : '')+(a.wanneer ? '<i class="m"></i>' : '') : '')+(i > 2 && k ? k.split(' ').map(x => '<i class="'+x+'"></i>').join('') : '')+'</span></div>').join('');
+  const g = c.gisteren; let h = '';
+  h += '<div class="nd"><p class="when">Gisteren</p><div class="card"><h2>'+esc(g.n)+'</h2>'+(g.km || g.min ? '<div class="stats">'+(g.km ? '<span><b>'+g.km+' km</b>afstand</span>' : '')+(g.min ? '<span><b>'+Math.floor(g.min/60)+':'+String(g.min%60).padStart(2,'0')+'</b>tijd</span>' : '')+(g.rpe ? '<span><b>'+g.rpe+'/10</b>zwaarte</span>' : '')+'</div>' : '<p>Geen training.</p>')+'</div></div>';
+  const v = c.vandaag; h += '<div class="nd now"><p class="when">Vandaag</p><div class="card'+(v.type === 'rust' ? '' : '')+'"><h2>'+esc(v.n)+'</h2><p>'+(v.type === 'rust' ? 'Geen training gepland.' : 'Uit je trainingsplan.')+'</p>'
+    + (v.wu ? slot(a.status === 'plan' && a.routine && ROUTINES[a.routine] ? a.routine : v.wu, a.status === 'plan' ? 'Vervangt het mobiliteitsdeel van je warming-up' : '', 'plan') : '') + '</div></div>';
+  // het advies als eigen moment op de tijdlijn, met de regels zichtbaar (bij 'plan' zit het al in de kaart van vandaag)
+  const trace = '<details class="trace"><summary>Hoe deze keuze tot stand kwam</summary><ol>'+a.vuur.map(r => '<li><code>'+r.id+'</code><span>'+esc(r.n)+'. '+esc(r.tekst||'')+'<span class="src">Gegevens: '+r.bron.join(', ')+' · onderbouwing: '+esc(r.bewijs)+'</span></span></li>').join('')+'</ol><p class="mut small" style="margin-top:8px">Geen medisch oordeel en geen blessurerisico. Pijn gaat altijd voor (regel V1). <button class="lnk" data-why>Volledige uitleg</button></p></details>';
+  if(a.status === 'plan'){ h = h.replace(/<\/div><\/div>$/, (a.routine && ROUTINES[a.routine] ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" data-play="'+a.routine+'">Start · ±'+S.routineMin(ROUTINES[a.routine])+' min</button></div>' : '') + trace + '</div></div>'); }
+  else h += '<div class="nd"><p class="when">'+(a.wanneer ? 'Voor morgen' : 'Advies')+'</p><div class="card reco"><span class="tag t-'+a.status+'">'+({plan:'Hoort bij je plan', optioneel:'Optioneel', geen:'Vandaag niet nodig'}[a.status])+'</span><h2>'+esc(a.titel)+'</h2><p>'+esc(a.tekst)+'</p>'
+    + (a.routine && ROUTINES[a.routine] && a.status !== 'plan' ? slot(a.routine, (a.wanneer ? a.wanneer+' · ' : '')+'±'+S.routineMin(ROUTINES[a.routine])+' min') + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" data-play="'+a.routine+'">'+(a.wanneer ? 'Alvast bekijken en oefenen' : 'Start · ±'+S.routineMin(ROUTINES[a.routine])+' min')+'</button></div>' : '')
+    + trace + '</div></div>';
+  const m = c.morgen; h += '<div class="nd"><p class="when">Morgen</p><div class="card"><h2>'+esc(m.n)+'</h2><p>'+(m.hm ? m.hm+' hoogtemeters'+(m.km ? ', '+m.km+' km' : '')+'.' : 'Uit je trainingsplan.')+'</p>'+(a.wanneer && a.routine ? slot(a.routine, 'Vlak voor vertrek · ±'+S.routineMin(ROUTINES[a.routine])+' min', 'optioneel') : '')+'</div></div>';
+  $('#tl').innerHTML = h; renderTime(); renderBody(); renderWeek(c); }
+/* voorstel op beschikbare tijd: kort = 1 oefening, middel = routine, lang = routine + aandachtspunt */
+function renderTime(){ const opts = [[3,'3 min'],[6,'6 min'],[10,'10 min']]; $('#time').innerHTML = opts.map(([v, n]) => '<button class="chip" data-min="'+v+'" aria-pressed="'+(v === st.min)+'">'+n+'</button>').join('');
+  const a = st.a; if(a.status === 'geen'){ $('#sug').innerHTML = '<div class="card"><p style="margin:0">'+esc(a.titel)+'. Er is vandaag niets voor te stellen.</p></div>'; return; }
+  const base = a.routine && ROUTINES[a.routine] ? a.routine : 'AVOND';
+  if(st.min === 3){ const k = st.a.aandacht[0] ? 'anklerock' : 'openbook'; const x = LIB.find(y => y.k === k); $('#sug').innerHTML = '<div class="slot"><span class="sf">'+S.thumbFor(x)+'</span><div class="st"><b>'+esc(x.n)+'</b><span>Eén oefening voor je aandachtspunt</span></div><button class="btn sm pri" data-play-ex="'+k+'">Start</button></div>'; }
+  else if(st.min === 6) $('#sug').innerHTML = slot(base) + '<button class="btn pri" style="margin-top:8px" data-play="'+base+'">Start '+esc(ROUTINES[base].n)+'</button>';
+  else $('#sug').innerHTML = slot(base) + slot('KUIT_NA', 'Erachteraan · belastbaarheid') + '<p class="mut small">Twee routines na elkaar. Bij "dag voor de berg" raadt de app dit af (excentrisch werk vlak voor een zware dag).</p>'; }
+let bm = null; function renderBody(){ const ids = ['kuit','enkel','hamstring','bil','heupbuiger','quadriceps','onderrug','bovenrug','schouder','nek'];
+  if(!bm) bm = new S.BodyMap3D($('#bm'), {view:'achter', sel: st.region, focus:['enkel'], counts: S.countsByRegion(), onPick: id => { st.region = id; renderBody(); openRegion(id); }}); else bm.set({sel: st.region, view: st.region ? S.MAPI[st.region].v[S.MAPI[st.region].v.includes('achter') ? S.MAPI[st.region].v.indexOf('achter') : 0] : 'achter'});
+  $('#rl').innerHTML = ids.map(id => '<button class="chip sm" data-region="'+id+'" aria-pressed="'+(st.region === id)+'">'+esc(S.MAPI[id].n)+'</button>').join(''); }
+function openRegion(id){ const r = S.MAPI[id], xs = S.filterLib({region:id}); S.sheet('<p class="kick">'+xs.length+' oefeningen</p><h2 id="sheet-t">'+esc(r.n)+'</h2><div class="libfull"><div class="mini-list">'+xs.map(S.libCard).join('')+'</div></div>'); }
+function renderWeek(c){ $('#wk-t').textContent = c.week.min+' min mobiliteit'; $('#wk-b').style.width = Math.min(100, c.week.min/40*100)+'%'; $('#wk-p').textContent = c.week.min >= c.week.doel ? 'Genoeg voor deze week. Meer is niet beter.' : 'Nog ±'+(c.week.doel - c.week.min)+' min als je wilt. Dit is geen opdracht.'; }
+document.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const d = b.dataset;
+  if(d.play) S.play(ROUTINES[d.play]); else if(d.playEx) S.play(S.exRoutine(d.playEx)); else if(d.rt) S.sheet(S.routineDetail(d.rt)); else if('why' in d) S.sheet(S.whyHtml(st.a, SCEN[st.scen]));
+  else if(d.min){ st.min = +d.min; renderTime(); } else if(d.region){ st.region = d.region; renderBody(); openRegion(d.region); }
+  else if(d.open) S.sheet(S.libDetail(LIB.find(x => x.k === d.open)));
+  else if(d.fav){ S.FAV.ex.has(d.fav) ? S.FAV.ex.delete(d.fav) : S.FAV.ex.add(d.fav); const on = S.FAV.ex.has(d.fav); b.setAttribute('aria-pressed', on); b.textContent = on ? '★' : '☆'; }
+  else if(d.favrt){ S.FAV.rt.has(d.favrt) ? S.FAV.rt.delete(d.favrt) : S.FAV.rt.add(d.favrt); S.sheet(S.routineDetail(d.favrt)); }
+  else if('lib' in d){ const xs = S.filterLib({}); S.sheet('<h2 id="sheet-t">Bibliotheek</h2><input class="srch" type="search" placeholder="Zoek" aria-label="Zoeken" id="bq" style="width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:0 14px;font:inherit"><div class="libfull"><div class="mini-list" id="bl">'+xs.map(S.libCard).join('')+'</div></div>');
+    document.getElementById('bq').addEventListener('input', ev => { document.getElementById('bl').innerHTML = S.filterLib({q: ev.target.value}).map(S.libCard).join(''); }); }
+  else if('prog' in d){ S.sheet('<h2 id="sheet-t">Ontwikkeling</h2><p>Knie-naar-muur, fictieve data. Band = aangenomen meetfout ±2 cm.</p><div class="cw" id="pk"></div><h3>Heup-binnenrotatie <span class="exp-tag">experimenteel</span></h3><p class="mut">Niet gebruikt voor advies.</p><div id="pi"></div>'); S.ktwChart(document.getElementById('pk'), TREND); S.irChart(document.getElementById('pi'), TREND); } });
+render();
+})();
+</script>
+</body>
+</html>

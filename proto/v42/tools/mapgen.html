@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Kaartgenerator</title></head><body>
+<!-- Genereert de lichaamskaart als verdeling zonder overlap: elke pixel van het silhouet hoort bij precies één gebied (of bij geen).
+     Uitvoer: window.__out (JSON) → kaart-data.js. Alleen voor ontwikkeling. -->
+<canvas id="c"></canvas>
+<script src="../../studio/rig.js"></script><script src="../../studio/render2d.js"></script>
+<script src="../kaart-pose.js"></script>
+<script>
+const PX = 3;  // pixels per modeleenheid
+const REG = [ // id, mus (RIG.MUS met optionele kant), kant per mus, aanzichten
+  ['nek', ['nek'], 'C', ['voor','achter']],
+  ['schouder', ['delt'], 'S', ['voor','achter']],
+  ['borst', ['borst'], 'C', ['voor']],
+  ['buik', ['buik','schuin'], 'C', ['voor']],
+  ['heupbuiger', ['hfl','hfT_L','hfT_R'], 'S', ['voor']],
+  ['adductoren', ['add'], 'S', ['voor','achter']],
+  ['quadriceps', ['quad'], 'S', ['voor']],
+  ['scheen', ['tib'], 'S', ['voor']],
+  ['bovenrug', ['bovenrug'], 'C', ['achter']],
+  ['lat', ['lat'], 'C', ['achter']],
+  ['onderrug', ['onderrug'], 'C', ['achter']],
+  ['bil', ['bilL','bilR'], 'S', ['achter']],
+  ['hamstring', ['ham'], 'S', ['achter']],
+  ['kuit', ['kuit','sol'], 'S', ['achter']],
+  ['enkel', ['enkel'], 'S', ['voor','achter']],
+  ['voet', ['voetM'], 'S', ['voor','achter']]
+];
+const GROUPS = {_romp:['nek','borst','buik','heupbuiger','bovenrug','lat','onderrug','bil'], _dij:['quadriceps','adductoren','hamstring','heupbuiger'], _kuit:['scheen','kuit','enkel']};
+function gen(view){
+  const v = KAART_POSE.views[view === 'voor' ? 0 : 1]; const C = R2D.cam(v.yaw, v.pitch); const P = RIG.clip(KAART_POSE).at(0);
+  const S = R2D.shapes(P, C); const box = R2D.fit(KAART_POSE, RIG.clip(KAART_POSE), C, 6);
+  const W = Math.ceil(box[2]*PX), H = Math.ceil(box[3]*PX); const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  ctx.setTransform(PX, 0, 0, PX, -box[0]*PX, -box[1]*PX); ctx.clearRect(box[0], box[1], box[2], box[3]);
+  const labels = ['_bg']; const idx = n => { let i = labels.indexOf(n); if(i < 0){ labels.push(n); i = labels.length-1; } return i; };
+  const col = i => 'rgb('+(i*9 % 256)+','+((i*37) % 256)+','+(Math.floor(i/28)*40+20)+')';
+  for(const part of S.parts){ const k = part.sg.kind, sd = part.sg.side;
+    const def = k==='romp' ? '_romp' : k==='nek' ? 'nek' : (k==='dij') ? '_dij:'+sd : k==='kuit' ? '_kuit:'+sd : (k==='voet'||k==='tenen') ? 'voet:'+sd : k==='schouder' ? 'schouder:'+sd : '_x';
+    ctx.fillStyle = col(idx(def)); ctx.fill(new Path2D(part.d));
+    for(const [id, mus, sided, vs] of REG){ if(!vs.includes(view)) continue;
+      for(const mk of mus){ const m = RIG.MUS[mk]; if(!m || m.seg !== k) continue;
+        let side = sided === 'S' ? (m.seg === 'romp' ? (/L$/.test(mk) ? 'L' : 'R') : sd) : null; if(m.seg !== 'romp' && sided === 'S' && !side) continue;
+        const d = R2D.regionPath(part, C, m, C.view); if(!d) continue; ctx.fillStyle = col(idx(side ? id+':'+side : id)); ctx.fill(new Path2D(d)); } } }
+  // pixels → labels (dichtstbijzijnde paletkleur; randpixels met lage dekking = achtergrond)
+  const img = ctx.getImageData(0, 0, W, H).data; const pal = labels.map((_, i) => { const m = col(i).match(/\d+/g).map(Number); return m; });
+  const L = new Int16Array(W*H);
+  for(let p=0;p<W*H;p++){ if(img[p*4+3] < 128){ L[p] = 0; continue; } let best = 1, bd = 1e9; for(let i=1;i<pal.length;i++){ const d = (img[p*4]-pal[i][0])**2 + (img[p*4+1]-pal[i][1])**2 + (img[p*4+2]-pal[i][2])**2; if(d < bd){ bd = d; best = i; } } L[p] = best; }
+  // plaatshouders vullen met het dichtstbijzijnde toegestane gebied (BFS)
+  const allowed = i => { const n = labels[i]; const [g, sd] = n.split(':'); return GROUPS[g] ? GROUPS[g].map(x => [x, sd]) : null; };
+  const q = []; for(let p=0;p<W*H;p++){ const n = labels[L[p]]; if(L[p] && !n.startsWith('_')) q.push(p); }
+  let h = 0; while(h < q.length){ const p = q[h++]; const x = p % W, y = (p / W) | 0; const src = labels[L[p]]; const [sid, ssd] = src.split(':');
+    for(const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x+dx, ny = y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue; const np = ny*W+nx; const n = labels[L[np]]; if(!n.startsWith('_') || n==='_bg' || n==='_x') continue;
+      const al = allowed(L[np]); if(!al || !al.some(([a, s]) => a === sid && (!s || s === ssd || !ssd))) continue; L[np] = L[p]; q.push(np); } }
+  // meerderheidsfilter (5×5) en kleine snippers opnemen in de buur
+  for(let pass=0; pass<3; pass++){ const N = new Int16Array(L); for(let y=2;y<H-2;y++) for(let x=2;x<W-2;x++){ const p = y*W+x; if(!L[p]) continue; const cnt = {}; let bi = L[p], bc = 0;
+      for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const v = L[p+dy*W+dx]; if(!v) continue; cnt[v] = (cnt[v]||0)+1; if(cnt[v] > bc){ bc = cnt[v]; bi = v; } } N[p] = bi; } L.set(N); }
+  { const seen = new Uint8Array(W*H); for(let p0=0;p0<W*H;p0++){ if(!L[p0] || seen[p0]) continue; const lab = L[p0]; const comp = [p0]; seen[p0] = 1; const nb = {};
+      for(let i=0;i<comp.length;i++){ const p = comp[i], x = p % W, y = (p/W)|0; for(const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x+dx, ny = y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue; const np = ny*W+nx; if(L[np] === lab){ if(!seen[np]){ seen[np] = 1; comp.push(np); } } else if(L[np]) nb[L[np]] = (nb[L[np]]||0)+1; } }
+      if(comp.length < 9*PX*PX){ const best = Object.entries(nb).sort((a, b) => b[1]-a[1])[0]; if(best) for(const p of comp) L[p] = +best[0]; } } }
+  // contouren per gebied (randen tussen pixels → lussen → vereenvoudigen)
+  const out = {}; const body = [];
+  const names = [...new Set(Array.from(L).map(i => labels[i]))].filter(n => n !== '_bg');
+  for(const n of names.concat(['_body'])){ const inM = p => n === '_body' ? L[p] !== 0 : labels[L[p]] === n; const loops = trace(W, H, inM); if(!loops.length) continue;
+    const d = loops.map(lp => smooth(smooth(smooth(rdp(lp, 1.8)))).map(([x, y]) => [box[0] + x/PX, box[1] + y/PX])).filter(lp => lp.length > 3).map(lp => 'M'+lp.map(p => p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z').join('');
+    let area = 0; for(let p=0;p<W*H;p++) if(inM(p)) area++; out[n] = {d, area: area/(PX*PX)}; }
+  // centrum per gebied (voor labels en aandachtspunten)
+  for(const n of Object.keys(out)){ let sx = 0, sy = 0, c = 0; for(let p=0;p<W*H;p++){ if(n === '_body' ? L[p] : labels[L[p]] === n){ sx += p % W; sy += (p/W)|0; c++; } } out[n].c = [box[0] + sx/c/PX, box[1] + sy/c/PX]; }
+  return {box, regions: out}; }
+function trace(W, H, inM){ // randen als gerichte stukken tussen hoekpunten (x,y) op het pixelrooster
+  const E = new Map(); const key = (x, y) => x+','+y; const add = (a, b) => { (E.get(key(...a)) || E.set(key(...a), []).get(key(...a))).push(b); };
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ if(!inM(y*W+x)) continue; const o = (xx, yy) => xx>=0 && yy>=0 && xx<W && yy<H && inM(yy*W+xx);
+    if(!o(x, y-1)) add([x, y], [x+1, y]); if(!o(x+1, y)) add([x+1, y], [x+1, y+1]); if(!o(x, y+1)) add([x+1, y+1], [x, y+1]); if(!o(x-1, y)) add([x, y+1], [x, y]); }
+  const loops = []; for(const [k0, arr] of E){ while(arr.length){ const lp = [k0.split(',').map(Number)]; let cur = arr.pop(); let guard = 0;
+      while(guard++ < 1e6){ const k = key(...cur); if(k === k0){ break; } lp.push(cur); const nx = E.get(k); if(!nx || !nx.length) break; cur = nx.pop(); }
+      if(lp.length > 6) loops.push(lp); } }
+  return loops; }
+function rdp(P, eps){ if(P.length < 4) return P; const keep = new Uint8Array(P.length); keep[0] = keep[P.length-1] = 1; const st = [[0, P.length-1]];
+  while(st.length){ const [a, b] = st.pop(); let md = 0, mi = -1; const [x1, y1] = P[a], [x2, y2] = P[b]; const dx = x2-x1, dy = y2-y1, l = Math.hypot(dx, dy) || 1;
+    for(let i=a+1;i<b;i++){ const d = Math.abs(dy*P[i][0] - dx*P[i][1] + x2*y1 - y2*x1)/l; if(d > md){ md = d; mi = i; } } if(md > eps){ keep[mi] = 1; st.push([a, mi], [mi, b]); } }
+  return P.filter((_, i) => keep[i]); }
+function smooth(P){ const o = []; for(let i=0;i<P.length;i++){ const a = P[i], b = P[(i+1)%P.length]; o.push([a[0]*0.75+b[0]*0.25, a[1]*0.75+b[1]*0.25], [a[0]*0.25+b[0]*0.75, a[1]*0.25+b[1]*0.75]); } return o; }
+window.__out = {voor: gen('voor'), achter: gen('achter')};
+</script></body></html>

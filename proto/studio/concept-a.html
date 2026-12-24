@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A0B0F">
+<meta name="robots" content="noindex">
+<title>Concept A · Studio</title>
+<link rel="stylesheet" href="studio.css">
+<style>
+body{background:radial-gradient(140% 60% at 50% -10%,#1a1726 0,#0a0b0f 55%) fixed,#0a0b0f}
+main{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.tabp[hidden]{display:none}
+.hd{display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px}.hd .yw{font-weight:800;letter-spacing:.06em;font-size:13px;color:var(--ti)}.hd .yw i{color:var(--pur);font-style:normal}
+.date{font-size:13px;color:var(--mut)}
+h1.big{font-size:34px;line-height:1.02;font-stretch:80%;letter-spacing:-.02em;margin:4px 0 2px}
+.sub{color:var(--tx2);margin:0 0 14px}
+.hero{position:relative;border-radius:26px;overflow:hidden;border:1px solid #24233a;background:radial-gradient(90% 70% at 50% 18%,#231e38 0,#121219 64%);margin-top:14px}
+.hero-fig{height:230px;padding:10px 10px 0;display:flex;justify-content:center}.hero-fig svg{height:100%;max-width:100%}
+.hero .badge.top{position:absolute;left:14px;top:14px}
+.hero-tx{position:relative;padding:4px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.hero-tx h2{margin:0;font-size:32px;line-height:1.02;font-stretch:80%}
+.hero-tx p{margin:0;color:var(--tx2);font-size:15px}
+.badge{align-self:flex-start;font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px;border:1px solid}
+.b-plan{color:#cfe9d8;border-color:#2e4a3b;background:#14201a}.b-optioneel{color:#e3dbf7;border-color:#393554;background:#1a1826}.b-geen{color:#f1d9c6;border-color:#4a3a2c;background:#1f1915}
+.hero-act{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.hero.none{min-height:0}.hero.none .hero-tx{min-height:0;padding-top:22px}.hero.none h2{max-width:none}.hero.none p{max-width:none}
+.ctx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.ctx>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}.ctx span{display:block;font-size:12px;color:var(--mut)}.ctx b{display:block;font-size:14px;line-height:1.2;margin-top:2px}.ctx .now{border-color:#3b3754;background:#17161f}
+section.blk{margin-top:26px}section.blk>h2{font-size:20px;font-stretch:88%;margin:0 0 4px}section.blk>p.mut{margin:0 0 10px;font-size:14.5px}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.rc{flex:none;width:200px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.rc .rf{height:120px;border-radius:12px;background:radial-gradient(80% 80% at 50% 40%,#1b1a28,#0e0f15);display:flex;justify-content:center;padding:6px}.rc .rf svg{height:100%;max-width:100%}
+.rc b{font-size:15px;line-height:1.2}.rc span{font-size:13px;color:var(--mut)}
+.sport{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px;scrollbar-width:none}
+.foc{display:grid;gap:8px}.fc{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;cursor:pointer;text-align:left;width:100%}
+.fc .ff{flex:none;width:54px;height:70px}.fc .ff svg{width:100%;height:100%}.fc b{display:block}.fc span{font-size:13.5px;color:var(--tx2)}
+.mini-list{display:grid;gap:8px}
+.bmw{display:grid;grid-template-columns:1fr;gap:10px}
+.bm-stage{position:relative;height:min(68vh,560px);border-radius:24px;background:radial-gradient(70% 60% at 50% 40%,#1b1a28,#0c0d12 72%);border:1px solid #1f1f2d}
+.bm-host{position:absolute;inset:0}.bm-host .bm3,.bm-host canvas{position:absolute;inset:0;width:100%!important;height:100%!important}.bm-host svg{position:absolute;inset:0;width:100%;height:100%}
+.bm-tg{position:absolute;left:12px;top:12px}.bm-hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:var(--mut)}
+.bm-list{display:flex;flex-wrap:wrap;gap:6px}
+.res-h{display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 8px}.res-h h3{margin:0;font-size:18px}
+.lib-tools{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#0b0c10 75%,rgba(11,12,16,0));padding:10px 0 12px;margin:0 -16px;padding-inline:16px}
+.srch{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:0 14px;font:inherit}
+.fil{display:flex;gap:6px;overflow-x:auto;margin:8px -16px 0;padding:0 16px;scrollbar-width:none}
+.tray{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;background:#1d1e2a;border:1px solid #33354a;border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center;z-index:20;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.tray span{flex:1;font-size:14px}
+.subtabs{display:flex;gap:6px;margin:4px 0 6px}
+.rtc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:2px}.rtc b{font-size:15px}.rtc .why{font-size:13.5px;color:var(--tx2)}
+.o-houden{color:var(--moss)}.o-samenvoegen{color:#d8c49a}.o-optioneel{color:var(--pur2)}.o-inkorten{color:#f0b48f}
+.tests{display:grid;gap:8px}.tst{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.tst b{display:block}.tst p{margin:4px 0 0;font-size:14px;color:var(--tx2)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(12,13,18,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #1f2030;display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;max-width:150px;min-height:56px;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:12.5px;font-weight:600;cursor:pointer;border-radius:12px}
+nav.tabs svg{width:24px;height:24px}nav.tabs button[aria-current=page]{color:var(--pearl)}nav.tabs button[aria-current=page] svg{color:var(--pur)}
+.builder{display:grid;gap:6px}.bi{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px}.bi span{flex:1}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="sr">Studio herstel en mobiliteit</h1><div class="hd"><span class="yw" aria-hidden="true">YW <i>·</i> STUDIO</span><span class="date">dinsdag 23 december</span></div>
+  <div class="fict" role="note"><b>Voorbeelddata (fictief)</b><span>Situatie:</span><select id="scen" aria-label="Kies een fictieve situatie"></select></div>
+
+  <section class="tabp" id="t-vandaag" aria-label="Vandaag">
+    <div id="hero"></div>
+    <div class="ctx" id="ctx"></div>
+    <section class="blk"><h2>Aandachtspunten</h2><p class="mut">Uit je tests en je eigen keuze, niet uit een diagnose.</p><div class="foc" id="focus"></div></section>
+    <section class="blk"><h2>Routines per sport</h2><div class="sport" id="sport"></div><div class="rail" id="rail"></div></section>
+    <section class="blk"><h2>Favorieten en recent</h2><div class="rail" id="recent"></div></section>
+  </section>
+
+  <section class="tabp" id="t-lichaam" aria-label="Lichaam" hidden>
+    <h1 class="big">Waar wil je aan werken?</h1><p class="sub">Tik op een gebied. De stippen zijn je aandachtspunten.</p>
+    <div class="bm-stage"><div class="bm-tg seg" role="group" aria-label="Kant"><button data-bv="voor" aria-pressed="true">Voorkant</button><button data-bv="achter" aria-pressed="false">Achterkant</button></div><div id="bm" class="bm-host" role="group" aria-label="Lichaamskaart"></div><p class="bm-hint" id="bm-hint">Ook bereikbaar via de lijst hieronder</p></div>
+    <div class="bm-list" id="bm-list" role="group" aria-label="Gebieden" style="margin-top:12px"></div>
+    <div id="bm-res"></div>
+  </section>
+
+  <section class="tabp" id="t-bieb" aria-label="Bibliotheek" hidden>
+    <div class="lib-tools"><div class="subtabs seg" role="group" aria-label="Weergave"><button data-lt="ex" aria-pressed="true">Oefeningen</button><button data-lt="rt" aria-pressed="false">Routines</button><button data-lt="eigen" aria-pressed="false">Eigen routine</button></div>
+      <div id="lt-ex-tools"><input class="srch" id="q" type="search" placeholder="Zoek op oefening of gebied" aria-label="Zoeken"><div class="fil" id="fil"></div></div></div>
+    <div id="lib"></div>
+  </section>
+
+  <section class="tabp" id="t-voortgang" aria-label="Voortgang" hidden>
+    <h1 class="big">Ontwikkeling</h1><p class="sub">Alleen metingen met een vast protocol tellen mee. Fictieve data.</p>
+    <section class="blk" style="margin-top:8px"><h2>Knie-naar-muur</h2><p class="mut">Enkelbeweeglijkheid, gemeten met een meetlint. De band is de aangenomen meetfout van ±2 cm: een verschil binnen de band is geen echte verandering.</p>
+      <div class="cw" id="ktw"></div><div class="chips" style="margin-top:8px"><button class="chip sm" id="tbl" aria-expanded="false">Toon als tabel</button></div><div id="tblw" hidden></div></section>
+    <section class="blk"><h2>Heup-binnenrotatie <span class="exp-tag">experimenteel</span></h2><p class="mut">Gemeten met de telefoon als hoekmeter. Onderzoek laat zien dat herhaalde metingen bij de heup flink kunnen verschillen. Deze waarde wordt daarom niet gebruikt voor advies.</p><div id="ir"></div></section>
+    <section class="blk"><h2>Tests en protocol</h2><div class="tests" id="tests"></div></section>
+  </section>
+</main>
+<div class="tray" id="tray" hidden></div>
+<nav class="tabs" aria-label="Hoofdmenu">
+  <button data-tab="vandaag" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Vandaag</button>
+  <button data-tab="lichaam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M8 8.5h8l-1 6h-6zM9.5 14.5 9 21M14.5 14.5 15 21"/></svg>Lichaam</button>
+  <button data-tab="bieb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.6-.8 3 15.6-3.6.8z"/></svg>Bibliotheek</button>
+  <button data-tab="voortgang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>Voortgang</button>
+</nav>
+<script src="rig.js"></script><script src="render2d.js"></script><script src="oefeningen.js"></script><script src="bibliotheek.js"></script><script src="data.js"></script><script src="studio.js"></script><script src="speler.js"></script>
+<script>
+(function(){ const S = STUDIO, $ = s => document.querySelector(s), esc = S.esc;
+const st = {scen: new URLSearchParams(location.search).get('s') || 'berg', tab:'vandaag', bv:'voor', region:null, lt:'ex', f:{}};
+$('#scen').innerHTML = Object.entries(SCEN).map(([k, v]) => '<option value="'+k+'"'+(k === st.scen ? ' selected' : '')+'>'+esc(v.n)+'</option>').join('');
+$('#scen').onchange = e => { st.scen = e.target.value; renderToday(); };
+let heroFig = null, heroRaf = 0;
+function renderToday(){ const c = SCEN[st.scen], a = advies(c); st.a = a; cancelAnimationFrame(heroRaf);
+  const rt = a.routine && ROUTINES[a.routine]; const lbl = {plan:'Hoort bij je plan', optioneel:'Optioneel', geen:'Vandaag niet nodig'}[a.status];
+  if(rt){ $('#hero').innerHTML = '<article class="hero"><span class="badge top b-'+a.status+'">'+lbl+'</span><div class="hero-fig"><svg id="hf" role="img" aria-label="Voorbeeld: '+esc(EXS[rt.items[0].ex].n)+'"></svg></div><div class="hero-tx"><p class="kick">'+esc(a.wanneer ? 'Advies voor '+a.wanneer : 'Advies voor vandaag')+'</p><h2>'+esc(rt.n)+'</h2><p>'+esc(a.tekst)+'</p>'
+      + '<div class="hero-act"><button class="btn pri" data-play="'+a.routine+'">Start · ±'+S.routineMin(rt)+' min</button><button class="btn" data-why>Waarom?</button><button class="btn" data-rt="'+a.routine+'">Wat zit erin</button></div></div></article>';
+    const ex = EXS[rt.items[0].ex]; heroFig = new R2D.Fig2D($('#hf'), ex, {style:'silhouet', ghost:false, arrow:false, view: ex.views.length > 1 && ex.views[1].n === 'Schuin' ? 1 : 0}); let t = 0, last = performance.now();
+    const loop = tm => { t += Math.min(0.05, (tm-last)/1000)*0.8; last = tm; heroFig.render(t); heroRaf = requestAnimationFrame(loop); };
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches) heroRaf = requestAnimationFrame(loop); else heroFig.render(heroFig.kt.end); }
+  else $('#hero').innerHTML = '<article class="hero none"><div class="hero-tx"><span class="badge b-'+a.status+'">'+lbl+'</span><h2>'+esc(a.titel)+'</h2><p>'+esc(a.tekst)+'</p><div class="hero-act"><button class="btn" data-why>Waarom?</button></div></div></article>';
+  $('#ctx').innerHTML = '<div><span>Gisteren</span><b>'+esc(a.vorige)+'</b></div><div class="now"><span>Vandaag</span><b>'+esc(c.vandaag.n)+'</b></div><div><span>Morgen</span><b>'+esc(a.volgende)+'</b></div>';
+  const foc = [{id:'enkel', t: a.aandacht[0] ? a.aandacht[0].tekst : 'Knie-naar-muur links en rechts zijn gelijk binnen de meetfout.', n:'Enkel en kuit'+(a.aandacht[0] ? ', '+a.aandacht[0].kant : '')}, {id:'heupbuiger', t:'Je eigen keuze: veel zitten en fietsen. Couch-stretch-test 8 cm (fictief).', n:'Heupstrekking'}, {id:'bovenrug', t:'Je eigen keuze. Geen test; alleen gevoel.', n:'Bovenrug'}];
+  $('#focus').innerHTML = foc.map(f => '<button class="fc" data-region="'+f.id+'"><span class="ff">'+S.mini([f.id])+'</span><span><b>'+esc(f.n)+'</b><span>'+esc(f.t)+'</span></span></button>').join('');
+  renderSport(); renderRecent(); }
+function rcard(id, sub){ const r = ROUTINES[id]; return '<button class="rc" data-rt="'+id+'"><span class="rf">'+S.thumb(r.items[Math.min(1, r.items.length-1)].ex)+'</span><b>'+esc(r.n)+'</b><span>'+esc(sub || ('±'+S.routineMin(r)+' min · '+r.soort))+'</span></button>'; }
+function renderSport(){ st.sport = st.sport || 'trail'; $('#sport').innerHTML = SPORT.map(s => '<button class="chip sm" data-sport="'+s.k+'" aria-pressed="'+(s.k === st.sport)+'">'+esc(s.n)+'</button>').join('');
+  const sp = SPORT.find(s => s.k === st.sport); $('#rail').innerHTML = sp.rt.map(id => rcard(id)).join('') + '<div class="rc" style="cursor:default;justify-content:center"><b style="font-size:14px">'+esc(sp.kort)+'</b></div>'; }
+function renderRecent(){ $('#recent').innerHTML = [...S.FAV.rt].map(id => rcard(id, '★ favoriet · ±'+S.routineMin(ROUTINES[id])+' min')).join('') + RECENT.map(r => rcard(r.rt, r.d+' · '+r.gevoel)).join(''); }
+/* lichaam */
+let bm = null; function renderBody(){ const counts = S.countsByRegion(); if(!bm) bm = new S.BodyMap3D($('#bm'), {view: st.bv, sel: st.region, counts, focus:['enkel','heupbuiger','bovenrug'], onPick: id => { st.region = st.region === id ? null : id; renderBody(); }});
+  else bm.set({view: st.bv, sel: st.region});
+  document.querySelectorAll('[data-bv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.bv === st.bv));
+  $('#bm-list').innerHTML = S.MAP.map(r => '<button class="chip sm" data-region="'+r.id+'" aria-pressed="'+(st.region === r.id)+'">'+esc(r.n)+' <span class="mut">'+counts[r.id]+'</span></button>').join('');
+  if(st.region){ const r = S.MAPI[st.region]; const xs = S.filterLib({region: st.region}); $('#bm-hint').textContent = r.n+' gekozen';
+    $('#bm-res').innerHTML = '<div class="res-h"><h3>'+esc(r.n)+'</h3><span class="mut">'+xs.length+' oefeningen</span></div><div class="mini-list">'+xs.map(S.libCard).join('')+'</div>';
+    if(!r.v.includes(st.bv)){ st.bv = r.v[0]; bm.set({view: st.bv}); } }
+  else { $('#bm-res').innerHTML = ''; $('#bm-hint').textContent = 'Ook bereikbaar via de lijst hieronder'; } }
+/* bibliotheek */
+const FIL = [['anim','Geanimeerd'],['fav','★ Favorieten'],['geen','Zonder materiaal'],['soort:mobiliteit','Mobiliteit'],['soort:flexibiliteit','Flexibiliteit'],['soort:stabiliteit','Stabiliteit'],['soort:activatie','Activatie'],['soort:belastbaarheid','Belastbaarheid'],['moment:vooraf','Vooraf'],['moment:na','Na'],['moment:avond','Avond'],['sport:trail','Trail'],['sport:hard','Hardlopen'],['sport:kracht','Kracht'],['sport:hyrox','Hyrox'],['sport:fiets','Fietsen']];
+function renderLib(){ document.querySelectorAll('[data-lt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lt === st.lt)); $('#lt-ex-tools').hidden = st.lt !== 'ex';
+  if(st.lt === 'ex'){ $('#fil').innerHTML = FIL.map(([k, n]) => { const [a, b] = k.split(':'); const on = b ? st.f[a] === b : !!st.f[a]; return '<button class="chip sm" data-fil="'+k+'" aria-pressed="'+on+'">'+n+'</button>'; }).join('');
+    const xs = S.filterLib(Object.assign({q: $('#q').value}, st.f)); $('#lib').innerHTML = '<div class="res-h"><h2 style="margin:0;font-size:18px">'+xs.length+' van '+LIB.length+'</h2><span class="mut">± '+LIB.filter(x => x.anim).length+' met animatie</span></div><div class="mini-list">'+xs.map(S.libCard).join('')+'</div>'
+      + '<section class="blk"><h2>Ontbreekt nog</h2><p class="mut">Voorstel, nog niet in je app. Onderbouwing staat in het rapport.</p><div class="mini-list">'+LIB_NIEUW.map(x => '<div class="rtc"><b>'+esc(x.n)+' <span class="mut" style="font-weight:500">· '+esc(S.SOORT[x.soort]||x.soort)+'</span></b><span class="why">'+esc(x.waarom)+'</span></div>').join('')+'</div></section>'; }
+  else if(st.lt === 'rt'){ $('#lib').innerHTML = '<h3 style="margin:10px 0 8px">Nieuw in dit prototype</h3><div class="mini-list">'+Object.keys(ROUTINES).map(id => '<button class="fc" data-rt="'+id+'"><span class="ff" style="width:60px;height:60px">'+S.thumb(ROUTINES[id].items[0].ex)+'</span><span><b>'+esc(ROUTINES[id].n)+'</b><span>±'+S.routineMin(ROUTINES[id])+' min · '+esc(ROUTINES[id].kort)+'</span></span></button>').join('')+'</div>'
+      + '<h3 style="margin:22px 0 4px">Je huidige 28 routines, kritisch bekeken</h3><p class="mut" style="margin:0 0 8px;font-size:14px">Voorstel per routine. Er verandert niets zonder je akkoord.</p><div class="mini-list">'+ROUT_HUIDIG.map(r => '<div class="rtc"><b>'+esc(r.n)+' <span class="mut" style="font-weight:500">· '+r.id+(r.min ? ' · '+r.min+' min' : '')+'</span></b><span class="o-'+r.oordeel+'" style="font-size:13px;font-weight:700">'+esc(r.oordeel)+'</span><span class="why">'+esc(r.waarom)+'</span></div>').join('')+'</div>'; }
+  else { $('#lib').innerHTML = '<h3 style="margin:10px 0 4px">Eigen routine</h3><p class="mut" style="margin:0 0 10px;font-size:14px">Voeg oefeningen toe vanuit de bibliotheek. Maximaal 6, zodat het kort blijft. Niet opgeslagen.</p><div class="builder">'+(S.EIGEN.length ? S.EIGEN.map((k, i) => '<div class="bi"><span>'+(i+1)+'. '+esc(LIB.find(x => x.k === k).n)+'</span><button class="ib" data-up="'+i+'" aria-label="Omhoog">↑</button><button class="ib" data-del="'+i+'" aria-label="Verwijderen">×</button></div>').join('') : '<p class="mut">Nog leeg.</p>')+'</div>'
+      + (S.EIGEN.length ? '<p class="mut" style="font-size:14px">±'+Math.round(S.EIGEN.reduce((a, k) => a + LIB.find(x => x.k === k).sec*1.6, 0)/60)+' min. '+(builderWarn() || '')+'</p><button class="btn pri" data-playeigen>Start eigen routine</button>' : ''); } }
+function builderWarn(){ const xs = S.EIGEN.map(k => LIB.find(x => x.k === k)); const w = [];
+  if(xs.filter(x => x.soort === 'belastbaarheid').length && xs.findIndex(x => x.soort === 'belastbaarheid') < xs.length - 1 && xs.slice(xs.findIndex(x => x.soort === 'belastbaarheid')+1).some(x => x.soort !== 'belastbaarheid' && x.soort !== 'ontspanning')) w.push('Tip: zet belastbaarheid aan het eind.');
+  const g = {}; xs.forEach(x => x.g.forEach(y => g[y] = (g[y]||0)+1)); const dub = Object.keys(g).filter(k => g[k] >= 3); if(dub.length) w.push('Drie of meer oefeningen voor '+dub.join(', ')+': misschien dubbel.'); return w.join(' '); }
+function renderTray(){ const t = $('#tray'); if(S.CMP.size && st.tab !== 'voortgang'){ t.hidden = false; t.innerHTML = '<span>'+S.CMP.size+' gekozen om te vergelijken</span><button class="btn sm" data-cmpclear>Wissen</button><button class="btn pri sm" data-cmpshow'+(S.CMP.size < 2 ? ' disabled' : '')+'>Vergelijk</button>'; } else t.hidden = true; }
+/* voortgang */
+function renderProg(){ S.ktwChart($('#ktw'), TREND); S.irChart($('#ir'), TREND); $('#tblw').innerHTML = S.trendTable(TREND);
+  $('#tests').innerHTML = [['Knie-naar-muur','Meetlint, blote voet, hiel plat, knie raakt de muur. Drie pogingen, de beste telt. Zelfde muur, zelfde tijdstip.','Bruikbaar voor advies. Aangenomen meetfout ±2 cm; kleinere verschillen tellen niet.'],
+    ['Diepe squat vasthouden','Hielen plat, voeten schouderbreed, maximaal 120 s.','Grof. Alleen als trend over maanden.'],
+    ['Couch-stretch-afstand','Afstand romp tot rechtop. Lastig gelijk te houden.','Alleen als eigen indruk, niet voor advies.'],
+    ['Heup-binnenrotatie met de telefoon','Zittend, telefoon op het scheenbeen. Herhaalbaarheid tussen dagen is in onderzoek wisselend.','Experimenteel. Niet voor advies tot je eigen herhaalmetingen dicht bij elkaar liggen.']].map(([n, h, u]) => '<div class="tst"><b>'+n+'</b><p>'+h+'</p><p><span class="mut">Gebruik:</span> '+u+'</p></div>').join(''); }
+/* tabs */
+function tab(t){ st.tab = t; document.querySelectorAll('.tabp').forEach(s => s.hidden = s.id !== 't-'+t); document.querySelectorAll('[data-tab]').forEach(b => b.toggleAttribute('aria-current', false) || (b.dataset.tab === t && b.setAttribute('aria-current', 'page')));
+  if(t === 'lichaam') renderBody(); if(t === 'bieb') renderLib(); if(t === 'voortgang') renderProg(); renderTray(); window.scrollTo(0, 0); }
+document.addEventListener('click', e => { const b = e.target.closest('button,[data-region]'); if(!b) return; const d = b.dataset;
+  if(d.tab) tab(d.tab);
+  else if(d.play) S.play(ROUTINES[d.play]);
+  else if('why' in d) S.sheet(S.whyHtml(st.a, SCEN[st.scen]));
+  else if(d.rt) S.sheet(S.routineDetail(d.rt));
+  else if(d.favrt){ S.FAV.rt.has(d.favrt) ? S.FAV.rt.delete(d.favrt) : S.FAV.rt.add(d.favrt); S.sheet(S.routineDetail(d.favrt)); renderRecent(); }
+  else if(d.region){ st.region = d.region; const r = S.MAPI[d.region]; st.bv = r.v[0]; tab('lichaam'); }
+  else if(d.bv){ st.bv = d.bv; renderBody(); }
+  else if(d.sport){ st.sport = d.sport; renderSport(); }
+  else if(d.open){ S.sheet(S.libDetail(LIB.find(x => x.k === d.open))); }
+  else if(d.fav){ S.FAV.ex.has(d.fav) ? S.FAV.ex.delete(d.fav) : S.FAV.ex.add(d.fav); const on = S.FAV.ex.has(d.fav); b.setAttribute('aria-pressed', on); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-label', on ? 'Uit favorieten' : 'Aan favorieten toevoegen'); }
+  else if(d.playEx){ S.play(S.exRoutine(d.playEx)); }
+  else if(d.cmp){ S.CMP.has(d.cmp) ? S.CMP.delete(d.cmp) : (S.CMP.size < 3 && S.CMP.add(d.cmp)); S.closeSheet(); renderTray(); }
+  else if('cmpshow' in d){ S.sheet('<h2 id="sheet-t">Vergelijken</h2>'+S.compareTable(), {wide:true}); }
+  else if('cmpclear' in d){ S.CMP.clear(); renderTray(); }
+  else if(d.add){ if(S.EIGEN.length < 6 && !S.EIGEN.includes(d.add)) S.EIGEN.push(d.add); S.closeSheet(); st.lt = 'eigen'; tab('bieb'); }
+  else if(d.lt){ st.lt = d.lt; renderLib(); }
+  else if(d.fil){ const [a, v] = d.fil.split(':'); if(v) st.f[a] = st.f[a] === v ? null : v; else st.f[a] = !st.f[a]; renderLib(); }
+  else if(d.up){ const i = +d.up; if(i > 0){ [S.EIGEN[i-1], S.EIGEN[i]] = [S.EIGEN[i], S.EIGEN[i-1]]; } renderLib(); }
+  else if(d.del){ S.EIGEN.splice(+d.del, 1); renderLib(); }
+  else if('playeigen' in d){ S.play({n:'Eigen routine', items: S.EIGEN.map(k => S.exRoutine(k).items[0])}); }
+  else if(b.id === 'tbl'){ const o = $('#tblw').hidden; $('#tblw').hidden = !o; b.setAttribute('aria-expanded', o); b.textContent = o ? 'Verberg tabel' : 'Toon als tabel'; } });
+$('#q').addEventListener('input', () => renderLib());
+renderToday(); const t0 = new URLSearchParams(location.search).get('tab'); if(t0) tab(t0);
+})();
+</script>
+</body>
+</html>

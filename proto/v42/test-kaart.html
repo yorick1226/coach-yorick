@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kaart test</title>
+<style>body{margin:0;background:#0A0B0F;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px}.bm3w{position:relative}.bm3c,.bm3o{position:absolute;inset:0;width:100%;height:100%}
+.rg{fill:transparent;stroke:rgba(243,241,247,.22);stroke-width:.35}.rg.sel{fill:rgba(158,128,232,.38);stroke:rgba(215,200,250,.9);stroke-width:.6}.fpt circle{fill:none;stroke:#C9B4FF;stroke-width:.7}.fpt .fpi{fill:#C9B4FF}</style></head><body><div id="a"></div><div id="b"></div>
+<script src="../studio/rig.js"></script><script src="../studio/render2d.js"></script><script src="render2c.js"></script><script src="kaart-pose.js"></script><script src="kaart-data.js"></script><script src="kaart.js"></script>
+<script>new KaartV3.BodyMap(document.getElementById('a'), {view:'voor', h:640, sel:{id:'quadriceps'}, focus:[{id:'enkel', side:'L'}]}); new KaartV3.BodyMap(document.getElementById('b'), {view:'achter', h:640, sel:{id:'kuit', side:'L'}, focus:[{id:'kuit', side:'L'}]});</script></body></html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="nl" data-look="amethyst">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>iPhone-acceptatietest V4</title>
+<link rel="stylesheet" href="css/app-main.css"><link rel="stylesheet" href="v3.css">
+<style>
+body{padding:16px 16px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+h1{font-size:28px;margin:8px 0 4px}.mode{display:inline-block;margin:6px 0 12px;padding:4px 12px;border-radius:99px;background:#24223a;font-weight:700}
+.t{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid #1d1e2a}.t b{font-weight:600}.t .r{font-weight:700}.t .r.ok{color:var(--moss)}.t .r.fout{color:var(--trail)}.t .r.open{color:var(--mut)}.t small{grid-column:1/-1;color:var(--tx2)}
+video{display:block;width:100%;max-width:360px;aspect-ratio:4/5;object-fit:cover;border-radius:16px;background:#07080b;margin:10px 0}
+.hand label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #1d1e2a;font-size:15px}.hand input{width:22px;height:22px;flex:0 0 auto;margin-top:1px}
+textarea{width:100%;min-height:180px;background:#0d0e14;color:var(--tx);border:1px solid #2f3042;border-radius:12px;padding:10px;font:13px ui-monospace,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style></head>
+<body>
+<p class="lbl"><a href="index.html">← Prototype V4</a></p>
+<h1>iPhone-acceptatietest</h1>
+<p class="small">Doe deze test twee keer: één keer in Safari, één keer vanaf je beginscherm. De pagina ziet zelf welke van de twee het is. Alleen wat hier groen wordt, is op jouw iPhone getest.</p>
+<span class="mode" id="mode"></span>
+<div class="row"><button class="btn pri" id="go">Start de automatische test</button></div>
+<div id="auto"></div>
+<h2 style="margin-top:22px">De twee nieuwe animaties</h2>
+<video id="v1" muted playsinline loop preload="auto" poster="video/anklerock.jpg"><source src="video/anklerock.mp4" type="video/mp4"><source src="video/anklerock.webm" type="video/webm"></video>
+<video id="v2" muted playsinline loop preload="auto" poster="video/wgs.jpg"><source src="video/wgs.mp4" type="video/mp4"><source src="video/wgs.webm" type="video/webm"></video>
+<div class="row"><button class="btn" data-r="1">Normaal</button><button class="btn" data-r="0.5">½×</button><button class="btn" data-r="0.25">¼×</button></div>
+<h2>Zelf beoordelen</h2>
+<div class="hand" id="hand"></div>
+<div class="row"><a class="btn" href="speler.html?r=MOB_ENKEL_A&amp;beeld=video">Speler: enkel (ankle rocks)</a><a class="btn" href="speler.html?r=MOB_THOR_C&amp;beeld=video">Speler: bovenrug (WGS)</a></div>
+<h2>Resultaat</h2>
+<textarea id="out" readonly></textarea>
+<div class="row"><button class="btn pri" id="copy">Kopieer resultaat</button></div>
+<p class="small">Wat deze pagina niet kan testen: offline gebruik (dat hangt af van de service worker van de echte app, en de prototypepagina heeft er geen) en de PWA-installatie zelf als de pagina niet vanaf het beginscherm te openen is. Die twee test je pas na integratie, op de echte app.</p>
+<script>
+const $ = s => document.querySelector(s); const R = []; const isPWA = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('#mode').textContent = isPWA ? 'Geïnstalleerde PWA' : 'Safari (of andere browser)';
+const add = (n, ok, d) => { R.push({n, ok, d}); paint(); };
+function paint(){ $('#auto').innerHTML = R.map(r => '<div class="t"><b>'+r.n+'</b><span class="r '+(r.ok === true ? 'ok' : r.ok === false ? 'fout' : 'open')+'">'+(r.ok === true ? 'goed' : r.ok === false ? 'fout' : 'open')+'</span>'+(r.d ? '<small>'+r.d+'</small>' : '')+'</div>').join(''); out(); }
+const wacht = (p, ms) => Promise.race([p, new Promise((_, x) => setTimeout(() => x(new Error('geen antwoord binnen '+ms/1000+' s')), ms))]);
+const ev = (el, n) => new Promise(r => el.addEventListener(n, r, {once:true}));
+let hidden = 0; document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') hidden++; else if(hidden) add('Terugkomen na vergrendelen of app wisselen', true, 'De pagina zag '+hidden+'× dat hij verborgen werd. In de speler betekent dat: automatisch pauzeren.'); });
+async function vid(el, naam){
+  try { if(el.readyState < 3) await wacht(ev(el, 'canplay'), 8000); add(naam+': laadt', true, (el.currentSrc || '').split('/').pop()+' · '+el.videoWidth+'×'+el.videoHeight); } catch(e){ add(naam+': laadt', false, e.message); return; }
+  try { await wacht(el.play(), 4000); await new Promise(r => setTimeout(r, 1200)); add(naam+': speelt in de pagina (niet schermvullend)', !el.paused && el.currentTime > 0.3, 'tijd '+el.currentTime.toFixed(2)+' s'); } catch(e){ add(naam+': speelt', false, e.name+': '+e.message); }
+  try { el.playbackRate = 0.5; const t0 = el.currentTime; await new Promise(r => setTimeout(r, 1000)); const dt = el.currentTime - t0; add(naam+': ½× vertraagd', dt > 0.3 && dt < 0.75, 'in 1 s '+dt.toFixed(2)+' s video'); el.playbackRate = 1; } catch(e){ add(naam+': ½×', false, e.message); }
+  try { el.pause(); el.currentTime = 0; await wacht(ev(el, 'seeked'), 3000); add(naam+': beginhouding (terugspoelen)', Math.abs(el.currentTime) < 0.1); } catch(e){ add(naam+': beginhouding', false, e.message); }
+}
+$('#go').addEventListener('click', async () => { R.length = 0; paint();
+  add('Weergave', null, isPWA ? 'vanaf het beginscherm' : 'in de browser'); add('Reduced motion staat aan', null, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'ja: de speler start de beweging pas als je erom vraagt' : 'nee');
+  try { const C = window.AudioContext || window.webkitAudioContext; const c = new C(); await c.resume(); const o = c.createOscillator(); const g = c.createGain(); g.gain.value = 0.05; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.15); add('Tonen afspelen', c.state === 'running', 'je hoort een korte piep (staat het geluid aan?)'); } catch(e){ add('Tonen afspelen', false, e.message); }
+  try { const v = speechSynthesis.getVoices(); const nl = v.filter(x => /^nl/i.test(x.lang)); const u = new SpeechSynthesisUtterance('Ankle rocks. Begin links.'); u.lang = 'nl-NL'; speechSynthesis.speak(u); add('Gesproken aanwijzing', nl.length > 0 || v.length === 0 ? null : false, nl.length ? nl.length+' Nederlandse stem(men)' : 'geen Nederlandse stem gevonden (de lijst laadt soms later); hoorde je de zin?'); } catch(e){ add('Gesproken aanwijzing', false, e.message); }
+  try { if(!('wakeLock' in navigator)) throw new Error('wakeLock ontbreekt'); const l = await navigator.wakeLock.request('screen'); add('Scherm blijft aan', true, 'wake lock verkregen'); setTimeout(() => l.release(), 2000); } catch(e){ add('Scherm blijft aan', false, e.message+'. Zet automatisch vergrendelen even uit tijdens een routine.'); }
+  add('Bediening op afstand (oordopjes, vergrendelscherm)', 'mediaSession' in navigator ? null : false, 'mediaSession '+('mediaSession' in navigator ? 'bestaat; of de knoppen werken, zie zelf beoordelen' : 'ontbreekt'));
+  try { sessionStorage.setItem('proto-v4-test', '1'); add('Tussenstand bewaren (voor hervatten)', sessionStorage.getItem('proto-v4-test') === '1'); sessionStorage.removeItem('proto-v4-test'); } catch(e){ add('Tussenstand bewaren', false, e.message); }
+  add('Internet', navigator.onLine ? null : null, navigator.onLine ? 'online; offline is hier niet te testen' : 'offline');
+  await vid($('#v1'), 'Ankle rocks'); await vid($('#v2'), 'World\'s greatest stretch');
+  add('Vergrendel nu je scherm 5 s en kom terug', null, 'deze regel wordt groen als dat gezien is');
+});
+document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { for(const v of [$('#v1'), $('#v2')]){ v.playbackRate = +b.dataset.r; v.play().catch(() => {}); } }));
+const H = ['De animaties zien er uit als een mens, niet als een pop of robot', 'De bewegingen lopen vloeiend, ook op ½×', 'Begin- en eindhouding zijn duidelijk', 'Bij ankle rocks: hiel blijft liggen, knie gaat naar de muur', 'Bij WGS: elleboog naar de voet, daarna arm naar het plafond', 'In de speler: timer is buiten op volle helderheid leesbaar (instelling "groot, buiten")', 'In de speler: knoppen met één hand bereikbaar', 'Pauzeren met de knop van je oordopjes of het vergrendelscherm werkt', 'Na vergrendelen staat de routine op pauze en gaat pas verder als jij tikt', 'Gesproken aanwijzingen zijn hoorbaar met muziek aan', 'Wisselen links-rechts is duidelijk (beeld spiegelt, label "Rechts")'];
+$('#hand').innerHTML = H.map((t, i) => '<label><input type="checkbox" data-h="'+i+'">'+t+'</label>').join(''); $('#hand').addEventListener('change', out);
+function out(){ const h = [...document.querySelectorAll('[data-h]')].map((c, i) => (c.checked ? '[x] ' : '[ ] ')+H[i]);
+  $('#out').value = 'iPhone-acceptatie V4 · '+(isPWA ? 'PWA' : 'Safari')+' · '+navigator.userAgent+'\n'+R.map(r => (r.ok === true ? 'GOED ' : r.ok === false ? 'FOUT ' : 'OPEN ')+r.n+(r.d ? ' — '+r.d : '')).join('\n')+'\n\nZelf beoordeeld:\n'+h.join('\n'); }
+$('#copy').addEventListener('click', () => { const t = $('#out'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => $('#copy').textContent = 'Gekopieerd', () => document.execCommand('copy')); } catch(e){ document.execCommand('copy'); } });
+out();
+</script>
+</body></html>

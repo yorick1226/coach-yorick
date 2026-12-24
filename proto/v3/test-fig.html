@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fig test</title>
+<style>body{margin:0;background:#0A0B0F;color:#eee;font:14px sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px}div{background:radial-gradient(120% 90% at 40% 0%,#1A1B24,#0A0B0F 70%);border-radius:10px;padding:4px}svg,canvas{width:100%;height:320px;display:block}p{margin:2px 6px}</style></head><body>
+<script src="../studio/rig.js"></script><script src="../studio/render2d.js"></script><script src="../studio/oefeningen.js"></script><script src="render2c.js"></script>
+<script>
+const q = new URLSearchParams(location.search); const ids = (q.get('ex')||'hip9090,openbook,askip,wgs').split(','); const at = q.get('at')||'end';
+for(const id of ids){ const ex = EXS[id]; for(const kind of ['v2','v3']){ const d = document.createElement('div'); d.innerHTML = '<p>'+id+' '+kind+'</p>'+(kind==='v2' ? '<svg></svg>' : '<canvas></canvas>'); document.body.appendChild(d);
+  const f = kind==='v2' ? new R2D.Fig2D(d.querySelector('svg'), ex, {style:'silhouet', view:+(q.get('v')||0)}) : new R2C.Fig2C(d.querySelector('canvas'), ex, {view:+(q.get('v')||0)});
+  f.render(at==='start' ? f.kt.start : f.kt.end); } }
+</script></body></html>

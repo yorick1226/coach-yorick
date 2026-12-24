@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Validatieblad · frames per oefening</title>
+<link rel="stylesheet" href="studio.css">
+<style>body{padding:12px}.g{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}.g svg{width:100%;aspect-ratio:3/4;background:#101118;border-radius:8px}.r{margin:6px 0 2px;color:var(--mut);font-size:13px}</style></head><body>
+<div id="o"></div>
+<script src="rig.js"></script><script src="render2d.js"></script><script src="oefeningen.js"></script>
+<script>
+{ const q = new URLSearchParams(location.search); const ids = (q.get('ex')||Object.keys(EXS).join(',')).split(','); const n = +(q.get('n')||6), style = q.get('style')||'silhouet', mir = q.get('mirror')==='1', views = (q.get('views')||'0').split(',').map(Number);
+  document.body.style.setProperty('--n', n); let h = '';
+  for(const id of ids) for(const v of views){ h += '<div class="r">'+EXS[id].n+(mir?' · rechts':'')+' · '+(EXS[id].views[v]||{}).n+'</div><div class="g" data-id="'+id+'" data-v="'+v+'">'+'<svg></svg>'.repeat(n)+'</div>'; }
+  document.getElementById('o').innerHTML = h;
+  document.querySelectorAll('.g').forEach(g => { const ex = EXS[g.dataset.id]; const svgs = g.querySelectorAll('svg'); let f0;
+    svgs.forEach((s, i) => { const f = new R2D.Fig2D(s, ex, {style, mirror: mir, view: +g.dataset.v, ghost: i===0, arrow: i===0, box: f0 && f0.box}); if(!f0) f0 = f; f.render(f.period()*i/n); }); });
+}
+</script></body></html>

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="nl" data-look="amethyst">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Routinespeler V3</title>
+<link rel="stylesheet" href="css/app-main.css"><link rel="stylesheet" href="v3.css"></head>
+<body><main id="sp" aria-label="Routinespeler"></main>
+<script src="../studio/rig.js"></script><script src="../studio/render2d.js"></script><script src="../studio/oefeningen.js"></script><script src="../studio/bibliotheek.js"></script>
+<script src="render2c.js"></script><script src="kaart2.js"></script><script src="feiten.js"></script>
+<script src="video4.js"></script>
+<script src="speler3.js"></script><script src="plan-routines.js"></script><script src="data3.js"></script>
+<script>
+window.ANIM = V3.ANIM3;
+const q = new URLSearchParams(location.search); const k = q.get('k'); const rt = k ? {id:'EX_'+k, n:((LIB.find(x => x.k === k)||{}).n || k), items:[{k, sec:40}]} : V3.ROUT[q.get('r') || 'WU_BERG2'];
+window.__sp = new Speler(document.getElementById('sp'), rt, {beeld: q.get('beeld') || '2d', tellen: q.get('tellen') || 'auto', onClose(){ location.reload(); }});
+</script></body></html>

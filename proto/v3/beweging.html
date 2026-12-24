@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bewegingsmodel: kwaliteitsproef</title>
+<link rel="stylesheet" href="css/app-main.css"><link rel="stylesheet" href="v3.css">
+<style>
+body{padding:16px;max-width:980px;margin:0 auto}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}@media(min-width:900px){.vg{grid-template-columns:repeat(4,1fr)}}
+.vc{background:var(--card,#14151b);border:1px solid var(--hair);border-radius:18px;overflow:hidden}
+.vc video,.vc canvas{display:block;width:100%;aspect-ratio:4/5;background:#08080b;object-fit:cover}
+.vc .t{padding:12px 14px}.vc .t b{display:block;color:var(--tx)}.vc .t span{font-size:14px;color:var(--tx2)}
+.qlist{list-style:none;padding:0;margin:8px 0}.qlist li{display:block;padding:8px 0;border-bottom:1px solid var(--hair);font-size:15px;line-height:1.45;color:var(--tx2);background:none;width:auto;height:auto}
+.qlist li b{color:var(--tx);font-weight:600}
+</style></head><body>
+<p class="small"><a class="lnk" href="index.html">← Prototype V3</a></p>
+<h1 style="font-size:28px;margin:8px 0 4px">Bewegingsmodel, pad B: kwaliteitsproef</h1>
+<p class="lede">Twee oefeningen, vooraf gerenderd met een gehuid menselijk model met skelet. Naast de huidige 2D-figuur, zodat je kunt vergelijken. Nog geen enkele andere oefening is zo gemaakt.</p>
+<div class="vg">
+  <div class="vc"><video src="video/anklerock.mp4" poster="video/anklerock.jpg" muted playsinline loop autoplay preload="metadata"></video><div class="t"><b>Ankle rocks · nieuw model</b><span>Eenvoudig. Zoals in je plan: uitvalspas voor een muur, voet 10 cm ervan, hiel blijft liggen. 3 s lus.</span></div></div>
+  <div class="vc"><canvas id="c1"></canvas><div class="t"><b>Ankle rocks · huidige 2D</b><span>Ter vergelijking.</span></div></div>
+  <div class="vc" id="wgsbox"><video src="video/wgs.mp4" poster="video/wgs.jpg" muted playsinline loop autoplay preload="metadata"></video><div class="t"><b>World's greatest stretch · nieuw model</b><span>Complex, met rotatie van de bovenrug. 4 s lus.</span></div></div>
+  <div class="vc"><canvas id="c2"></canvas><div class="t"><b>World's greatest stretch · huidige 2D</b><span>Ter vergelijking.</span></div></div>
+</div>
+<div class="card"><h2 style="margin:0 0 6px">Wat goed is, wat nog niet</h2><ul class="qlist">
+<li><b>Goed:</b> echte menselijke anatomie (spieren, gewrichten, handen), voeten en handen staan op vloer en muur, de hiel blijft liggen, de knie gaat over de tenen. Geen mannequin met losse cilinders.</li>
+<li><b>Goed:</b> licht als video: tientallen kB per oefening, werkt zonder WebGL en dus op elke iPhone. Pauzeren, vertragen en spiegelen (rechts) kan met de video zelf.</li>
+<li><b>Nog niet:</b> huid te licht en te egaal; kleding komt uit een grof sjabloon (hoekige hals, een vlek huid onder de knie); kaal hoofd zonder gezichtsdetail. Daardoor nog niet "premium".</li>
+<li><b>Nog niet:</b> bij de draaiing in de world's greatest stretch zijn hoofd en blik nog niet overtuigend, en de stap "elleboog naar de wreef" heb ik weggelaten omdat die met dit skelet niet goed oogde. In een eerste versie ging de hand op weg omhoog door het hoofd; die gaat nu in een boog opzij.</li>
+<li><b>Gecorrigeerd:</b> mijn eerste ankle rocks waren in halve kniestand. Je plan beschrijft ze staand voor een muur; de video volgt nu het plan.</li>
+<li><b>Niet gecontroleerd:</b> geen fysio of trainer heeft de uitvoering bekeken.</li>
+</ul></div>
+<script src="../studio/rig.js"></script><script src="../studio/render2d.js"></script><script src="../studio/oefeningen.js"></script><script src="render2c.js"></script>
+<script>
+const ok = typeof R2C !== 'undefined' && window.EXS; const sz = c => { const r = c.getBoundingClientRect(); c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio; };
+if(ok){ const figs = [['c1', 'anklerock'], ['c2', 'wgs']].map(([id, k]) => { const c = document.getElementById(id); sz(c); return EXS[k] ? new R2C.Fig2C(c, EXS[k], {}) : null; });
+  const t0 = performance.now(); const loop = now => { figs.forEach(f => f && f.render((now - t0) / 1000)); requestAnimationFrame(loop); };
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop); else figs.forEach(f => f && f.render(0)); }
+if(matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('video').forEach(v => { v.removeAttribute('autoplay'); v.pause(); v.controls = true; });
+</script>
+</body></html>

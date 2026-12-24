@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0C0D12">
+<meta name="robots" content="noindex">
+<title>Bewegingsmodellen vergelijken</title>
+<link rel="stylesheet" href="studio.css">
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.05;font-stretch:86%;letter-spacing:-.015em;margin:8px 0 6px}
+.lead{color:var(--tx2);max-width:68ch;margin:0 0 14px}
+.bar{position:sticky;top:0;z-index:5;background:rgba(12,13,18,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px 0;border-bottom:1px solid var(--line);margin:0 -16px 14px;padding-inline:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.scroll::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:14px;font-weight:600;color:var(--tx2);cursor:pointer}
+.chip[aria-pressed=true]{border-color:#5d4c86;color:var(--tx);background:#1f1b2e}
+.chip:focus-visible,.btn:focus-visible{outline:2px solid var(--pur2);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.stage{position:relative;aspect-ratio:4/3;background:radial-gradient(90% 80% at 50% 35%,#171622,#0c0d12 70%)}
+.stage svg,.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.tag{position:absolute;z-index:2;left:12px;top:12px;font-size:12px;font-weight:700;color:#141018;background:var(--pearl);border-radius:99px;padding:3px 10px}
+.tag.p1{background:#3a3d4a;color:var(--tx2)}
+.fps{position:absolute;z-index:2;right:12px;top:12px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.meta{padding:12px 14px 14px}
+.meta h2{font-size:18px;margin:0 0 4px;font-stretch:92%}
+.meta p{margin:0 0 8px;color:var(--tx2);font-size:14.5px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13.5px}dt{color:var(--mut)}dd{margin:0;color:var(--tx2)}
+.legend{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);margin-top:8px}
+.sw{width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,#CDB9FF,#7F5FE0);opacity:.8;flex:none}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 14px;font-weight:650;cursor:pointer}
+.btn.pri{background:var(--pur);border-color:var(--pur);color:#141018}
+.na{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px;text-align:center;padding:20px}
+.verdict{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.verdict h2{margin:0 0 8px;font-size:20px}
+table{width:100%;min-width:480px;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+.ok{color:var(--moss)}.mid{color:#d8c49a}.bad{color:var(--warn)}
+@media (prefers-reduced-motion: reduce){.chip,.btn{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Drie bewegingsmodellen, één beweging</h1>
+  <p class="lead">Alle drie lezen hetzelfde skelet, dezelfde anatomische doorsneden en dezelfde bewegingsdata. Je vergelijkt dus alleen de weergave. Rechtsonder staat het huidige prototype (P1) ter vergelijking.</p>
+  <div class="bar">
+    <div class="scroll" id="exs" role="group" aria-label="Oefening"></div>
+    <div class="row" style="margin-top:8px">
+      <div class="scroll" id="views" role="group" aria-label="Camera"></div>
+      <div class="scroll" id="speed" role="group" aria-label="Snelheid"></div>
+      <button class="chip" id="play" aria-pressed="true">Speelt</button>
+      <button class="chip" id="side" aria-pressed="false">Links</button>
+      <button class="chip" id="poses" aria-pressed="false">Start en eind</button>
+    </div>
+  </div>
+  <div class="grid">
+    <section class="card"><div class="stage" id="sA"><span class="tag">A · Anatomisch</span><span class="fps" id="fA"></span><svg id="gA" role="img" aria-label="Anatomische figuur"></svg></div>
+      <div class="meta"><h2>Gestileerd anatomisch</h2><p>Spiergroepen als lijnen op het oppervlak, gewrichten als ringen, licht van linksboven. Leert het meest, oogt het meest technisch.</p>
+      <dl><dt>Techniek</dt><dd>SVG, eigen projectie, ±60 vormen per frame</dd><dt>Gewicht</dt><dd id="kA"></dd><dt>Offline</dt><dd>Ja, geen bibliotheek</dd></dl></div></section>
+    <section class="card"><div class="stage" id="sB"><span class="tag">B · Atletisch 3D</span><span class="fps" id="fB"></span><div id="gB" style="position:absolute;inset:0" role="img" aria-label="3D-figuur, sleep om te draaien"></div></div>
+      <div class="meta"><h2>Vloeiend driedimensionaal</h2><p>Echte belichting en zachte schaduw op de vloer, titanium huid. Sleep om rond de figuur te draaien, dubbeltik om terug te zetten.</p>
+      <dl><dt>Techniek</dt><dd>WebGL (three.js r170, MIT), eigen geometrie</dd><dt>Gewicht</dt><dd id="kB"></dd><dt>Offline</dt><dd>Ja, als het bestand in de cache staat</dd></dl></div></section>
+    <section class="card"><div class="stage" id="sC"><span class="tag">C · Silhouet</span><span class="fps" id="fC"></span><svg id="gC" role="img" aria-label="Silhouetfiguur"></svg></div>
+      <div class="meta"><h2>Minimalistische vectorillustratie</h2><p>Natuurlijke verhoudingen, vlakke tinten op diepte, geen details. Rustig en het best leesbaar op een klein scherm en in miniaturen.</p>
+      <dl><dt>Techniek</dt><dd>SVG, zelfde projectie als A</dd><dt>Gewicht</dt><dd id="kC"></dd><dt>Offline</dt><dd>Ja, geen bibliotheek</dd></dl></div></section>
+    <section class="card"><div class="stage" id="sD"><span class="tag p1">P1 · huidig prototype</span><svg id="gD" role="img" aria-label="Figuur uit prototype P1"></svg></div>
+      <div class="meta"><h2>Ter vergelijking: P1</h2><p>Taps toelopende capsules, cosinus-overgangen, geen voetrol of vloerregel. De voeten schuiven bij de 90/90 en de open book lijkt op zitten.</p>
+      <dl><dt>Techniek</dt><dd>SVG-capsules</dd><dt>Gewicht</dt><dd>30 KB</dd></dl></div></section>
+  </div>
+  <div class="legend"><span class="sw"></span><span>Paars = doelgebied: waar je de rek of het werk hoort te voelen. Dit is een illustratie, geen gemeten spieractiviteit.</span></div>
+
+  <section class="verdict">
+    <h2>Mijn beoordeling</h2>
+    <div style="overflow-x:auto"><table>
+      <tr><td></td><th>A anatomisch</th><th>B 3D</th><th>C silhouet</th></tr>
+      <tr><td>Leesbaarheid klein scherm</td><td class="mid">redelijk, lijnen worden ruis onder ±120 px</td><td class="ok">goed door schaduw en diepte</td><td class="ok">best</td></tr>
+      <tr><td>Contact met de grond</td><td class="ok">contactschaduw</td><td class="ok">echte schaduw</td><td class="ok">contactschaduw</td></tr>
+      <tr><td>Draaiingen (open book, 90/90)</td><td class="mid">met tweede camera</td><td class="ok">vrij draaibaar</td><td class="mid">met tweede camera</td></tr>
+      <tr><td>Uitstraling</td><td class="mid">technisch, wat klinisch</td><td class="ok">meest premium</td><td class="ok">verfijnd, rustig</td></tr>
+      <tr><td>Accu en warmte</td><td class="ok">laag</td><td class="mid">hoger (GPU, schaduw)</td><td class="ok">laag</td></tr>
+      <tr><td>Extra code</td><td class="ok">geen</td><td class="mid">±680 KB (≈170 KB gzip)</td><td class="ok">geen</td></tr>
+    </table></div>
+    <p style="color:var(--tx2);margin:12px 0 0">Mijn advies: <b>B in de speler</b> (groot beeld, draaibaar), <b>C voor miniaturen, bibliotheek en lichaamskaart</b>, en <b>A als leerweergave</b> achter "Uitleg". Het is één model met drie weergaven, dus één bewegingsdefinitie per oefening en geen dubbel onderhoud.</p>
+  </section>
+</main>
+
+<script src="rig.js"></script>
+<script src="render2d.js"></script>
+<script src="oefeningen.js"></script>
+<script>
+/* P1-motor apart laden zonder de nieuwe namen te raken */
+window.EXS_NEW = window.EXS;
+window.__p1 = new Promise(res => { const a = document.createElement('script'); a.src = '../figuur.js'; a.onerror = res; a.onload = () => { const b = document.createElement('script'); b.src = '../oefeningen.js'; b.onerror = res; b.onload = () => { window.EXS1 = window.EXS; window.EXS = window.EXS_NEW; res(); }; document.body.appendChild(b); }; document.body.appendChild(a); });
+</script>
+<script type="module">
+import {Fig3D} from './render3d.js';
+{
+const $ = s => document.querySelector(s);
+const S = {ex: new URLSearchParams(location.search).get('ex') || 'hip9090', view: 0, speed: 1, play: true, right: false, poses: false, t: 0, last: performance.now()};
+const ids = Object.keys(window.EXS_NEW);
+const chips = (el, arr, cur, key) => { el.innerHTML = arr.map(([v, n]) => '<button class="chip" data-'+key+'="'+v+'" aria-pressed="'+(String(v)===String(cur))+'">'+n+'</button>').join(''); };
+let A, C, B, D; window.__S = S;
+function build(){ const ex = EXS[S.ex]; const o = {view: S.view, mirror: S.right};
+  chips($('#exs'), ids.map(i => [i, EXS[i].n]), S.ex, 'ex');
+  chips($('#views'), ex.views.map((v, i) => [i, v.n]), S.view, 'view');
+  chips($('#speed'), [[1,'1×'],[0.5,'0,5×'],[0.25,'0,25×']], S.speed, 'speed');
+  $('#side').textContent = S.right ? 'Rechts' : 'Links'; $('#side').disabled = !ex.perSide; $('#side').style.opacity = ex.perSide ? 1 : .4;
+  A = new R2D.Fig2D($('#gA'), ex, Object.assign({style:'anatomie'}, o)); C = new R2D.Fig2D($('#gC'), ex, Object.assign({style:'silhouet'}, o));
+  if(B) B.set(ex, Object.assign({yawOff:0, pitchOff:0}, o)); else { try { B = new Fig3D($('#gB'), ex, o); } catch(e){ $('#gB').innerHTML = '<div class="na">WebGL is hier niet beschikbaar.</div>'; } }
+  const p1 = window.FIG && window.EXS1 && window.EXS1[S.ex]; const sD = $('#sD'); sD.querySelector('.na')?.remove();
+  if(p1){ D = new FIG.Figure($('#gD'), EXS1[S.ex], {mirror: S.right}); $('#gD').style.display = ''; } else { D = null; $('#gD').style.display = 'none'; sD.insertAdjacentHTML('beforeend', '<div class="na">Deze oefening zat niet in P1.</div>'); }
+}
+// P1's oefeningen.js zet window.EXS; bewaar die apart en herstel de nieuwe set
+window.__p1.then(() => { window.EXS = window.EXS_NEW; if(!A) build(); });
+setTimeout(() => { if(!A){ window.EXS = window.EXS_NEW; build(); } }, 2500);
+document.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const d = b.dataset;
+  if(d.ex){ S.ex = d.ex; S.view = 0; S.right = false; build(); }
+  else if(d.view != null){ S.view = +d.view; build(); }
+  else if(d.speed){ S.speed = +d.speed; build(); }
+  else if(b.id === 'play'){ S.play = !S.play; b.setAttribute('aria-pressed', S.play); b.textContent = S.play ? 'Speelt' : 'Gepauzeerd'; }
+  else if(b.id === 'side'){ S.right = !S.right; build(); }
+  else if(b.id === 'poses'){ S.poses = !S.poses; b.setAttribute('aria-pressed', S.poses); } });
+const fps = {A:[], B:[], C:[]};
+function stamp(k, t0){ const a = fps[k]; a.push(performance.now() - t0); if(a.length > 30) a.shift(); }
+let frameN = 0;
+function loop(now){ const dt = (now - S.last)/1000; S.last = now; if(S.play) S.t += dt*S.speed;
+  if(A){ const kt = A.kt; let t = S.t;
+    if(S.poses){ t = (Math.floor(S.t/1.6) % 2) ? kt.end : kt.start; }
+    let t0 = performance.now(); A.render(t); stamp('A', t0);
+    t0 = performance.now(); C.render(t); stamp('C', t0);
+    if(B){ t0 = performance.now(); B.render(t); stamp('B', t0); }
+    if(D){ const r = D.period()/A.period(); D.render(S.poses ? 0 : t*r); }
+    if(++frameN % 20 === 0) for(const k of ['A','B','C']){ const a = fps[k]; if(a.length){ const m = a.reduce((x, y) => x + y, 0)/a.length; $('#f'+k).textContent = m.toFixed(1).replace('.',',')+' ms per frame'; } } }
+  requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+(async () => { const sz = async fs => { let t = 0; for(const f of fs){ try { const r = await fetch(f, {cache:'no-store'}); t += (await r.blob()).size; } catch(e){} } return (t/1024).toFixed(0)+' KB'; };
+  $('#kA').textContent = await sz(['rig.js','render2d.js']) + ' (motor) + oefeningen'; $('#kC').textContent = $('#kA').textContent; $('#kB').textContent = await sz(['rig.js','render3d.js','lib/three.module.min.js']) + ' zonder gzip'; })();
+}
+</script>
+</body>
+</html>

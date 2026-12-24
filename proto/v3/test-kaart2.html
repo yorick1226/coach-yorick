@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><link rel="stylesheet" href="v3.css"><style>body{margin:0;background:#0A0B0F;display:flex;gap:10px;padding:10px;justify-content:center}</style></head><body><div id="a"></div><div id="b"></div><div id="c"></div>
+<script src="kaart2.js"></script><script>
+new KaartV3.BodyMap(document.getElementById('a'), {view:'voor', h:700, sel:{id:'quadriceps', side:'L'}, focus:[{id:'enkel', side:'L'}]});
+new KaartV3.BodyMap(document.getElementById('b'), {view:'achter', h:700, sel:{id:'kuit', side:'L'}, focus:[{id:'kuit', side:'L'}]});
+new KaartV3.BodyMap(document.getElementById('c'), {view:'achter', h:700, multi:['bovenrug','lat','bil','hamstring','kuit','nek','schouder','onderrug','enkel','voet']});
+</script></body></html>
