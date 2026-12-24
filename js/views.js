@@ -168,7 +168,7 @@ function weekCount(d, key){ const mon = mondayOf(d); let n = 0; for(let i=0;i<7;
 /* v4.57: in het nieuwe ontwerp alleen de rugroutine, en alleen als je onderrugpijn ≥ 4 invult (of hem al deed vandaag) */
 function v6RugCard(d){ const id = chooseRug(d), on = rtDone(d, id); if(backPain(d) < 4 && !on) return '';
   const r = rtDef(id, d);
-  return '<div class="card" id="rtcard"><b>Rug &amp; core</b><div class="small">'+(backPain(d) >= 4 ? 'Onderrug '+backPain(d)+'/8: side plank op je knieën, geen hamstringstretch. ' : '')+esc(r.n)+', ~'+(r.min||7)+' min. Advies van de huisarts gaat voor.</div>'
+  return '<div class="card" id="rtcard"><b>Rug &amp; core</b><div class="small">'+(backPain(d) >= 4 ? 'Onderrug '+backPain(d)+'/8: side plank op je knieën, geen hamstringstretch. ' : '')+esc(r.n)+', ~'+(r.min||7)+' min. Medisch advies gaat voor.</div>'
     + '<div class="row"><button class="btn sm'+(on?'':' pri')+'" data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+d+'">'+(on?'✓ Gedaan, opnieuw':'Start routine')+'</button></div></div>'; }
 function routinesCard(d, items){
   const bp = backPain(d); const act = items.filter(i => !isSkipped(i.s.id)); const K = dayKind(act); const tips = PLAN.recoveryTips || {};

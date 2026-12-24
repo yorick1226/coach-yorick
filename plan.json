@@ -877,7 +877,7 @@
    "start": "2026-11-09",
    "status": "definitief",
    "phase": "Overgang",
-   "focus": "Zevenheuvelenloop 15 km. Rug rustig houden, kwaliteit beperkt.",
+   "focus": "Zevenheuvelenloop 15 km. Kwaliteit beperkt.",
    "days": [
     {
      "date": "2026-11-09",
@@ -981,7 +981,7 @@
        "id": "2026-11-11-a",
        "t": "bike",
        "title": "KICKR easy 45–60 min",
-       "detail": "55–65% FTP (≈120–140 W) · cadans 85–95 · rechtop zitten (rug) · RPE 2",
+       "detail": "55–65% FTP (≈120–140 W) · cadans 85–95 · rechtop zitten · RPE 2",
        "min": 60
       },
       {
@@ -1204,14 +1204,14 @@
        "id": "2026-11-15-a",
        "t": "race",
        "title": "Zevenheuvelenloop 15 km",
-       "detail": "Km 1–3 @ 4:50–4:55 · heuvels op gevoel, HF < 170 · laatste 4–5 km evt. 4:35–4:40.\nNa afloop: noteer gemiddelde HF bij ~4:45 en hoe je rug voelt.",
+       "detail": "Km 1–3 @ 4:50–4:55 · heuvels op gevoel, HF < 170 · laatste 4–5 km evt. 4:35–4:40.\nNa afloop: noteer gemiddelde HF bij ~4:45.",
        "min": 75,
        "km": 15
       }
      ]
     }
    ],
-   "note": "Tussenstand (wo 11 nov): di 3 × 2 km netjes op 4:38–4:46 met lage HF. Goed gedoseerd.\nLet op: je 'Benen loslopen' van do 5 nov had gem. HF 152 — dat is geen rustige run. Houd do 12 nov echt onder 145.\nZondag Zevenheuvelenloop: eerste 3 km 4:50–4:55, heuvels op gevoel, niet op tempo."
+   "note": "Tussenstand (wo 11 nov): di 3 × 2 km netjes op 4:38–4:46 met lage HF. Goed gedoseerd.\nLet op: je 'Benen loslopen' van do 5 nov was te hard voor een rustige run. Houd do 12 nov echt onder 145.\nZondag Zevenheuvelenloop: eerste 3 km 4:50–4:55, heuvels op gevoel, niet op tempo."
   },
   {
    "id": "2026-W47",
@@ -1292,7 +1292,7 @@
        "id": "2026-11-16-b",
        "t": "run",
        "title": "Powerhike loopband 30 min",
-       "detail": "Herstel na de race én eerste Mozart-hoogtemeters.\nLoopband 12–15% helling, 5,0–5,5 km/u wandelen, HF < 130, niet rennen, handen los.\n≈ 350–400 hm. Stop bij kuit- of rugklachten.",
+       "detail": "Herstel na de race én eerste Mozart-hoogtemeters.\nLoopband 12–15% helling, 5,0–5,5 km/u wandelen, HF < 130, niet rennen, handen los.\n≈ 350–400 hm. Stop als iets niet goed voelt.",
        "min": 30,
        "km": 2.7,
        "hm": 380
@@ -1355,7 +1355,7 @@
          "hi": 6,
          "rir": 3,
          "rest": 150,
-         "note": "Terug naar squat: licht beginnen, RIR 3. Vervang door leg press als je rug protesteert."
+         "note": "Terug naar squat: licht beginnen, RIR 3. Vervang door leg press als het niet goed voelt."
         },
         {
          "c": "RDL",
@@ -1364,7 +1364,7 @@
          "hi": 8,
          "rir": 3,
          "rest": 120,
-         "note": "Alleen als je rug rustig is, anders hip thrust 3×8."
+         "note": "Alleen als het goed voelt, anders hip thrust 3×8."
         },
         {
          "c": "BSS",
@@ -1731,14 +1731,14 @@
        "id": "2026-11-22-a",
        "t": "bike",
        "title": "Duurrit 2:30–3:00",
-       "detail": "Z2 @ 56–75% FTP (≈130–170 W buiten) · HF < 140 · cadans 85–95\nRug: elk half uur 1 min uit het zadel en rechtop. Goed gevoel na 2:30? Door tot 3:00.\nVoeding: 60–80 g KH/uur, oefen meteen je Mozart-mix.",
+       "detail": "Z2 @ 56–75% FTP (≈130–170 W buiten) · HF < 140 · cadans 85–95\nElk half uur 1 min uit het zadel en rechtop. Goed gevoel na 2:30? Door tot 3:00.\nVoeding: 60–80 g KH/uur, oefen meteen je Mozart-mix.",
        "min": 170
       }
      ]
     }
    ],
    "vert": 500,
-   "note": "Week 46: 15 km Zevenheuvelen in 1:09:30 (4:37/km, HF gem. 167, max 177), tweede helft sneller dan de eerste en laatste km 4:13. Rustige duurloop do HF 143: goed. Gemist: fiets wo, Upper B vr.\nDeze week: ~50 km lopen (was 38; +29%, net onder de 30%-grens), ~10,5 uur totaal. De extra belasting zit in volume, niet in harder lopen: de race kost 3–4 dagen herstel, dus de eerste kwaliteit is pas donderdag.\nRug: huisarts geeft groen licht (13 nov). Squat en RDL deze week nog op RIR 3 omdat ze een tijd stillagen, volgende week normaal opbouwen. Bij nieuwe pijn ≥4: rugvriendelijk wisselen.\nDrempel do: eerste blok niet sneller dan 4:22. Maximaal 2 trainingen per dag, zondag 1. Plyo zit aan het begin van Lower A (di). Lower B staat licht op zaterdag na de lange duur (niet vrijdag: spierpijn vlak voor een lange duurloop).\nLange duur za: eerste 17 km echt rustig, voeding loggen."
+   "note": "Week 46: 15 km Zevenheuvelen in 1:09:30 (4:37/km), tweede helft sneller dan de eerste en laatste km 4:13. Rustige duurloop do: goed. Gemist: fiets wo, Upper B vr.\nDeze week: ~50 km lopen (was 38; +29%, net onder de 30%-grens), ~10,5 uur totaal. De extra belasting zit in volume, niet in harder lopen: de race kost 3–4 dagen herstel, dus de eerste kwaliteit is pas donderdag.\nSquat en RDL deze week nog op RIR 3 omdat ze een tijd stillagen, volgende week normaal opbouwen.\nDrempel do: eerste blok niet sneller dan 4:22. Maximaal 2 trainingen per dag, zondag 1. Plyo zit aan het begin van Lower A (di). Lower B staat licht op zaterdag na de lange duur (niet vrijdag: spierpijn vlak voor een lange duurloop).\nLange duur za: eerste 17 km echt rustig, voeding loggen."
   },
   {
    "id": "2026-W48",
@@ -2624,7 +2624,7 @@
     "changes": [
      [
       "Zondag 10 km trail erbij, “heel easy”; je voelt je fit",
-      "Gemeten HF 151 bij 419 hm: geen herstel. Op jouw verzoek toch de volle week, met uitstapregels do en za."
+      "Gemeten hartslag bij 419 hm te hoog voor herstel. Op jouw verzoek toch de volle week, met uitstapregels do en za."
      ],
      [
       "Di avond Hyrox met vriend",
@@ -3511,7 +3511,7 @@
        "title": "Lange duur 22 km (met vrienden)",
        "km": 22,
        "min": 128,
-       "detail": "Easy @ 5:40–5:55, HF ≤ 145 het hele stuk. Loop je met vrienden: jouw hartslag bepaalt het tempo, niet de groep (vorige keer gem. HF 150).\nDag na drempel én kerstfeest: veel drinken vrijdag, laat genoeg starten. Slecht geslapen of HF > 150 na 8 km bij rustig tempo → 16–18 km.\nVoeding 70 g/u vanaf 30 min → noteren."
+       "detail": "Easy @ 5:40–5:55, HF ≤ 145 het hele stuk. Loop je met vrienden: jouw hartslag bepaalt het tempo, niet de groep (vorige keer te hoog).\nDag na drempel én kerstfeest: veel drinken vrijdag, laat genoeg starten. Slecht geslapen of HF > 150 na 8 km bij rustig tempo → 16–18 km.\nVoeding 70 g/u vanaf 30 min → noteren."
       }
      ]
     },
@@ -4332,7 +4332,7 @@
    "n": "Rug & core A (McGill)",
    "min": 7,
    "tag": "rug",
-   "note": "Rustig, pijn max 3/10. Bij meer pijn: stoppen. Advies van de huisarts gaat voor.",
+   "note": "Rustig, pijn max 3/10. Bij meer pijn: stoppen. Medisch advies gaat voor.",
    "items": [
     {
      "k": "catcow",
@@ -5031,7 +5031,7 @@
    "n": "Rug & core B (Pilates-stijl)",
    "min": 7,
    "tag": "rug",
-   "note": "Rustig, pijn max 3/10. Bij meer pijn: stoppen. Advies van de huisarts gaat voor.",
+   "note": "Rustig, pijn max 3/10. Bij meer pijn: stoppen. Medisch advies gaat voor.",
    "items": [
     {
      "k": "catcow",
@@ -5063,7 +5063,7 @@
    "n": "Rug & core C (stabiliteit staand)",
    "min": 7,
    "tag": "rug",
-   "note": "Rustig, pijn max 3/10. Bij meer pijn: stoppen. Advies van de huisarts gaat voor. Press-up alleen als die de pijn vermindert.",
+   "note": "Rustig, pijn max 3/10. Bij meer pijn: stoppen. Medisch advies gaat voor. Press-up alleen als die de pijn vermindert.",
    "items": [
     {
      "k": "catcow",

@@ -35,6 +35,19 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
         leak = [a["id"] for a in st["activities"] if a.get("hr") is not None or a.get("dec") is not None or any("hr" in l for l in a.get("laps") or [])]
         ok(not leak, f"strava.json bevat geen leesbare hartslag (openbare repo; draai tools/strava_seal.py) {leak[:3]}")
     except Exception as e: ok(False, f"strava.json: {e}")
+    # S1 (v4.62): geen zorgcontext of gemeten hartslag in coachteksten van plan.json (openbare repo)
+    def texts(o, key=""):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k not in ("g", "lbl", "c", "id"): yield from texts(v, k)
+        elif isinstance(o, list):
+            for v in o: yield from texts(v, key)
+        elif isinstance(o, str): yield o
+    MED = re.compile(r"huisarts|fysio|\barts\b|diagnose|blessure|\bziek|medicat|medicijn|klacht|(?<!spier)pijn|rugpijn|onderrug|\bje rug\b|\brug(?: rustig|:)", re.I)
+    HRV = re.compile(r"\b(?:gem\.?\s*HF|HF\s*gem\.?|HF)\s+\d{2,3}\b|hartslag\s+\d{2,3}\b|readiness\s+\d|HRV\s+\d", re.I)
+    hits = [t[:60] for w in plan["weeks"] for t in texts(w) if MED.search(t) or HRV.search(t)]
+    hits += [t[:60] for t in texts(plan.get("routines", {})) if re.search(r"huisarts|\barts\b", t, re.I)]
+    ok(not hits, f"plan.json zonder zorgcontext of gemeten hartslag in coachteksten (openbare repo; zie ONDERHOUD regel 7) {hits[:3]}")
     ids = [s["id"] for w in plan["weeks"] for d in w["days"] for s in d["s"]]
     ok(len(ids) == len(set(ids)), "sessie-id's uniek")
     ok(all(re.fullmatch(r"\d{4}-\d{2}-\d{2}-[a-z]", i) for i in ids), "sessie-id's hebben formaat datum-letter")
