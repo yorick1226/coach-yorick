@@ -35,6 +35,16 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
         leak = [a["id"] for a in st["activities"] if a.get("hr") is not None or a.get("dec") is not None or any("hr" in l for l in a.get("laps") or [])]
         ok(not leak, f"strava.json bevat geen leesbare hartslag (openbare repo; draai tools/strava_seal.py) {leak[:3]}")
     except Exception as e: ok(False, f"strava.json: {e}")
+    # Fase 0 (v4.63): alleen de app-schil gaat naar Pages. Bouw de uitrol en controleer dat er niets persoonlijks in zit.
+    try:
+        sys.path.insert(0, str(cur/"tools")); import importlib; bs = importlib.import_module("build_site"); importlib.reload(bs)
+        bs.ROOT = cur
+        with tempfile.TemporaryDirectory() as td:
+            errs, names = bs.build(pathlib.Path(td)/"_site")
+        ok(not errs, f"uitrol bevat alleen de app-schil en alles uit sw.js CORE {errs[:3]}")
+        ok(not [n for n in names if re.search(r"strava[^/]*\.json$|\.ics$|^(sync|tests)/|\.md$", n)], "geen strava.json, agenda, script, tests of documentatie in de uitrol")
+        ok("strava.json" not in (cur/"sw.js").read_text(), "service worker cachet geen strava.json")
+    except Exception as e: ok(False, f"uitrol bouwen: {e}")
     # S1 (v4.62): geen zorgcontext of gemeten hartslag in coachteksten van plan.json (openbare repo)
     def texts(o, key=""):
         if isinstance(o, dict):
@@ -571,7 +581,7 @@ def features(pg, shots=True, v6=False):
     try: pg.evaluate("parseBackup('YC1:'+btoa('{}'))"); ok(False, "lege code geweigerd")
     except Exception: ok(True, "lege code geweigerd")
     tab(pg, "meer"); ok(pg.is_visible("#r_undo"), "‘herstel ongedaan maken’ beschikbaar")
-    ok("ics/all.ics" in (pg.get_attribute("#ics_sub", "href") or "") and pg.get_attribute("#ics_sub", "href").startswith("webcal:"), "abonneerbare agenda-link")
+    ok(pg.locator("#ics_sub").count() == 0 and pg.is_visible("#ics_off"), "agenda-abonnement uit sinds v4.63 (stond openbaar), met uitleg")
     if shots: pg.screenshot(path=str(OUT/"meer.png"))
     # Herstel uit Google Sheet (gemockt)
     sheet = {"set": [{"id": "s1", "date": "2026-11-17", "data": json.dumps({"id": "s1", "date": "2026-11-17", "sid": "2026-11-17-b", "code": "SQ", "kg": 70, "reps": 5, "ts": 1})}],

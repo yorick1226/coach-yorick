@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.62.0';
+const APP_VERSION = '4.63.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -173,6 +173,7 @@ function enqueue(kind, id, date, data){
 let PLAN = null, STRAVA = {activities:[]};
 async function loadData(){
   try { const r = await fetch('plan.json', {cache:'no-cache'}); PLAN = await r.json(); } catch(e){ PLAN = null; }
+  /* v4.63: strava.json staat niet meer op de site (privacy fase 0); online geeft dit 404 en blijft STRAVA leeg. Activiteiten komen dan alleen via je Sheet (laatste 10 dagen). */
   try { const r = await fetch('strava.json', {cache:'no-cache'}); if(r.ok) STRAVA = await r.json(); } catch(e){}
   try { await openStrava(STRAVA, S.settings.hrKey); } catch(e){ HRSTATE = {st:'fout', n:0}; }
   try { mergeLive(liveLoad()); } catch(e){}

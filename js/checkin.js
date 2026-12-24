@@ -290,8 +290,8 @@ function rMeer(){
   h += '<textarea id="x_out" readonly style="margin-top:10px;min-height:120px" placeholder="Hier verschijnt de export."></textarea>';
   h += v6On() ? '<div class="small">Zonder sleutels en Sheet-URL.</div>' : '<div class="small">De back-upcode bevat geen sleutels en geen Sheet-URL. Op een nieuw toestel vul je die na herstel opnieuw in onder Instellingen.</div>';
   h += '<div class="small">Laatste back-up: '+(st.lastBackup?fmtDay(iso(new Date(st.lastBackup))):'nooit')+'</div></div>';
-  h += '<div class="card"><h3>Agenda</h3><div class="mut">Eén keer abonneren; je agenda werkt zichzelf bij (iPhone ververst periodiek, niet direct).</div>';
-  h += '<div class="row"><a class="btn pri" id="ics_sub" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+base.replace(/^https?:/,'webcal:')+'ics/all.ics">📆 Abonneer op trainingsagenda</a></div></div>';
+  /* v4.63 (privacy fase 0): de agenda stond openbaar op de site en gaat niet meer mee in de uitrol. Een privé-route volgt. */
+  h += '<div class="card" id="ics_off"><h3>Agenda</h3><div class="mut">Het agenda-abonnement staat uit, omdat je schema daarmee openbaar online stond. Had je je al geabonneerd? Dan blijven de oude afspraken staan maar komen er geen nieuwe bij; je kunt het abonnement in je agenda-app verwijderen. Een afgeschermde agenda volgt later.</div></div>';
   h += '<div class="card"><h3>Herstellen</h3><div class="mut">Plak een back-upcode (begint met YC1:).</div><textarea id="r_in" style="margin-top:8px"></textarea>';
   h += '<div class="row"><button class="btn '+(ui.restoreArmed?'bad':'warn')+'" id="r_go">'+(ui.restoreArmed?'Bevestig: alles vervangen':'Herstel back-up')+'</button></div>';
   if(st.sheetUrl) h += '<div class="row"><button class="btn" id="r_sheet">'+(ui.sheetArmed?'Bevestig: vervangen door Sheet-data':'Herstel uit Google Sheet')+'</button></div>';

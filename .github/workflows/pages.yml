@@ -48,8 +48,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # v4.63 (privacy fase 0): alleen de app-schil gaat online, via een allowlist. strava.json, ics/, sync/, tests/,
+      # tools/ en *.md blijven in de repo maar komen niet op de site. Het script faalt als er toch iets verbodens in zit.
+      - name: Alleen de app-schil klaarzetten
+        run: python3 tools/build_site.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: d
         uses: actions/deploy-pages@v4
+  controle:
+    # Na de uitrol: persoonlijke en ontwikkelbestanden moeten op de live site 404 geven. Met een cachebuster,
+    # want de CDN van Pages bewaart oude antwoorden tot 10 minuten.
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Live site geeft 404 op persoonlijke bestanden
+        run: |
+          BASE=https://yorick1226.github.io/coach-yorick
+          fail=0
+          for f in strava.json ics/all.ics sync/Code.gs ONDERHOUD.md CLAUDE.md tests/run_tests.py tools/strava_build.py; do
+            code=000
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/$f?c=$GITHUB_RUN_ID-$i")
+              [ "$code" = 404 ] && break; sleep 20
+            done
+            echo "$f -> $code"; [ "$code" = 404 ] || fail=1
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/?c=$GITHUB_RUN_ID"); echo "app -> $code"; [ "$code" = 200 ] || fail=1
+          exit $fail
