@@ -170,7 +170,7 @@ function v6Short(x){ const [v, l] = x;
 function v6Row(it, m){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a);
   if(ui.open[s.id]) return sessCard(it, m, {compact:true, open:true});
   const tg = v6Targets(s, done ? a : null).map(v6Short).slice(0, 3).join(' · ');
-  const flag = skip ? '<span class="pill o">vervallen</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : st.inst ? '<span class="pill b">anders gedaan</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '';
+  const sst = sessStatus(it, a), flag = skip ? '<span class="pill r" data-st="gemist">gemist</span>' : sst && ['gemist','gedeeltelijk'].includes(sst.k) ? statusPill(sst) : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : st.inst ? '<span class="pill b">anders gedaan</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '';
   return '<div class="v6row'+(done?' done':'')+(skip?' skip':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
     + (s.t==='rest' ? '<span class="v6rchk none"></span>' : '<button class="v6rchk'+(done?' on':'')+'" data-done="'+s.id+'" aria-label="'+(done?'Gedaan, tik om terug te zetten':'Afvinken')+': '+esc(s.title)+'">'+(done?'✓':'')+'</button>')
     + '<button class="v6rb" data-open="'+s.id+'" data-isopen="0" aria-expanded="false"><span class="v6rt">'+(TYPE_ICON[s.t]||'')+'<b>'+esc(st.alt && !done ? st.alt : s.title)+'</b></span>'
@@ -316,10 +316,10 @@ function v6Session(f){ const s = f.s, sid = s.id, st = S.done[sid] || {}, m = ma
     if(str){ const ws = logged.filter(x => work(x) && !x.wu); ev += '<div class="small">'+ws.length+' werksets gelogd'+(ws.some(x => x.rir!=null) ? ', RIR '+[...new Set(ws.filter(x => x.rir!=null).map(x => x.rir))].sort().join('/') : '')+'.</div>'; }
     ev += '<div class="kv"><span>RPE<div class="small">plan '+esc(((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe)+'</div></span><b>'+(st.rpe ?? '–')+'</b></div>';
     if(st.min && !a) ev += '<div class="kv"><span>Duur<div class="small">plan '+(s.min||'–')+' min</div></span><b>'+esc(String(st.min))+' min</b></div>';
-    body = '<div class="card" id="v6plan"><span class="eyebrow">Plan tegen uitvoering</span>'+ev+'</div>';
+    body = '<div class="card" id="v6plan"><span class="eyebrow">Plan tegen uitvoering</span>'+verdictHtml(judgeSess(f, a))+ev+'</div>';
     const auto = []; if(ef) auto.push(['m', ef]); if(iv) auto.push([iv.good ? 'p' : 'm', iv.txt]);
-    if(a && a.dec != null && ['easy','lang'].includes(k)) auto.push([a.dec < 5 ? 'p' : 'm', 'Hartslagdrift '+fmtN(a.dec)+'% (onder 5% is stabiel).']);
-    body += '<div class="card" id="v6auto"><span class="eyebrow">Automatische analyse</span>'+(auto.length ? auto.map(([c, x]) => '<div class="pm '+c+'"><i>'+(c==='p'?'+':'−')+'</i><div>'+esc(x)+'</div></div>').join('') : '<div class="small">Geen afwijkingen gevonden in de regels van de app.</div>')
+    if(a && a.dec != null && ['easy','lang'].includes(k)) auto.push(['n', 'Hartslagdrift '+fmtN(a.dec)+'% (richtlijn onder 5%; telt niet mee in het doel).']);   /* v4.64: vuistregel, geen plus of min */
+    body += '<div class="card" id="v6auto"><span class="eyebrow">Automatische analyse</span>'+(auto.length ? auto.map(([c, x]) => '<div class="pm '+c+'"><i>'+(c==='p'?'+':c==='n'?'·':'−')+'</i><div>'+esc(x)+'</div></div>').join('') : '<div class="small">Geen afwijkingen gevonden in de regels van de app.</div>')
       +(iv ? ivBars(iv) : '')+(a && a.laps ? '<details class="fold"><summary class="small">Ronden ('+a.laps.length+')</summary>'+lapsTable(a)+'</details>' : '')
       +'<div class="v6auto">Berekend uit je data en de regels van de app, geen oordeel van je coach.</div></div>';
     body += '<div class="card ok"><span class="eyebrow">Geslaagd als</span><div>'+esc(fill(s.success || K.ok, s))+'</div></div>';
@@ -376,7 +376,7 @@ function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon 
   if(weekByStart(rw)) h += '<h2 class="v6sec" id="v6prev">Vorige week</h2>' + reviewHtml(rw, true);
   const past = []; for(let i = 1; i <= 3; i++){ const a = addDays(rw, -7*i); const R = weekReview(a); if(R) past.push([a, R]); }
   if(past.length) h += '<section class="card" id="v6past"><div class="v6hd"><span class="eyebrow">Eerdere rapporten</span>'+v6Src('auto')+'</div>'
-    + past.map(([a, R]) => '<button class="v6li" data-review="'+a+'"><span><b>Week '+Number(weekIdOf(a).split('-W')[1])+'</b><span class="small">'+esc(fmtDay(a))+', '+esc(R.head)+'</span></span><span class="v6sc">'+(R.partial ? '…' : R.score)+'</span></button>').join('') + '</section>';
+    + past.map(([a, R]) => '<button class="v6li" data-review="'+a+'"><span><b>Week '+Number(weekIdOf(a).split('-W')[1])+'</b><span class="small">'+esc(fmtDay(a))+', '+esc(R.head)+'</span></span><span class="v6sc">'+(R.partial ? '…' : '+'+R.plus.length+' −'+R.minus.length)+'</span></button>').join('') + '</section>';
   h += '<section class="card" id="v6ask"><span class="eyebrow">De coach vragen</span>'
     + '<div class="row"><button class="btn pri" data-tab="check">Weekcheck-in</button><button class="btn" id="x_sunday">Kopieer weektekst</button></div></section>';
   $('view').innerHTML = h + '</div>'; }

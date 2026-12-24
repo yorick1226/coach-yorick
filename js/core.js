@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.63.0';
+const APP_VERSION = '4.64.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -349,10 +349,10 @@ function runClass(a){ if(!RUNS.includes(a.sport) || !a.sec) return null; const t
   if(a.hr) return a.hr <= easyHr() ? 'rustig' : a.hr >= 160 ? 'hard' : 'matig';
   if(!a.km) return null; const p = a.sec/a.km; return p >= tp*1.17 ? 'rustig' : p <= tp*1.05 ? 'hard' : 'matig'; }
 function easyFlag(s, a){ if(!a || !['run'].includes(s.t) || !EASY_RX.test(s.title)) return null;
-  if(a.hr && a.hr > easyHr()) return 'Te hard voor een rustige run: gem. HF '+Math.round(a.hr)+' (> '+easyHr()+')';
-  if(!a.hr && a.km && a.sec && a.sec/a.km < (Number(setting('tpace'))||263)*1.13) return 'Mogelijk te snel voor rustig: '+fmtSec(a.sec/a.km)+'/km';
+  if(okHr(a.hr) && a.hr > easyHr()) return 'Te hard voor een rustige run: gem. HF '+Math.round(a.hr)+' (> '+easyHr()+')';
+  if(!okHr(a.hr) && a.km && a.sec && a.sec/a.km < (Number(setting('tpace'))||263)*1.13) return 'Mogelijk te snel voor rustig: '+fmtSec(a.sec/a.km)+'/km';
   return null; }
-function lapClass(l, tp){ const p = l.sec/(l.m/1000); if(p <= tp*1.03) return 'hard'; if(p <= tp*1.12) return 'matig'; return (l.hr && l.hr > easyHr()) ? 'matig' : 'rustig'; }
+function lapClass(l, tp){ const p = l.sec/(l.m/1000); if(p <= tp*1.03) return 'hard'; if(p <= tp*1.12) return 'matig'; return (okHr(l.hr) && l.hr > easyHr()) ? 'matig' : 'rustig'; }
 function intensitySplit(acts){ const t = {rustig:0, matig:0, hard:0}; const tp = Number(setting('tpace'))||263;
   for(const a of acts){ if(!RUNS.includes(a.sport)) continue;
     if(a.laps && a.laps.length > 2){ for(const l of a.laps) if(l.m > 50) t[lapClass(l, tp)] += l.sec; }
@@ -403,7 +403,7 @@ function actLine(a){
   if(a.km) p.push(fmtN(a.km,2)+' km'); if(a.sec) p.push(fmtSec(a.sec));
   if(a.km && a.sec && RUNS.includes(a.sport)) p.push(fmtSec(a.sec/a.km)+'/km');
   if(a.km && a.sec && a.sport.includes('Ride')) p.push(fmtN(a.km/(a.sec/3600))+' km/u');
-  if(a.hr) p.push('HF '+Math.round(a.hr)); if(a.w) p.push(a.w+' W'); if(a.hm) p.push(a.hm+' hm');
+  if(okHr(a.hr)) p.push('HF '+Math.round(a.hr)); if(okW(a.w)) p.push(a.w+' W'); if(a.hm) p.push(a.hm+' hm');
   if(a.dec != null) p.push('HF-drift '+fmtN(a.dec)+'%');
   return p.join(' · ');
 }
@@ -414,8 +414,8 @@ function planVsDone(s, a){ if(!a || !['run','bike'].includes(s.t)) return ''; co
   else if(s.min && (a.el||a.sec)){ const mm = (a.el||a.sec)/60; rows.push(['Duur', s.min+' min', Math.round(mm)+' min', mm >= s.min*0.85 && mm <= s.min*1.2]); }
   const pp = planPace(s); const iv = /×/.test(s.title) || (s.zwo && s.zwo.some(b => b.rep));
   if(s.t==='run' && pp && !iv && a.km && a.sec){ const p = a.sec/a.km; rows.push(['Tempo', fmtPace(pp[0])+'–'+fmtPace(pp[1]), fmtPace(p)+'/km', p >= pp[0]-10 && p <= pp[1]+15]); }
-  const hm = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/); if(hm && a.hr) rows.push(['Hartslag', '≤ '+hm[1], Math.round(a.hr)+' gem.', a.hr <= Number(hm[1])+2]);
-  const wm = (s.detail||'').match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(s.t==='bike' && wm && a.w) rows.push(['Vermogen', wm[1]+'–'+wm[2]+' W', a.w+' W', a.w >= wm[1]*0.95 && a.w <= wm[2]*1.05]);
+  const hm = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/); if(hm && okHr(a.hr)) rows.push(['Hartslag', '≤ '+hm[1], Math.round(a.hr)+' gem.', a.hr <= Number(hm[1])+2]);
+  const wm = (s.detail||'').match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(s.t==='bike' && wm && okW(a.w)) rows.push(['Vermogen', wm[1]+'–'+wm[2]+' W', a.w+' W', a.w >= wm[1]*0.95 && a.w <= wm[2]*1.05]);
   if(!rows.length) return '';
   return '<div class="cmp"><span class="h"></span><span class="h">Plan</span><span class="h">Gedaan</span>'+rows.map(([l,p,d,ok]) => '<span>'+l+'</span><span>'+p+'</span><b class="'+(ok?'good':'off')+'">'+d+(ok?' ✓':'')+'</b>').join('')+'</div>'; }
 /* één coachadvies voor de week, op basis van wat er echt gebeurde */
@@ -546,10 +546,10 @@ function weekStats(w){
   st.easyFlags = []; st.intv = [];
   for(const it of items){ const s = it.s; if(['rest','mobility'].includes(s.t)) continue; const dn = S.done[s.id]||{};
     if(dn.skip){ st.skipped = (st.skipped||0)+1; continue; }
-    st.sessPlan++; if(dn.d || m.by[s.id]) st.sessDone++;
+    st.sessPlan++; if(dn.d || m.by[s.id] || dn.inst) st.sessDone++;   /* v4.64: anders gedaan telt als uitgevoerd (bewust aangepast) */
     if(['run','race'].includes(s.t)) st.runPlan += altKm(s, dn.alt);
     st.minPlan += s.min||0;
-    const ef = easyFlag(s, m.by[s.id]); if(ef) st.easyFlags.push({date:it.date, s, txt:ef});
+    const ef = easyFlag(s, m.by[s.id]); if(ef) st.easyFlags.push({date:it.date, s, txt:ef, est:!okHr((m.by[s.id]||{}).hr)});   /* est: alleen tempo, geen hartslag gemeten */
     const iv = intervalEval(s, m.by[s.id]); if(iv) st.intv.push({date:it.date, s, iv});
     const d = S.done[s.id]||{}; const mins = num(d.min) || (m.by[s.id] ? m.by[s.id].sec/60 : 0); if(d.rpe && mins) st.load += d.rpe*mins; }
   for(const x of actsIn(a,b)){ st.secDone += x.sec||0; if(RUNS.includes(x.sport)){ st.runDone += x.km||0; st.vertDone += x.hm||0; } }

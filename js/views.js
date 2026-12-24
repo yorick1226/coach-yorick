@@ -21,7 +21,7 @@ function sessCard(it, m, opt){
   const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a);
   const open = ui.open[s.id] ?? !!opt.open;
   const meta = a ? (a.km ? fmtN(a.km)+' km' : '')+((a.el||a.sec) ? (a.km?' · ':'')+fmtSec(a.el||a.sec) : '') : planLine(s) || (hasEx(s) ? sessEx(s).length+' oefeningen' : '');
-  const flag = st.inst ? '<span class="pill b">anders gedaan</span>' : skip ? '<span class="pill o">vervallen</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : (easyFlag(s, a) ? '<span class="pill r">⚠</span>' : '');
+  const sst = sessStatus(it, a), flag = st.inst ? '<span class="pill b">anders gedaan</span>' : skip ? '<span class="pill r" data-st="gemist">gemist</span>' : sst && ['gemist','gedeeltelijk'].includes(sst.k) ? statusPill(sst) : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : (easyFlag(s, a) ? '<span class="pill r">⚠</span>' : '');
   if(opt.bodyOnly) return sessBody(it, m, opt);   /* v4.56: alleen de details onder de nieuwe kaart, zonder dubbele kop */
   let h = '<div class="card sess'+(opt.hero?' hero':'')+(opt.compact?' compact':'')+(done?' done':'')+(skip?' skip':'')+(open?' open':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><div class="st">';
   h += '<button class="chk'+(done?' on':'')+(done && ui.pop===s.id?' pop':'')+'" data-done="'+s.id+'" aria-label="Afvinken">✓</button>';
@@ -37,6 +37,7 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
   if(skip) h += '<div class="small" style="color:var(--warn)">Niet uitgevoerd: '+esc(skip)+'</div>';
   if(st.alt) h += '<div class="small" style="color:var(--blue)">Alternatief: '+esc(st.alt)+'</div>';
   if(st.inst) h += '<div class="small" style="color:var(--blue)">Anders gedaan: '+esc(instLine(st.inst))+'</div>';
+  h += verdictHtml(judgeSess(it, a));   /* v4.64: uitvoering en doel apart */
   const ef = easyFlag(s, a), iv = intervalEval(s, a);
   if(ef) h += '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">⚠ '+esc(ef)+'</div>';
   if(iv) h += '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+(iv.other?'':iv.good?'✓ ':'⚠ ')+esc(iv.txt)+'</div>'+ivBars(iv);

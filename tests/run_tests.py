@@ -157,6 +157,46 @@ def to_prep(pg):
     if pg.locator("#v6sess").count() and pg.locator("#brief").count() == 0: pg.click('.v6jr [data-sstep=""]')
     pg.wait_for_selector("#brief")
 
+def judge_tests(pg):
+    """v4.64 (R1): rekentests van het beoordelingsmodel. Synthetische sessies en activiteiten; raakt geen opgeslagen data."""
+    r = pg.evaluate("""(() => { const out = {}, C = (...ss) => combine(ss.map(x => crit('c', '', '', x)));
+      out.comb = [C('ja','ja'), C('ja','onbekend'), C('nee','onbekend'), C('ja','nee'), C('nee','nee'), C('info'), C('deels','onbekend')].join(',');
+      const easy = {t:'run', title:'Easy 7 km', km:7, detail:''};
+      out.easyNoHr = combine(sessCrits(easy, {km:7, sec:2520}));
+      out.easyBadHr = combine(sessCrits(easy, {km:7, sec:2520, hr:240}));
+      out.easyHard = combine(sessCrits(easy, {km:7, sec:2520, hr:easyHr()+12}));
+      out.easyOk = combine(sessCrits(easy, {km:7, sec:2520, hr:easyHr()-10}));
+      const iv = {t:'run', title:'4 × 1 km', tgt:{pace:[305,315]}}, laps = p => [].concat(...[1,2,3,4].map(() => [{m:1000, sec:p}, {m:200, sec:120}]));
+      out.ivSlow = combine(sessCrits(iv, {km:4.8, sec:1800, laps:laps(328)}));
+      out.ivVerySlow = combine(sessCrits(iv, {km:4.8, sec:1800, laps:laps(336)}));
+      out.ivOk = combine(sessCrits(iv, {km:4.8, sec:1800, laps:laps(310)}));
+      out.bikeSpike = combine(sessCrits({t:'bike', title:'Duur', min:60, detail:'180–200 W'}, {sec:3600, w:4000}));
+      out.actLine = actLine({km:5, sec:1500, sport:'Run', hr:240, w:4000});
+      const keep = S.done, it = (id, d, extra) => ({s:Object.assign({id, t:'run', title:'Easy 5 km', km:5}, extra||{}), date:d});
+      S.done = {a:{skip:'Ziek'}, b:{inst:{w:'fietsen', min:40}}, c:{alt:'Easy 30–40 min', d:true}, d:{d:true}, g:{alt:'KICKR 45 min'}};
+      out.st = [sessStatus(it('a','2000-01-03')), sessStatus(it('b','2000-01-03')), sessStatus(it('c','2000-01-03')), sessStatus(it('d','2000-01-03')),
+        sessStatus(it('e','2000-01-03')), sessStatus(it('f','2999-01-03')), sessStatus(it('h','2000-01-03'), {km:3, sec:1100}), sessStatus(it('g','2000-01-03')),
+        sessStatus(it('r','2000-01-03', {t:'rest'}))].map(x => x ? x.k : 'null').join(',');
+      const Jc = judgeSess(it('c','2000-01-03'), {km:3.2, sec:1300});
+      out.adj = [Jc.exec.k, Jc.orig, !!Jc.adj, /Oorspronkelijk doel/.test(verdictHtml(Jc))].join(',');
+      const Jg = judgeSess(it('e','2000-01-03')); out.missNoGoal = Jg.orig === null && !/bereikt/.test(verdictHtml(Jg));
+      S.done.k = {d:true, min:'42'}; const Jk = judgeSess({s:{id:'k', t:'run', title:'5 × 6 min @ drempel', min:65, tgt:{pace:[262,268]}}, date:'2000-01-03'});
+      out.tickNoData = Jk.orig;
+      S.done = keep;
+      out.reviews = PLAN.weeks.filter(w => w.start <= today()).map(w => weekReview(w.start)).filter(Boolean).map(R => [('score' in R), R.head, R.plus.length, R.minus.length]);
+      return out; })()""")
+    ok(r["comb"] == "ja,onbekend,nee,deels,nee,info,deels", f"oordeel: combineren nooit positief op halve data ({r['comb']})")
+    ok(r["easyNoHr"] == "onbekend" and r["easyBadHr"] == "onbekend", f"rustige run zonder (geldige) hartslag: onvoldoende gegevens ({r['easyNoHr']}, {r['easyBadHr']})")
+    ok(r["easyHard"] in ("deels", "nee") and r["easyOk"] == "ja", f"rustige run: te hoge hartslag niet bereikt, binnen grens wel ({r['easyHard']}, {r['easyOk']})")
+    ok(r["ivSlow"] in ("deels", "nee") and r["ivVerySlow"] != "ja" and r["ivOk"] == "ja", f"herhalingen te langzaam nooit bereikt ({r['ivSlow']}, {r['ivVerySlow']}, {r['ivOk']})")
+    ok(r["bikeSpike"] == "onbekend", f"vermogen 4000 W telt als ontbrekend ({r['bikeSpike']})")
+    ok("240" not in r["actLine"] and "4000" not in r["actLine"], f"onmogelijke hartslag en vermogen niet getoond ({r['actLine']})")
+    ok(r["st"] == "gemist,aangepast,aangepast,volledig,gemist,gepland,gedeeltelijk,gemist,null", f"vijf statussen ({r['st']})")
+    ok(r["adj"].startswith("aangepast,") and r["adj"].endswith(",true,true") and not r["adj"].split(",")[1] == "ja", f"bewust aangepast is niet hetzelfde als het oorspronkelijke doel bereikt ({r['adj']})")
+    ok(r["missNoGoal"], "gemiste sessie krijgt geen doeloordeel")
+    ok(r["tickNoData"] in ("onbekend", "nee", "deels"), f"afgevinkt zonder meting: doel niet als bereikt of 'geen doel' ({r['tickNoData']})")
+    ok(all(not x[0] for x in r["reviews"]) and all(x[1] != "Geen aandachtspunten" or x[2] > 0 for x in r["reviews"]), f"weekevaluatie zonder app-cijfer, geen positieve kop zonder pluspunten ({len(r['reviews'])} weken)")
+
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
     Waar de twee ontwerpen bewust verschillen, staat per check welk ontwerp wat verwacht."""
@@ -423,6 +463,8 @@ def features(pg, shots=True, v6=False):
     pg.click('[data-brief="2026-11-17-a"]'); to_prep(pg); ok("ROOD" not in pg.inner_text("#brief") and pg.locator(".ifs .if.hit").count() >= 1, "vooraf: als-dan-regel licht op bij lage readiness/pijn vandaag")
     ok(pg.locator("details#bifs[open]").count() == 1, "als-dan-kaart klapt open als een regel vandaag geldt")
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
+    judge_tests(pg)
+    ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")
     rv = pg.inner_text("#view"); ok("In cijfers" in rv and "COACH" in rv.upper() and pg.locator(".pm").count() >= 2, "weekevaluatie: oordeel, plus/min en meetpunten")
     ok(pg.locator("#rvmeet .split .sb i").count() >= 2 and pg.locator("#rvmeet .split .goal").count() == 1, "weekevaluatie: verdeling rustig/matig/hard als balk met doelstreep")
     if shots: pg.screenshot(path=str(OUT/"weekreview.png"), full_page=True)

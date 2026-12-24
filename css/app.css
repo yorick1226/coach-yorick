@@ -754,3 +754,19 @@ html[data-look="amethyst"] #rp:has(.rpfig) .rpcue{font-size:var(--fs-sm);color:v
 /* v4.61 benen als to-do */
 #legsask .v6legs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 2px}
 #legsask .v6legs .chip{min-height:48px;font-size:var(--fs-m)}
+/* v4.64 uitvoering en doel apart */
+.verdicts{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card2) 55%,transparent)}
+.jrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline;padding:4px 0}
+.jrow span{color:var(--mut);font-size:var(--fs-sm,14px);white-space:nowrap}
+.jrow b{text-align:right;font-weight:700;font-stretch:80%;font-size:17px}
+.jrow+.jrow{border-top:1px solid var(--line)}
+.jwhy{font-size:13px;color:var(--mut);margin:-2px 0 4px;text-align:right}
+.jrow b.ok,.v-ja{color:var(--moss)}.jrow b.o,.v-deels{color:var(--warn)}.jrow b.b{color:var(--glac)}.jrow b.r,.v-nee{color:var(--bad)}.jrow b.n{color:var(--mut)}
+.v-onbekend,.v-info{color:var(--mut)}
+.crits{margin-top:6px}.crits summary{font-size:13px;color:var(--pur2);cursor:pointer;padding:4px 0;min-height:32px}
+.cr{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;color:var(--tx2)}
+.cr>span:first-child{display:flex;flex-direction:column;gap:1px}.cr i{font-style:normal;font-weight:700;font-size:12px}
+.cr small{grid-column:1/-1;color:var(--mut);font-size:12px}
+.pm.n i{color:var(--mut)}.pm.n{color:var(--tx2)}
+html[data-look="amethyst"] .pm.n{border-left-color:var(--line)}
+.rvnote{margin-top:6px}.rvnote>.small{display:block;color:var(--mut);margin:6px 0 2px}
