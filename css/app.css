@@ -751,3 +751,6 @@ html[data-look="amethyst"] .v6exp h2{color:#F3F1F7}
 #rp .rpfig .hd{fill:var(--pur2)}
 #rp .rpfig figcaption{font-size:var(--fs-md);color:var(--tx);text-align:center;margin-top:6px;line-height:1.35}
 html[data-look="amethyst"] #rp:has(.rpfig) .rpcue{font-size:var(--fs-sm);color:var(--mut);max-height:22vh}
+/* v4.61 benen als to-do */
+#legsask .v6legs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 2px}
+#legsask .v6legs .chip{min-height:48px;font-size:var(--fs-m)}

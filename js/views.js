@@ -273,7 +273,7 @@ function rToday(){
   if(chips.length) h += '<div class="hchips">'+chips.join('')+'</div>';
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);
-  const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = v6 ? ((dx.rd!=null || dx.sl!=null) ? dailyCard(d, isT, true) : diaryCard(d)) : '';
+  const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = '';   /* v4.61: dagboek alleen in de ochtendcheck, benen als to-do onder Nog te doen */
   if(v6){ h += v6Status(d, items, m); }   /* v4.49: training direct onder de status, dagboek eronder */
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
@@ -285,6 +285,7 @@ function rToday(){
   if(v6 && !wide) h += chk;
   if(v6 && nr) h += '<div class="hchips">'+nr+'</div>';
   const cut = h.length; const td0 = h.length;   /* v4.48: in het nieuwe ontwerp gebundeld onder Nog te doen */
+  if(v6 && isT && dx.legs == null) h += '<div class="card" id="legsask"><b>Hoe voelen je benen?</b> <span class="small">1 zwaar, 5 fris</span><div class="chips v6legs">'+[1,2,3,4,5].map(v => '<button class="chip" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div><button class="btn link" data-mcheck="'+d+'">Pijn of dagboek?</button></div>';
   if(isT){ for(const it of rpeTodo(d)){ const a = matchWeek(weekByStart(mondayOf(it.date))).by[it.s.id];
       h += '<div class="card" id="rpeask_'+it.s.id+'"><div class="small">'+(it.date===d?'Vandaag':'Gisteren')+' · uit Strava: '+(a.km?fmtN(a.km)+' km · ':'')+fmtSec(a.el||a.sec)+'</div><b>Hoe zwaar was '+esc(it.s.title)+'?</b> <span class="small">RPE 1–10</span>'+infoBtn('rpe')+infoBox('rpe')+'<div class="chips xs" style="margin-top:6px">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-srpe="'+it.s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div><button class="btn link" data-norpe="'+it.s.id+'">Overslaan</button></div>'; }
   }   /* v4.60: voedingsherinnering weg */
@@ -293,7 +294,7 @@ function rToday(){
   if(!v6) h += dailyCard(d, isT);
   { const dow = (parseD(d).getDay()+6)%7; const wid = weekIdOf(mondayOf(d)); const ci = S.checkins[wid] || {};
     if(isT && dow >= 5 && !ci.cijfer && w){ const hb = h.length; h += '<div class="card" id="checkcard" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Weekcheck-in</b><div class="small">1 minuut · cijfer, benen, richting en beschikbaarheid volgende week</div></div><button class="btn sm pri" data-tab="check">Start</button></div>'; if(v6){ todo += h.slice(hb); h = h.slice(0, hb); } } }
-  if(todo){ const n = (todo.match(/<div class="card"/g)||[]).length; h += '<section class="v6todo" id="v6todo" aria-labelledby="v6todoh"><div class="secttl" id="v6todoh">Nog te doen <span class="v6cnt">'+n+'</span></div>'+todo+'</section>'; }
+  if(todo){ const n = (todo.match(/<div class="card[" ]/g)||[]).length; h += '<section class="v6todo" id="v6todo" aria-labelledby="v6todoh"><div class="secttl" id="v6todoh">Nog te doen <span class="v6cnt">'+n+'</span></div>'+todo+'</section>'; }
   h += v6 ? v6RugCard(d) : routinesCard(d, items);   /* v4.57: herstel en mobiliteit uit Vandaag; alleen rug bij pijn */
   const tm = addDays(d,1); const items2 = weekItems(weekByStart(mondayOf(tm))).filter(i => i.date===tm);
   if(items2.length) h += '<div class="secttl">'+(isT?'Morgen':fmtDay(tm))+'</div><div class="list" id="tomorrow">'+items2.map(i => '<div class="li">'+(TYPE_ICON[i.s.t]||'')+' <span>'+esc(i.s.title)+'</span><span class="r">'+esc(planLine(i.s))+'</span></div>').join('')+'</div>';

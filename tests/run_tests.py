@@ -219,6 +219,9 @@ def features(pg, shots=True, v6=False):
     pg.reload(); pg.wait_for_selector("#tabs"); tab(pg, "vandaag")
     ok(pg.locator(SUM).count() == 1 and "55" in pg.inner_text(SUM) and pg.locator('[data-dly="rd"]').count() == 0, "ingevulde ochtendcheck klapt in tot één regel")
     # v4.27 dagboek: opslaan zonder focusverlies, mee in dagrecord (→ Sheet-wachtrij) en in de zondag-export
+    if v6:   # v4.61: dagboek staat in de ochtendcheck, niet op Vandaag
+        ok(pg.locator("#dnote").count() == 0, "nieuw ontwerp: geen dagboek op Vandaag")
+        pg.locator('[data-mcheck]').first.click(); pg.wait_for_selector("#v6mc #dnote")
     pg.click("[data-noteopen]"); pg.wait_for_selector("#dnote_t")
     ok(pg.evaluate("document.activeElement && document.activeElement.id") == "dnote_t", "dagboek: openklappen zet de cursor in het veld")
     pg.keyboard.type("Slecht geslapen, kuit stijf"); pg.wait_for_timeout(100)
@@ -226,9 +229,12 @@ def features(pg, shots=True, v6=False):
     ok(pg.evaluate("dailyOf(today()).note") == "Slecht geslapen, kuit stijf", "dagboek: tekst bewaard in de dagcheck")
     ok(any(q.get("kind") == "daily" and (q.get("data") or {}).get("note") == "Slecht geslapen, kuit stijf" for q in store(pg).get("queue", [])) or store(pg).get("daily", {}).get(pg.evaluate("today()"), {}).get("note") == "Slecht geslapen, kuit stijf", "dagboek: in de opslag en de wachtrij naar de Sheet")
     ok("Dagboek: Slecht geslapen, kuit stijf" in pg.evaluate("weekText(mondayOf(today()))"), "dagboek: staat in de zondag-export voor de coach")
-    pg.reload(); pg.wait_for_selector("#tabs"); tab(pg, "vandaag"); pg.wait_for_selector("#dnote")
+    pg.reload(); pg.wait_for_selector("#tabs"); tab(pg, "vandaag")
+    if v6: pg.locator('[data-mcheck]').first.click()
+    pg.wait_for_selector("#dnote")
     if v6: ok("Slecht geslapen, kuit stijf" in pg.inner_text("#dnote") and pg.locator("#dnote_t").count() == 0, "dagboek: blijft na herladen, ingeklapt")
     else: ok(pg.input_value("#dnote_t") == "Slecht geslapen, kuit stijf", "dagboek: blijft na herladen")
+    if v6: pg.evaluate("ui.dailyEdit = {}"); tab(pg, "vandaag")
     # sessiekaart op Vandaag in- en uitklappen
     sid0 = pg.locator(".day.today .sess").first.get_attribute("id")[2:]
     pg.click(f'#s_{sid0} [data-open="{sid0}"]'); pg.wait_for_timeout(100); o1 = pg.locator(f'#s_{sid0}.open').count()
@@ -736,11 +742,12 @@ def browser_tests(cur, prev):
             ok(p4.locator(".v6body").count() == 1 and p4.locator(".v6body [data-srpe], .v6body [data-cardio], .v6body [data-menu], .v6body [data-note]").count() == 0, "gedaan en uitgeklapt: geen RPE, voeding, notitie of Lukt niet (staat bij Registreren)")
             p4.evaluate(f"setDone('{sid0}', {{d:null}}); rerender()"); p4.wait_for_timeout(80)
             p4.click('.v6spec .v6cta [data-open]'); p4.wait_for_timeout(100)
-        p4.evaluate("delete (S.daily[today()]||{}).note; ui.noteOpen = {}; rerender()"); p4.wait_for_timeout(100)
+        p4.evaluate("delete (S.daily[today()]||{}).note; ui.noteOpen = {}; go(() => { ui.tab = 'mcheck'; ui.mday = today(); })"); p4.wait_for_timeout(100)
         if p4.locator("#dnote [data-noteopen]").count():
             p4.click("#dnote [data-noteopen]"); p4.fill("#dnote_t", "testnotitie kuit"); p4.click("#dnote [data-notesave]"); p4.wait_for_timeout(150)
             ok(p4.evaluate("dailyOf(today()).note") == "testnotitie kuit" and p4.locator("#dnote textarea").count() == 0 and "testnotitie kuit" in p4.inner_text("#dnote") and "opgeslagen" in p4.inner_text("#toast"), "dagboek: opslaan bewaart, klapt in en meldt het")
             p4.evaluate("delete S.daily[today()].note; save(); rerender()")
+        p4.evaluate("ui.dailyEdit = {}; go(() => { ui.tab = 'vandaag'; })"); p4.wait_for_timeout(100)
         sp0 = p4.locator(".v6spec").first.get_attribute("id")[len("v6spec_"):]
         ok(p4.locator(f'.v6spec [data-done="{sp0}"]').count() == 1 and p4.locator(f'.v6spec .v6cta [data-open="{sp0}"]').count() == 1, "sessiekaart: afvinken en details bereikbaar")
         p4.click(f'.v6spec .v6cta [data-open="{sp0}"]'); p4.wait_for_timeout(120)
@@ -751,7 +758,11 @@ def browser_tests(cur, prev):
         ok(p4.locator(f'#s_{sp0}.open').count() == 1, "nieuw ontwerp: tik op de titel klapt open")
         p4.click(f'.v6spec .v6tt [data-open="{sp0}"]'); p4.wait_for_timeout(120)
         ok(p4.locator(f'#s_{sp0}').count() == 0, "nieuw ontwerp: nogmaals op de titel klapt dicht")
-        ok(p4.locator("#dnote_t, [data-noteopen]").count() == 1, "nieuw ontwerp: dagboek op Vandaag")
+        ok(p4.locator("#dnote_t, [data-noteopen]").count() == 0, "nieuw ontwerp: dagboek niet op Vandaag (staat in de ochtendcheck)")
+        p4.evaluate("{ const y = S.daily[today()] || (S.daily[today()] = {}); delete y.legs; save(); rerender(); }"); p4.wait_for_timeout(100)
+        ok(p4.locator("#v6todo #legsask [data-dlyc='legs']").count() == 5, "benen: als to-do onder Nog te doen, zonder uitklappen")
+        p4.click("#legsask [data-v='4']"); p4.wait_for_timeout(120)
+        ok(p4.evaluate("dailyOf(today()).legs") == 4 and p4.locator("#legsask").count() == 0, "benen: na invullen bewaard en weg uit Nog te doen")
         p4.evaluate("setDaily(today(), 'rd', 50); render()"); p4.wait_for_timeout(120)
         ok(p4.locator("#v6decide [data-adapt]").count() == 1 and p4.locator(".v6spec.dim").count() == 1 and "geen oordeel van je coach" in p4.inner_text("#v6decide"), "beslis-kaart: voorstel bovenaan, plan gedimd, als regel gemarkeerd")
         p4.click("#v6decide [data-v6keep]"); p4.wait_for_timeout(120)
