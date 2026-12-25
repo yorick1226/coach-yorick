@@ -158,10 +158,10 @@ De werkpakketten hierboven vullen fase 1 (R3–R7), fase 2 (R8–R12) en fase 3 
 
 ## Open beslissingen voor Yorick
 
-1. **Volgorde:** akkoord met R3–R13 zoals hierboven, inclusief R7 vóór R11?
+1. **Volgorde:** akkoord (25 dec). Yorick wil eerst de webapp zelf verbeteren; R3 en verder starten pas als hij dat aangeeft.
 2. **Git-geschiedenis (R3):** repo privé maken plus een nieuwe openbare repo met dezelfde naam, of geschiedenis herschrijven?
 3. **Startdatum geschiedenis (R5):** voorstel 1 januari 2024.
-4. **Oura in de zondagexport (R7):** tot de toets eruit, of laten staan op eigen risico?
+4. **Oura in de zondagexport (R7):** besloten 25 dec: blijft voorlopig in de export.
 5. **Voeding:** loggen blijft geschrapt (v4.60). De kleine voedingsoefening bij lange duurtrainingen alleen als Yorick erom vraagt.
 6. **AI in de app zelf:** niet gepland. Kost geld per gebruik en valt onder de voorwaarden van R7.
 
