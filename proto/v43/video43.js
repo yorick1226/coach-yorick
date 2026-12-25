@@ -1,7 +1,7 @@
 /* V4.3 · nieuwe 3D-opnames (zelfde figuur, licht en kleurcorrectie als V4.2). Geen enkele opname is door een fysio of trainer beoordeeld.
    Gerenderd met Blender (scratchpad/mh/*.py), 24 beelden per seconde, 600 × 750. Pijlen: projectie van de gewrichten uit de render (--proj). */
 (function(){ const V = window.VID4 = window.VID4 || {};
-V.legswing = {src:'video/legswing', side:'L', camKort:'van opzij', loopS:2.0, w:600, h:750, nieuw43:true,
+V.legswing = {src:'video/legswing', side:'L', camKort:'van opzij', loopS:2.0, eindS:0.54 /* V4.3b: ontbrak, Eind sprong naar een ongeldig tijdstip */, w:600, h:750, nieuw43:true,
   cam:'van opzij op heuphoogte, zodat je ziet dat de zwaai uit de heup komt en de romp stil blijft',
   richting:[{van:[0.79,0.68], naar:[0.25,0.63], a:0.0, b:0.25}, {van:[0.25,0.63], naar:[0.79,0.68], a:0.27, b:0.5}],
   hints:[{a:0.0, b:0.25, t:'Zwaai ontspannen naar voren, knie licht gebogen'}, {a:0.25, b:0.5, t:'Terug naar achteren, romp blijft rechtop'}, {a:0.5, b:1.0, t:'Steeds iets verder, niet forceren'}],
@@ -13,9 +13,10 @@ V.legswing = {src:'video/legswing', side:'L', camKort:'van opzij', loopS:2.0, w:
     makkelijker:'Kleinere zwaai.', moeilijker:'Niet nodig; dit is voorbereiding.',
     stop:'Stop bij trekkende pijn hoog in de hamstring of in de lies.',
     bewijs:'Dynamisch rekken binnen een warming-up verlaagt de prestatie niet (Behm e.a., 2016). Dat leg swings blessures voorkomen, is niet onderzocht.',
-    onzeker:['Het steunbeen is in de render iets te stijf; in werkelijkheid veert de knie licht mee.', 'Alleen de linkerkant is gerenderd; rechts is gespiegeld.']}};
-V.hfreach = {src:'video/hfreach', side:'R', camKort:'van opzij', loopS:2.96, w:600, h:750, nieuw43:true,
+    onzeker:['Het steunbeen staat nu met een zachte knie (ongeveer 17°, V4.3b). Of dat genoeg is, moet een trainer beoordelen.', 'Alleen de linkerkant is gerenderd; rechts is gespiegeld.']}};
+V.hfreach = {src:'video/hfreach', side:'R', camKort:'van opzij', loopS:2.96, eindS:1.5 /* V4.3b: ontbrak, Eind sprong naar een ongeldig tijdstip */, w:600, h:750, nieuw43:true,
   cam:'van opzij op heuphoogte, zodat je ziet dat het bekken kantelt en de onderrug niet hol trekt',
+  richting:[{van:[0.385,0.534], naar:[0.452,0.538], a:0.02, b:0.31}] /* V4.3b: heup naar voren (proj fr 1 → 24) */,
   hints:[{a:0.0, b:0.33, t:'Bil van de achterste knie aanspannen, bekken iets kantelen'}, {a:0.33, b:0.67, t:'Arm omhoog en iets over naar de andere kant'}, {a:0.67, b:1.0, t:'Rustig terug, romp blijft lang'}],
   info:{doel:'De voorkant van de heup en de zijkant van de romp openen na lopen, fietsen of lang zitten. Bewegingsbereik en comfort, geen trainingsprikkel.',
     start:'Halve kniestand: rechterknie op een zachte ondergrond, linkervoet voor, voorste knie boven de enkel. Romp rechtop.',
@@ -25,9 +26,10 @@ V.hfreach = {src:'video/hfreach', side:'R', camKort:'van opzij', loopS:2.96, w:6
     makkelijker:'Kleinere pas, of zonder reik.', moeilijker:'Couch stretch, pas als deze makkelijk gaat.',
     stop:'Stop bij pijn in de knie op de grond (leg iets zachts eronder) of in de lies.',
     bewijs:'Rekken vergroot het bereik kortdurend (Behm e.a., 2016); een sneller herstel is niet aangetoond (Afonso e.a., 2021).',
-    onzeker:['Op weg naar boven gaat de arm vóór het gezicht langs in plaats van zijwaarts; dat moet in een volgende render beter.', 'De bekkenkanteling is klein en van opzij moeilijk te zien.', 'Alleen de rechterkant (rechterknie op de grond) is gerenderd; links is gespiegeld.']}};
-V.catcow = {src:'video/catcow', side:null, camKort:'van opzij', loopS:3.96, w:600, h:750, nieuw43:true,
+    onzeker:['De arm gaat nu gestrekt in een boog voorwaarts omhoog (V4.3b). Zijwaarts omhoog kan ook; welke variant beter is, is een coachkeuze.', 'De bekkenkanteling is klein en van opzij moeilijk te zien.', 'Alleen de rechterkant (rechterknie op de grond) is gerenderd; links is gespiegeld.']}};
+V.catcow = {src:'video/catcow', side:null, camKort:'van opzij', loopS:3.96, eindS:2.65 /* V4.3b: ontbrak, Eind sprong naar een ongeldig tijdstip */, w:600, h:750, nieuw43:true,
   cam:'van opzij, zodat je de hele wervelkolom ziet buigen en strekken, niet alleen de nek',
+  richting:[{van:[0.592,0.418], naar:[0.580,0.462], a:0.02, b:0.23}, {van:[0.584,0.445], naar:[0.598,0.395], a:0.45, b:0.67}] /* V4.3b: midden van de rug zakt (hol) en komt omhoog (bol); proj fr 22 en 64 */,
   hints:[{a:0.0, b:0.25, t:'Inademen: rug hol, borst naar voren'}, {a:0.25, b:0.45, t:'Rustig terug naar neutraal'}, {a:0.45, b:0.75, t:'Uitademen: rug bol, kin naar de borst'}, {a:0.75, b:1.0, t:'Terug naar neutraal, op de adem'}],
   info:{doel:'De hele wervelkolom rustig door buigen en strekken, als begin van de rugroutine. Bewegingsbereik en comfort.',
     start:'Op handen en knieën: handen onder de schouders, knieën onder de heupen, rug neutraal.',
@@ -38,8 +40,9 @@ V.catcow = {src:'video/catcow', side:null, camKort:'van opzij', loopS:3.96, w:60
     stop:'Stop bij uitstralende pijn in een been, tintelingen, of pijn die tijdens het herhalen toeneemt.',
     bewijs:'Gangbare oefening in rugprogramma\'s. Een studie naar deze oefening los is niet gevonden; het effect is vermoedelijk vooral comfort.',
     onzeker:['De holle stand is in de render bescheidener dan de bolle; bij veel mensen is dat ook zo, maar het is niet gecontroleerd.', 'De schouders blijven bewust op dezelfde hoogte; de ellebogen zijn licht gebogen.']}};
-V.birddog = {src:'video/birddog', side:'L', camKort:'van opzij', loopS:3.96, w:600, h:750, nieuw43:true,
+V.birddog = {src:'video/birddog', side:'L', camKort:'van opzij', loopS:3.96, eindS:1.5 /* V4.3b: ontbrak, Eind sprong naar een ongeldig tijdstip */, w:600, h:750, nieuw43:true,
   cam:'van opzij, zodat je ziet of de rug neutraal blijft en het been niet hoger komt dan de romp',
+  richting:[{van:[0.30,0.565], naar:[0.175,0.475], a:0.01, b:0.13}, {van:[0.70,0.545], naar:[0.80,0.475], a:0.13, b:0.25}] /* V4.3b: eerst de arm naar voren, dan het been naar achteren (gaan samen; de speler toont één pijl tegelijk); proj fr 1 → 24 */,
   hints:[{a:0.0, b:0.25, t:'Strek rustig arm en tegenoverliggend been'}, {a:0.25, b:0.75, t:'Vasthouden: bekken en rug blijven stil'}, {a:0.75, b:1.0, t:'Rustig terug op handen en knieën'}],
   info:{doel:'De romp stil houden terwijl arm en been bewegen. Stabiliteit, geen kracht- of rekoefening.',
     start:'Op handen en knieën: handen onder de schouders, knieën onder de heupen, rug neutraal.',

@@ -42,7 +42,7 @@ De volgorde volgt drie dingen: hoe vaak de oefening in je plan staat (gemiddeld 
 | Oefening | Per week | Mozart | Waarom eerst | Stand |
 |---|---|---|---|---|
 | Leg swings | 4,1 | midden | in bijna elke loopwarming-up | video, niet beoordeeld |
-| Heupbuiger met reik | 4,1 | midden | in bijna elke cooldown | video, niet beoordeeld; arm gaat vóór het gezicht langs (zie onder) |
+| Heupbuiger met reik | 4,1 | midden | in bijna elke cooldown | video, niet beoordeeld (armbaan hersteld op 25 december) |
 | Cat-cow | rugroutine, wekelijks | laag | eerste oefening van de rugroutine | video, niet beoordeeld |
 | Bird dog | rugroutine, wekelijks | laag | rugroutine A en C, veel foutkans (bekken draait) | video, niet beoordeeld; alleen links-arm/rechts-been gerenderd |
 
@@ -79,8 +79,8 @@ Ademhaling, benen tegen de muur, child's pose, pull-aparts en wrist mobility heb
 
 ## Wat in de V4.3-renders nog niet goed is
 
-- **Heupbuiger met reik:** op weg naar boven gaat de arm vóór het gezicht langs in plaats van zijwaarts omhoog. Dat komt door de interpolatie tussen hangen en boven het hoofd. De oplossing is een extra sleutelbeeld met de arm zijwaarts, en dan opnieuw renderen.
-- **Leg swings:** het steunbeen is iets te stijf. In werkelijkheid veert de knie licht mee.
+- **Heupbuiger met reik (opgelost op 25 december):** de arm ging met een gebogen elleboog vóór het gezicht langs. Nu gaat hij gestrekt in een boog voorwaarts omhoog, met sleutelbeelden om de 3 frames en een elleboog die naar buiten wijst. Opnieuw gerenderd. Zijwaarts omhoog was ook mogelijk geweest; welke variant beter is, is een coachkeuze.
+- **Leg swings (opgelost op 25 december):** het steunbeen staat nu met de knie ongeveer 17° gebogen. De knie van het zwaaibeen buigt meer als het been onderdoor gaat, zodat de voet niet door de vloer gaat (gemeten: laagste punt 0,0 cm in alle gecontroleerde frames). Opnieuw gerenderd. Of 17° genoeg is, moet een trainer beoordelen.
 - **Cat-cow:** de holle stand is kleiner dan de bolle. Dat klopt voor veel mensen, maar het is niet nagekeken.
 - **Bird dog:** het figuur is vrij klein in beeld omdat arm en been samen de breedte vragen.
-- **Alle vier:** geen richtingspijl. De gewrichtsprojectie is alleen voor leg swings gemaakt; voor de andere drie volgt die bij de volgende render.
+- **Richtingspijlen (toegevoegd op 25 december):** nu ook bij de heupbuiger (heup naar voren), cat-cow (midden van de rug omlaag en omhoog) en bird dog (eerst de arm, dan het been). De plaats volgt uit de gewrichtsprojectie van de render. De speler toont één pijl tegelijk, dus bij bird dog komen arm en been na elkaar in beeld, terwijl ze in werkelijkheid samen bewegen.

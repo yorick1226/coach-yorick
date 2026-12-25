@@ -107,6 +107,11 @@ const W = +(process.argv[2] || 390), H = +(process.argv[3] || 844);
     const r = await E(p, () => ['MOB_ENKEL_A', 'MOB_ENKEL_C', 'ONDH_DRUK'].map(id => [id, (__v3.R[id].items || []).map(x => x.ex || x.k).filter(k => VW.PRIKKEL.includes(VW.klasse(k)))]));
     ok_(r.every(([, l]) => !l.length), JSON.stringify(r));
     const s = await E(p, () => ['MOB_ENKEL_A', 'MOB_ENKEL_C'].map(id => VW.startStatus({id}, VW.ctxVan({vandaag:[], morgen:[{title:'Intervallen'}]})).staat)); ok_(!s.includes('geblokt'), s); });
+  await T('Elke video heeft een eindhouding (eindS) binnen de lus, en de nieuwe vier hebben richtingspijlen binnen het beeld', async p => { await studio(p);
+    const r = await E(p, () => Object.entries(VID4).filter(([, v]) => v && v.src).map(([k, v]) => [k, typeof v.eindS === 'number' && v.eindS > 0 && v.eindS < v.loopS, (v.richting || []).every(x => [...x.van, ...x.naar].every(n => n >= 0 && n <= 1) && x.a < x.b && x.b <= 1), (v.richting || []).length]));
+    const fout = r.filter(([k, e, ok, n]) => !e || !ok || (['legswing', 'hfreach', 'catcow', 'birddog'].includes(k) && !n)); ok_(!fout.length, JSON.stringify(fout)); });
+  await T('Uitleg · Eind toont bij de heupbuiger de arm boven het hoofd (tijdstip binnen de vaste houding)', async p => { await p.goto(U+'speler.html?k=hfreach&s=rustigmorgen'); await p.waitForSelector('[data-a="uitleg"]'); await p.click('[data-a="uitleg"]');
+    await p.click('[data-a="vpose"][data-v="end"]'); await p.waitForTimeout(800); const t = await E(p, () => { const v = document.querySelector('.sp-sheet video, .vbox video'); return v && v.currentTime; }); ok_(t > 1.0 && t < 2.0, 'tijdstip '+t); });
   await T('Geen localStorage, ook niet na starten en blokkeren', async p => { await studio(p); await p.click('.focus [data-blok]'); ok_(await E(p, () => localStorage.length === 0), 'localStorage gebruikt'); });
 
   console.log('v43 '+W+'x'+H+': '+ok+' goed, '+bad+' fout'); await b.close(); process.exit(bad ? 1 : 0);
