@@ -24,7 +24,7 @@ Vastgelegd op 25 december 2026, bijgewerkt met de data- en API-audit van dezelfd
 
 Eén lijst voor al het ontwikkelwerk. Werkpakketten heten R1, R2, …; R1 en R2 zijn klaar. Elk pakket is pas af als alle punten onder "Klaar als" aantoonbaar gelden **én** Yorick het heeft goedgekeurd. Begin aan een volgend pakket alleen als de afhankelijkheden af zijn.
 
-Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten R3–R13 zijn €0 extra, want het verplichte Strava-abonnement heeft Yorick al en houdt hij (bevestigd 25 december 2026).
+Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten R3–R18 zijn €0 extra, want het verplichte Strava-abonnement heeft Yorick al en houdt hij (bevestigd 25 december 2026).
 
 | Volgorde | Pakket | Meerwaarde | Complexiteit | Kosten | Afhankelijk van |
 |---|---|---|---|---|---|
@@ -35,15 +35,20 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 | 3 | R5 Trainingsgeschiedenis herstellen, privé | hoog | middel | €0 | R4 |
 | 4 | R6 Drempels: één bron per waarde | hoog | laag | €0 | R5 (voor voorstellen uit historie) |
 | 5 | R7 Voorwaardentoets AI-verwerking | middel (risico) | laag | €0 | — |
-| 6 | R8 Strava-data benutten | hoog | middel | €0 | R4, R6 |
-| 7 | R9 Oura-data benutten | middel | laag tot middel | €0 | R4 |
-| 8 | R10 Analyses: belasting, lopen, conditie, intervallen, kracht, herstel | hoog | middel tot hoog | €0 | R5, R6, R8, R9 |
-| 9 | R11 Weekrapport voor de coach | middel | laag tot middel | €0 | R7, R10 |
-| 10 | R12 Voeding en Apple Health vastleggen als toekomst | laag | laag (alleen documentatie) | €0 | — |
-| 11 | R13 Webapp afronden, testen en optimaliseren (= fase 3) | hoog | middel | €0 | R3–R11 |
-| 12 | Native iPhone-app (fase 4 en verder) | — | hoog | mogelijk, zie onder | R13 + expliciete toestemming |
+| 6 | R8 Strava-data-engine | hoog | middel | €0 | R4, R6 |
+| 7 | R9 Oura-herstel-engine | middel | laag tot middel | €0 | R4 |
+| 8 | R10 Persoonlijke baselines | hoog | middel | €0 | R5, R9 |
+| 9 | R11 Belastingsmodel | hoog | middel | €0 | R6, R8, R10 |
+| 10 | R12 Hardloopprestaties | hoog | middel tot hoog | €0 | R8, R10, R11 |
+| 11 | R13 Kracht en hypertrofie | middel | middel | €0 | R11 |
+| 12 | R14 Trainingsevaluatie (uitbreiding R1) | hoog | middel | €0 | R12, R13 |
+| 13 | R15 Hybride coaching-engine (advies als voorstel) | hoog | hoog | €0 | R10–R14 |
+| 14 | R16 Dag-, week- en maandcoaching, dashboard en weekexport | hoog | middel | €0 | R7, R15 |
+| 15 | R17 Voeding en Apple Health vastleggen als toekomst | laag | laag (alleen documentatie) | €0 | — |
+| 16 | R18 Webapp afronden, testen en optimaliseren (= fase 3) | hoog | middel | €0 | R3–R16 |
+| 17 | Native iPhone-app (fase 4 en verder) | — | hoog | mogelijk, zie onder | R18 + expliciete toestemming |
 
-**Afwijking van de volgorde die Yorick gaf:** de voorwaardentoets (zijn punt 9) staat vóór de analyses en het weekrapport. Data in de app gebruiken mag zonder toets; data naar een taalmodel sturen niet. R7 is klein en blokkeert R11, dus het hoort eerder.
+**Afwijking van de volgorde die Yorick gaf:** de voorwaardentoets (zijn punt 9) staat vóór de analyses en het weekrapport. Data in de app gebruiken mag zonder toets; data naar een taalmodel sturen niet. R7 is klein en blokkeert de weekexport (R16), dus het hoort eerder.
 
 ### R3 — Beveiliging en privacy afronden (fase 1)
 - **Doel:** geen bruikbare geheimen of gezondheidsgegevens meer openbaar of in oude sleutels.
@@ -75,48 +80,73 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Klaar als:** elke drempel heeft één bevestigde waarde met datum en methode; app en Strava gebruiken dezelfde waarden nadat Yorick ze heeft bevestigd; een conflict geeft een zichtbare melding.
 - **Tests:** eenheidstest conflictdetectie; geen automatische overname.
 
-### R7 — Voorwaardentoets AI-verwerking (fase 1, poort voor R11)
+### R7 — Voorwaardentoets AI-verwerking (fase 1, poort voor R16)
 - **Doel:** zeker weten welke data naar een taalmodel mag.
 - **Werk:** de actuele [Strava API Policy](https://www.strava.com/legal/api_policy) en [Oura API- en MCP-overeenkomst](https://cloud.ouraring.com/legal/api-agreement) zelf lezen en de relevante passages vastleggen; zo nodig schriftelijk navragen. Tot dan: AI alleen via officiële koppelingen (Strava-connector; voor Oura de officiële MCP-server, als die gratis is). Oura-waarden blijven in de zondagexport (besluit Yorick, 25 december 2026); geen nieuwe automatische stroom.
 - **Klaar als:** per bron staat vast wat mag (met citaat en datum); `exportText` volgt dat; een test controleert dat de export niets bevat wat niet mag.
 
-### R8 — Strava-data benutten (fase 2)
-- **Doel:** alleen velden die de training beter maken.
-- **Werk:** maximale hartslag, cadans, wedstrijdtype (`workout_type`), tijd in zones per activiteit (`/activities/{id}/zones`, of berekend uit streams), kilometersplits, hardloopvermogen. Bewust niet: GPS, segmenten, kudos, materiaal.
-- **Klaar als:** elk nieuw veld wordt in minstens één analyse of beoordeling gebruikt (anders niet ophalen); verzoeken per dag blijven onder 25% van de limiet; geen nieuw veld in de openbare repo.
+### Uitgangspunten voor R8–R16 (requirements "Advanced Hybrid Performance & Coaching Engine", 25 dec)
 
-### R9 — Oura-data benutten (fase 2)
-- **Doel:** herstel beter meten met wat de huidige scope al geeft.
-- **Werk:** slaapduur en -fasen, slaapefficiëntie, readiness-factoren (HRV-balans, herstelindex), daytime stress, veerkracht. HRV- en rust-HF-trend (7 dagen tegen je 60-dagen-basis) meewegen in het dagadvies. Niet nu: SpO2 (nieuwe scope), VO2max en vaatleeftijd (schattingen zonder trainingswaarde), stappen (dubbel met training).
-- **Klaar als:** het dagadvies toont welke waarden meewegen en uit welke bron; ontbrekende waarden geven "onvoldoende gegevens", geen gok; eigen invoer gaat altijd voor.
+- **Data → interpretatie → inzicht → advies → actie → evaluatie.** Een gegeven komt alleen in de app als het in een berekening, beoordeling of advies meetelt. Ruwe streams worden niet bewaard; alleen afgeleide waarden per sessie (tijd in zones, drift, efficiëntie, per-herhaling-cijfers).
+- **Geen schijnprecisie.** Elk model is een ondersteunend signaal. Elke uitkomst toont: gemeten / berekend / geschat, de bron, en "onvoldoende gegevens" als de minimale hoeveelheid data er niet is.
+- **Geen eigen samengestelde score** (geen "readiness van de app", geen trainingscijfer). Wel losse, uitlegbare signalen.
+- **Geen dubbele weging.** De readiness van Oura bevat al HRV, rusthartslag en slaap. De app weegt óf readiness óf de onderliggende waarden, nooit beide als losse argumenten.
+- **Methoden** worden per berekening in `ONDERHOUD.md` vastgelegd met bron. Genoemde bronnen hieronder zijn uit het hoofd en worden bij de bouw nagelezen; staat de bron niet vast, dan staat dat erbij.
+- **Bestaand behouden:** R1 (`judge.js`), signalen, ijkmomenten, logger, dubbele progressie, routines. Uitbreiden, niet herbouwen.
+- **Afstemming met lopende Claude Code-trajecten:** de branch met herstel- en mobiliteitsprototypes (`proto/`) raakt de schermen van R9, R15 en R16. Die schermen pas bouwen nadat die branch is samengevoegd of afgesloten. Rekenkern (R10–R14) kan eerder, zonder schermen.
 
-### R10 — Analyses optimaliseren (fase 2)
-- **Belasting:** tijd-in-zone-belasting (TRIMP) naast sRPE; monotonie en strain (Foster); waarschuwing bij te korte geschiedenis.
-- **Lopen en conditie:** loopefficiëntie en HF-drift in de app zelf; tijd in zones per sessie.
-- **Intervallen:** tempo en hartslag per herhaling, verval over de herhalingen.
-- **Kracht:** secundaire spiergroepen, plateaudetectie per oefening, volume inclusief afgevinkte blokken.
-- **Slaap, stress, herstel:** trends naast het dagadvies.
-- **Klaar als:** elke berekening heeft een formule en bron in `ONDERHOUD.md`, een eenheidstest met vaste invoer en uitkomst, en een label gemeten / berekend / geschat in de app.
+### R8 — Strava-data-engine (fase 2)
+- **Werk:** maximale hartslag, cadans, gemiddeld vermogen (lopen en fietsen), Relative Effort, calorieën, wedstrijdtype (`workout_type`), kilometersplits, beste prestaties per activiteit (`best_efforts`), records over alle activiteiten. Per run en rit één keer de streams (tijd, hartslag, snelheid, vermogen, hoogte, helling) ophalen en daaruit afleiden: tijd in persoonlijke zones, HF-drift, aerobe efficiëntie, per-herhaling tempo en hartslag. Cache in de Sheet; nooit opnieuw ophalen wat er al is.
+- **Bewust niet:** GPS-route, segmenten, kudos, materiaal, foto's.
+- **Klaar als:** voor elke run en rit van de laatste 90 dagen staan de afgeleide waarden in de Sheet; een nieuwe activiteit kost hooguit 4 verzoeken; dagverbruik < 25% van de limiet; geen ruwe streams en geen nieuwe velden in de openbare repo.
 
-### R11 — Weekrapport voor de coach (fase 2)
-- **Werk:** trends over 4 en 12 weken, belasting (CTL/ATL/vorm), herstel (HRV, rust-HF, slaap tegen basis), lichaamssamenstelling (laatste meting en verschil), datakwaliteit. Alleen wat R7 toestaat.
-- **Klaar als:** de export blijft onder ±4.000 tekens zonder dagdetails; een test controleert inhoud en uitsluitingen; Yorick heeft één zondag met de nieuwe export gewerkt en goedgekeurd.
+### R9 — Oura-herstel-engine (fase 2)
+- **Werk:** readiness- en slaap-contributors, slaapduur en -fasen, efficiëntie, latentie, bed- en opsta-tijd (regelmaat), ademhaling, temperatuur, daytime stress, veerkracht, Rest Mode, tags. Optioneel later: dagactiviteit en stappen (alleen als context op rustdagen). Niet: VO2max en cardiovasculaire leeftijd (schattingen zonder trainingswaarde naast eigen loopdata), SpO2 (nieuwe scope, weinig waarde voor training).
+- **Klaar als:** elk opgehaald gegeven wordt ergens gebruikt of getoond met uitleg; geen dubbele weging (zie uitgangspunten); eigen invoer gaat voor.
 
-### R12 — Voeding en Apple Health als toekomst (alleen documentatie)
-- Geen bouw. Voeding loggen komt niet in de webapp en wacht op Apple Health in fase 5, native (besluit Yorick, 25 december 2026). Voedingsadvies in de coachteksten blijft.
+### R10 — Persoonlijke baselines (fase 2)
+- **Werk:** één rekenmodule voor baselines per gegeven, met venster en methode per soort data: HRV als ln(rMSSD) met 7-daags gemiddelde tegen 60-daagse norm en kleinste betekenisvolle verandering (Plews e.a., Buchheit); rusthartslag idem; slaapduur mediaan 14 tegen 60 dagen; belasting 7 tegen 28/42 dagen; efficiëntie en krachtprogressie over 28–90 dagen; gewicht 7-daags gemiddelde. Onderscheid dagvariatie, tijdelijke afwijking (≥ 3 dagen) en trend (≥ 3 weken).
+- **Klaar als:** elke baseline heeft een minimale hoeveelheid data (vastgelegd per gegeven) en toont anders "nog onvoldoende"; eenheidstests met vaste reeksen voor de drie categorieën.
 
-### R13 — Webapp afronden, testen en optimaliseren (fase 3)
-- Zie fase 3 hieronder. **Klaar als:** releasetest groen in Chromium en WebKit; handmatige test op Yoricks iPhone (beginscherm-app) van alle schermen; geen openstaande fouten met prioriteit hoog; documentatie in `ONDERHOUD.md` bij; Yorick keurt fase 3 goed. Pas daarna, en na toestemming, fase 4.
+### R11 — Belastingsmodel (fase 2)
+- **Werk:** sRPE (Foster) als basis voor alle sporten; TRIMP (Banister of Edwards) voor sessies met hartslag; tijd in zones; ATL/CTL/vorm met waarschuwing bij korte historie; monotonie en strain (Foster); belasting van intervallen, wedstrijden en kracht apart zichtbaar; herstel tussen harde sessies (uren tussen harde prikkels, regel "hard days hard"); interferentie: beendag binnen 48 uur vóór een harde run of lange duur. Geen blessurerisico als percentage; ACWR alleen als signaal (de methode staat ter discussie, o.a. Impellizzeri e.a.).
+- **Klaar als:** modellen worden naast elkaar getoond, niet opgeteld of uitgewisseld; elk signaal noemt zijn drempel en bron; tests met vaste weken.
+
+### R12 — Hardloopprestaties (fase 2)
+- **Werk:** tempo bij vergelijkbare hartslag en hartslag bij vergelijkbaar tempo (vlak, rustig, vergelijkbare temperatuur waar bekend); drift en decoupling; drempeltempo en LTHR als **voorstel** uit wedstrijden en drempelsessies (R6 beslist); tempoconsistentie en pacing (eerste tegen tweede helft, te snelle start); intervalkwaliteit (verval over herhalingen, herstel-HF in de pauzes); cadansontwikkeling; hardloopvermogen alleen als het per meter consistent is; hoogte via hellingcorrectie; wedstrijdprognoses als bandbreedte, met correctie voor terrein.
+- **Klaar als:** een rustige duurloop wordt beoordeeld op tijd in de rustige zone en drift, niet op tempo; elke prognose is een bandbreedte met uitleg; tests op vastgelegde voorbeeldsessies.
+
+### R13 — Kracht en hypertrofie (fase 2)
+- **Werk:** secundaire spiergroepen (halve set), bewegingspatronen (squat, hinge, lunge, push, pull, carry), gelogde sets en afgevinkte sets apart, volume per spiergroep en frequentie, plateaudetectie (geen e1RM-vooruitgang in ≥ 3 weken bij gelijk volume), afstemming beenvolume op loopvolume, wedstrijden en herstel (bestaande `groupTargets` uitbreiden).
+- **Klaar als:** het weekoverzicht toont per spiergroep gelogd / afgevinkt / doel; een plateau geeft een voorstel, geen automatische wijziging.
+
+### R14 — Trainingsevaluatie (fase 2, uitbreiding van R1)
+- **Werk:** per sessie op het doel van de sessie: uitvoering, intensiteit, volume, pacing, consistentie, RPE, reactie (HF en benen de dag erna), plek in de week. Vaste vragen: wat ging goed, wat minder, doel bereikt, wat zegt dit over de ontwikkeling, aandachtspunt voor de volgende vergelijkbare sessie, aanpassing nodig. Altijd met verwijzing naar concrete cijfers en de vorige vergelijkbare sessie.
+- **Klaar als:** geen generieke zinnen zonder cijfer of vergelijking; bij ontbrekende data staat welke data ontbreekt.
+
+### R15 — Hybride coaching-engine (fase 2)
+- **Werk:** transparante regels die per dag de tien vragen uit de requirements beantwoorden (doel, bedoeling sessie, recente belasting, reactie, conditie, kracht, herstel, passendheid, tegenstrijdige signalen, noodzaak) en één van acht uitkomsten geven: volgens plan, intensiteit aanpassen, volume aanpassen, alternatief, extra herstel, verplaatsen, week herzien, of geen advies wegens onvoldoende gegevens. Ingrijpen pas bij ≥ 2 onafhankelijke signalen of één rood signaal (pijn). Wedstrijden en periodisering gaan voor. Alles als voorstel; het schema verandert alleen na Yoricks akkoord.
+- **Klaar als:** elke uitkomst toont de signalen die meewogen en de signalen die ontbraken; één slechte nacht of één lage HRV geeft nooit meer dan "let op"; scenariotests met vaste dagen.
+
+### R16 — Dag-, week- en maandcoaching, dashboard en weekexport (fase 2)
+- **Werk:** Vandaag beantwoordt eerst: hoe sta ik ervoor, word ik fitter en sterker, herstel ik voldoende, lig ik op schema, wat doe ik vandaag, wat pas ik aan, waarom. Verdieping achter een tik. Weekoverzicht en een nieuw maandoverzicht (trends, conditie, kracht, belasting, herstel, effectiviteit, plateaus, richting wedstrijden). Weekexport uitbreiden met trends, belasting en herstel binnen wat R7 toestaat (Oura blijft voorlopig in de export, besluit 25 dec).
+- **Klaar als:** bestaand ontwerp (paars, Archivo, rustige schermen) blijft; Yorick heeft een week met de nieuwe schermen gewerkt en goedgekeurd.
+
+### R17 — Voeding en Apple Health als toekomst (alleen documentatie)
+- Geen bouw. Voeding loggen blijft geschrapt (v4.60) tot Yorick anders beslist. Apple Health hoort bij fase 5 (native). Een later AI-model in de app blijft mogelijk na R7 en na toestemming (kosten).
+
+### R18 — Webapp afronden, testen en optimaliseren (fase 3)
+- **Klaar als:** releasetest groen in Chromium en WebKit; handmatige test op Yoricks iPhone (beginscherm-app) van alle schermen; geen openstaande fouten met prioriteit hoog; documentatie in `ONDERHOUD.md` bij; Yorick keurt fase 3 goed. Pas daarna, en na toestemming, fase 4.
 
 ## Fases
 
-De werkpakketten hierboven vullen fase 1 (R3–R7), fase 2 (R8–R12) en fase 3 (R13).
+De werkpakketten hierboven vullen fase 1 (R3–R7), fase 2 (R8–R17) en fase 3 (R18).
 
 ### Fase 1 — Audit en fundament (loopt)
 - Audit gedaan (25 dec); beveiliging, synchronisatie, geschiedenis, drempels en voorwaarden: R3–R7
 
 ### Fase 2 — Webapp afronden
-- Data benutten, analyses, weekrapport, toekomst vastleggen: R8–R12
+- Data benutten, baselines, belasting, hardlopen, kracht, evaluatie, coaching-engine, dag/week/maand, toekomst vastleggen: R8–R17
 
 ### Fase 3 — Stabiliteit en kwaliteitscontrole
 - Uitgebreid testen
