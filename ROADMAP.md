@@ -90,7 +90,8 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
   - **Ontwikkelen met Claude Code valt ook onder §5.3:** testuitvoer met echte Strava-getallen komt in het context window. Tests en sessies gebruiken daarom synthetische data (niet geanonimiseerd: dat verbiedt §5.3 ook) en tonen geen Strava-waarden. Raakt R5 (testset).
   - **Oura API and MCP Agreement, ingangsdatum 8 juni 2026.** §4(d): "To the extent you seek to use any Oura Data or User Data in connection with a large language model, you may … access and process such Oura Data or User Data solely through the MCP Server" en "You shall not use … the Oura API to … prompt, or otherwise provide input or data to any AI Model". User Data omvat ook "all data derived from or based upon such data" (§1). Gevolg: de Oura-waarden in de zondagexport (readiness, slaap, HRV, rust-HF uit de Oura-API) **botsen met §4(d)**. Dat staat haaks op het besluit van 25 december om Oura in de export te houden; dat besluit is aan Yorick. Wat je zelf invult in de ochtendcheck is geen Oura-data.
   - **Besluit Yorick (25 december 2026, na het lezen van §4(d)):** Oura-waarden blijven in de zondagexport. Bewust gekozen risico; mogelijk gevolg volgens §4(e): Oura kan de API-toegang intrekken. Geen nieuwe Oura-stroom naar een taalmodel erbij.
-  - **Nog open voor afronding R7:** zo nodig navraag Strava §5.4; Yorick keurt goed.
+  - **Besluit Yorick (25 december 2026):** Strava maximaal blijven gebruiken. In de app alle Strava-data die in een berekening, beoordeling of advies meetelt (R8); AI-coaching over Strava via de officiële Strava-connector (§3.5). Geen navraag over §5.4. Alleen de export naar een taalmodel blijft zonder Strava-data (§5.3).
+  - **Nog open voor afronding R7:** Yorick keurt goed.
 
 ### Uitgangspunten voor R8–R16 (requirements "Advanced Hybrid Performance & Coaching Engine", 25 dec)
 
