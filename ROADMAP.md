@@ -24,7 +24,7 @@ Vastgelegd op 25 december 2026, bijgewerkt met de data- en API-audit van dezelfd
 
 Eén lijst voor al het ontwikkelwerk. Werkpakketten heten R1, R2, …; R1 en R2 zijn klaar. Elk pakket is pas af als alle punten onder "Klaar als" aantoonbaar gelden **én** Yorick het heeft goedgekeurd. Begin aan een volgend pakket alleen als de afhankelijkheden af zijn.
 
-Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten R3–R13 zijn €0 extra, mits het Strava-abonnement al actief is (verplicht voor API-toegang sinds juni 2026; controleren in R4).
+Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten R3–R13 zijn €0 extra, want het verplichte Strava-abonnement heeft Yorick al en houdt hij (bevestigd 25 december 2026).
 
 | Volgorde | Pakket | Meerwaarde | Complexiteit | Kosten | Afhankelijk van |
 |---|---|---|---|---|---|
@@ -58,7 +58,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 
 ### R4 — Strava en Oura aantoonbaar werkend (fase 1)
 - **Doel:** zichtbaar bewijs dat beide koppelingen werken, en een melding als ze stoppen.
-- **Werk:** Strava verbinden en testen; per bron in Meer "laatst gelukt" en "laatste fout" tonen; Oura-fouten niet meer stil; bij Strava 429 later opnieuw proberen; Strava-abonnement controleren.
+- **Werk:** Strava verbinden en testen; per bron in Meer "laatst gelukt" en "laatste fout" tonen; Oura-fouten niet meer stil; bij Strava 429 later opnieuw proberen.
 - **Klaar als:** 7 dagen achter elkaar elke training binnen 10 minuten na afvinken gekoppeld; Oura elke ochtend binnen; een geforceerde fout (verkeerd secret) verschijnt binnen één ophaalronde in Meer.
 - **Tests:** eenheidstest voor de foutstatus; handmatige checklist van 7 dagen; vergelijking aantallen app tegen Strava-connector.
 
@@ -77,7 +77,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 
 ### R7 — Voorwaardentoets AI-verwerking (fase 1, poort voor R11)
 - **Doel:** zeker weten welke data naar een taalmodel mag.
-- **Werk:** de actuele [Strava API Policy](https://www.strava.com/legal/api_policy) en [Oura API- en MCP-overeenkomst](https://cloud.ouraring.com/legal/api-agreement) zelf lezen en de relevante passages vastleggen; zo nodig schriftelijk navragen. Tot dan: AI alleen via officiële koppelingen (Strava-connector; voor Oura de officiële MCP-server, als die gratis is). Oura-API-data voorlopig uit de zondagexport, of Yorick besluit anders.
+- **Werk:** de actuele [Strava API Policy](https://www.strava.com/legal/api_policy) en [Oura API- en MCP-overeenkomst](https://cloud.ouraring.com/legal/api-agreement) zelf lezen en de relevante passages vastleggen; zo nodig schriftelijk navragen. Tot dan: AI alleen via officiële koppelingen (Strava-connector; voor Oura de officiële MCP-server, als die gratis is). Oura-waarden blijven in de zondagexport (besluit Yorick, 25 december 2026); geen nieuwe automatische stroom.
 - **Klaar als:** per bron staat vast wat mag (met citaat en datum); `exportText` volgt dat; een test controleert dat de export niets bevat wat niet mag.
 
 ### R8 — Strava-data benutten (fase 2)
@@ -103,7 +103,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Klaar als:** de export blijft onder ±4.000 tekens zonder dagdetails; een test controleert inhoud en uitsluitingen; Yorick heeft één zondag met de nieuwe export gewerkt en goedgekeurd.
 
 ### R12 — Voeding en Apple Health als toekomst (alleen documentatie)
-- Geen bouw. Voeding loggen blijft geschrapt (v4.60) tot Yorick anders beslist. Apple Health hoort bij fase 5 (native). Open optie, alleen op verzoek: een kleine voedingsoefening bij duurtrainingen > 2 uur (gram koolhydraten per uur, maag 1–5) richting Mozart.
+- Geen bouw. Voeding loggen komt niet in de webapp en wacht op Apple Health in fase 5, native (besluit Yorick, 25 december 2026). Voedingsadvies in de coachteksten blijft.
 
 ### R13 — Webapp afronden, testen en optimaliseren (fase 3)
 - Zie fase 3 hieronder. **Klaar als:** releasetest groen in Chromium en WebKit; handmatige test op Yoricks iPhone (beginscherm-app) van alle schermen; geen openstaande fouten met prioriteit hoog; documentatie in `ONDERHOUD.md` bij; Yorick keurt fase 3 goed. Pas daarna, en na toestemming, fase 4.
@@ -161,15 +161,19 @@ De werkpakketten hierboven vullen fase 1 (R3–R7), fase 2 (R8–R12) en fase 3 
 1. **Volgorde:** akkoord (25 dec). Yorick wil eerst de webapp zelf verbeteren; R3 en verder starten pas als hij dat aangeeft.
 2. **Git-geschiedenis (R3):** repo privé maken plus een nieuwe openbare repo met dezelfde naam, of geschiedenis herschrijven?
 3. **Startdatum geschiedenis (R5):** voorstel 1 januari 2024.
-4. **Oura in de zondagexport (R7):** besloten 25 dec: blijft voorlopig in de export.
-5. **Voeding:** loggen blijft geschrapt (v4.60). De kleine voedingsoefening bij lange duurtrainingen alleen als Yorick erom vraagt.
-6. **AI in de app zelf:** niet gepland. Kost geld per gebruik en valt onder de voorwaarden van R7.
+4. **AI in de app zelf:** niet gepland. Kost geld per gebruik en valt onder de voorwaarden van R7.
+
+## Genomen beslissingen
+
+- **25 december 2026, voeding:** geen registratie in de webapp, ook geen kleine voedingsoefening. Wacht op Apple Health (fase 5).
+- **25 december 2026, Strava:** het abonnement is er al en blijft. De koppeling geeft geen extra kosten.
+- **25 december 2026, zondagexport:** Oura-waarden blijven erin. R7 toetst nog wel de voorwaarden.
 
 ## Voorwaarden en kosten van databronnen
 
 Gecontroleerd op 25 december 2026. Voorwaarden veranderen: controleer ze opnieuw vóór elke uitbreiding.
 
-- **Strava:** sinds juni 2026 is voor API-toegang in de Standard-tier een Strava-abonnement nodig ([Strava](https://communityhub.strava.com/insider-journal-9/an-update-to-our-developer-program-13428)). Dat zijn terugkerende kosten als het er niet al is. Volgens secundaire bronnen verbiedt de [API Policy](https://www.strava.com/legal/api_policy) het gebruik van API-data in AI-toepassingen, met de officiële Strava-MCP als uitzondering voor eigen data. De tekst zelf was bij controle niet te openen: nog nalezen.
+- **Strava:** sinds juni 2026 is voor API-toegang in de Standard-tier een Strava-abonnement nodig ([Strava](https://communityhub.strava.com/insider-journal-9/an-update-to-our-developer-program-13428)). Yorick heeft dat al. Volgens secundaire bronnen verbiedt de [API Policy](https://www.strava.com/legal/api_policy) het gebruik van API-data in AI-toepassingen, met de officiële Strava-MCP als uitzondering voor eigen data. De tekst zelf was bij controle niet te openen: nog nalezen.
 - **Oura:** de [API- en MCP-overeenkomst](https://cloud.ouraring.com/legal/api-agreement) (8 juni 2026) staat gebruik met een taalmodel alleen toe via de MCP-server van Oura (§4(d)) en stelt grenzen aan bewaren (§3(m)).
 - **Gevolg:** toets eerst of de huidige en geplande datastroom naar AI hierbinnen past. Bouw tot die tijd geen nieuwe stroom van Strava- of Oura-API-data naar een taalmodel.
 - **AI in de app zelf** via een model-API kost geld per gebruik en vraagt een veilige plek voor de sleutel. Alleen na toestemming.
