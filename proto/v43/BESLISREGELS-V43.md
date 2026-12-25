@@ -22,14 +22,15 @@ Je antwoord: "b1 a b2 a b3 a b4 B b5 b b6 A b7 A b8 A". Daarmee zijn de regels V
 | B2 a | Kwaliteit = `isQuality` | Was al zo. | regels3, vw421 |
 | B3 a | Pijnblokkade per gebied, indeling voorlopig | De tekst in de speler zegt nu "goedgekeurd, indeling voorlopig tot een fysio ernaar kijkt". | reg4_basis, v421 |
 | B4 b | Na 6 keer eerst vragen of de houdtijd 10 s langer mag | Het prototype verlengt niets automatisch, dus hier verandert niets. Dit is een wijziging in productie (`mobLevel`) en komt in de integratie. | n.v.t. |
-| B5 b | Taper voor kuitbelasting: één week | Kuitbelasting (`KUIT_NA` en elke routine met kracht of belastbaarheid) stopt 7 dagen vóór de A-wedstrijd. **Mobiliteit (`MOB_*`) houdt twee weken**; dat stond niet in je vraag, dus heb ik het niet veranderd. | v43: B5b |
+| B5 b | Taper voor kuitbelasting: één week | Kuitbelasting (`KUIT_NA` en elke routine met kracht of belastbaarheid) stopt 7 dagen vóór de A-wedstrijd. Mobiliteit (`MOB_*`) ook: op je aanvullende antwoord ("een week is prima"). | v43: B5b |
 | B6 a | Hard voor kracht en belastbaarheid, waarschuwing voor mobiliteit | Was al zo. | v43 |
-| B7 a | Kuitbelasting uit de drie routines | Uit Enkel & kuit A: tibialis raises en langzame kuitheffen. Uit C: kuitdrop. Uit Onderhoud drukke week: excentrische kuitheffen. In `besluiten43.js`. | v43: B7a |
+| B7 a | Kuitbelasting uit de drie routines | Uit Enkel & kuit A: langzame kuitheffen. Tibialis raises blijft erin (zie hieronder). Uit C: kuitdrop. Uit Onderhoud drukke week: excentrische kuitheffen. In `besluiten43.js`. | v43: B7a |
 | B8 a | Klassen voorlopig gebruiken, vóór integratie laten nakijken | Status in `VW` zegt "klassen voorlopig tot fysio-controle". | v43 |
 
-**Twee dingen om te weten:**
-- Tibialis raises zat in de klasse belastbaarheid en is met B7 ook uit Enkel & kuit A gegaan. Als je die er wel in wilt houden, moet de klasse naar stabiliteit (dat valt onder B8).
-- **Onderhoud, rustige week** bevat ook excentrische kuitheffen en blijft daardoor op de meeste dagen geblokt. Die routine viel niet onder B7. Wil je dezelfde keuze daar, dan zeg je dat.
+**Aanvullend op 24 december:**
+- Taper voor mobiliteit: één week, net als kuitbelasting.
+- Tibialis raises: klasse van kracht naar stabiliteit, en terug in Enkel & kuit A. (Ik schreef eerst dat hij in de klasse belastbaarheid zat; dat was fout, het was kracht.)
+- **Onderhoud, rustige week** houdt de excentrische kuitheffen. Die routine blijft daardoor op de meeste dagen geblokt; dat is zo bedoeld.
 
 ## Nieuw en aangevuld
 

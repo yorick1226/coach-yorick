@@ -2,7 +2,7 @@
    B7a: de kuitbelastingsoefening gaat uit Enkel & kuit A en C en uit Onderhoud, drukke week. Kuitbelasting staat dan alleen in KUIT_NA.
    In productie hoort dezelfde wijziging via de coach in plan.json (routines.MOB_ENKEL_A en MOB_ENKEL_C); dat is integratiefase 6. */
 (function(){
-  const uit = {MOB_ENKEL_A:['tibraise','calfslow'], MOB_ENKEL_C:['calfdrop']};
+  const uit = {MOB_ENKEL_A:['calfslow'], MOB_ENKEL_C:['calfdrop']};   // tibialis raises blijft: klasse stabiliteit (jouw keuze, 24 dec)
   const P = window.PLAN_ROUT || {};
   for(const [id, ks] of Object.entries(uit)) if(P[id]) P[id] = Object.assign({}, P[id], {items: P[id].items.filter(x => !ks.includes(x.k)), b7:ks});
   const O = window.ROUTINES && window.ROUTINES.ONDH_DRUK;

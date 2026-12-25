@@ -70,7 +70,7 @@
   };
   for(const id of ['WU_BERG2','KRACHT_ON','BRICK_T','ZWEM_DROOG','WU_RUNQ','WU_RUNE','WU_LONG','WU_LOWER','WU_UPPER','WU_PLYO','WU_HYROX','WU_BIKE','WU_RACE']) R[id] = Object.assign({}, PLAN);
   R.WU_BERG2.auto = 'de dag vóór 600 hoogtemeters of meer: dan bekijken, en de dag zelf vlak voor vertrek doen';
-  for(const g of ['HEUP','ENKEL','THOR','ACHTER']) for(const v of ['A','B','C']) R['MOB_'+g+'_'+v] = {soort:'mobiliteit', niet:{vandaag:['wedstrijd'], morgen:['lang','wedstrijd']}, voor:['lang'], fase:['taper'], taperDagen:14, herstel:ALLE, auto:null, besluit:'B1a: de dag vóór kwaliteit mag, zoals in productie'};
+  for(const g of ['HEUP','ENKEL','THOR','ACHTER']) for(const v of ['A','B','C']) R['MOB_'+g+'_'+v] = {soort:'mobiliteit', niet:{vandaag:['wedstrijd'], morgen:['lang','wedstrijd']}, voor:['lang'], fase:['taper'], taperDagen:7, herstel:ALLE, auto:null, besluit:'B1a: de dag vóór kwaliteit mag, zoals in productie; taper één week (24 dec)'};
 
   /* ---------- mag deze routine vandaag? ---------- */
   function mag(id, c){ const r = R[id]; const uit = []; if(!r) return {ok:false, redenen:['geen voorwaarden vastgelegd']}; c = c || {};
@@ -113,7 +113,7 @@
      Niet elke 'mobiliteit' is dezelfde belasting. Alleen kracht en belastbaarheid zijn een trainingsprikkel met hersteltijd;
      daarvoor gelden buiten je plan dezelfde harde voorwaarden als voor de kuit- en achillespeesroutine (regel V5, voorstel). */
   const KLAS = {mobiliteit:'bereik', flexibiliteit:'bereik', stabiliteit:'stabiliteit', activatie:'voorbereiding', techniek:'voorbereiding', belastbaarheid:'belastbaarheid', ontspanning:'herstel'};
-  const KL_OVR = {nordic:'kracht', copenhagen:'kracht', slbridge:'kracht', tibraise:'kracht', bandevert:'kracht'};
+  const KL_OVR = {nordic:'kracht', copenhagen:'kracht', slbridge:'kracht', tibraise:'stabiliteit', bandevert:'kracht'};
   const KLNAAM = {bereik:'bewegingsbereik', stabiliteit:'stabiliteit', kracht:'spierkracht', belastbaarheid:'belastbaarheid (pees en excentrisch)', voorbereiding:'voorbereiding en activatie', herstel:'subjectief herstel'};
   /* codes in routines die niet (meer) in de bibliotheek staan: alias uit routines42.js, of een vaste klasse */
   const KL_EXTRA = {drill_a:'voorbereiding', drill_b:'voorbereiding', drill_hb:'voorbereiding', strides:'voorbereiding', bander:'stabiliteit', streamline:'bereik', zitenkel:'bereik'};

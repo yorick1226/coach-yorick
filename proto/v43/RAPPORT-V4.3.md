@@ -9,7 +9,7 @@ Stand 24 december 2026. Alles staat in `proto/v43`. In de productie-app, `plan.j
 3. **De heupbuiger-video heeft een zichtbare fout.** Op weg naar boven gaat de arm vóór het gezicht langs. De leg swings hebben een te stijf steunbeen. Details staan in `PRODUCTIEPLAN-ANIMATIES-V43.md`.
 4. **Het zwarte vlak heb ik in Chromium niet kunnen nabootsen.** De oorzaak is waarschijnlijk dat Safari een video pas bij het afspelen decodeert. Dat is aannemelijk, maar niet op een iPhone vastgesteld. De oplossing (een vaste beginafbeelding onder de video) werkt in Chromium, ook als de video 9 seconden vertraagd binnenkomt. Of hij op jouw iPhone werkt, moet stap B4 uit het acceptatieplan uitwijzen.
 5. **Safari op iOS is niet getest.** Alleen Chromium en WebKitGTK. Het acceptatieplan is daarvoor.
-6. **Enkel & kuit A en C en ONDH_DRUK** bevatten geen kuitbelasting meer (B7a). **Onderhoud, rustige week** nog wel; die viel niet onder je besluit.
+6. **Enkel & kuit A en C en ONDH_DRUK** bevatten geen kuitbelasting meer (B7a). **Onderhoud, rustige week** houdt ze, op jouw keuze. Tibialis raises telt nu als stabiliteit en blijft in Enkel & kuit A.
 
 ## 1 · Coachlogica: één startpoort
 
@@ -56,9 +56,9 @@ Elke oefening, ook in de routines, heeft precies één klasse. De test controlee
 | Klasse | Aantal | Voorbeelden | Prikkel met hersteltijd |
 |---|---|---|---|
 | Bewegingsbereik | 42 | cat-cow, ankle rocks, couch stretch, leg swings | nee |
-| Stabiliteit | 12 | bird dog, side plank, curl-up, dead bug | nee |
+| Stabiliteit | 13 | bird dog, side plank, curl-up, dead bug, tibialis raise (sinds 24 december) | nee |
 | Voorbereiding en activatie | 17 | A-skip, glute bridge, strides, Y-T-W | nee |
-| Spierkracht | 5 | Nordic, Copenhagen, tibialis raise, single-leg bridge | **ja** |
+| Spierkracht | 4 | Nordic, Copenhagen, single-leg bridge, band eversie | **ja** |
 | Belastbaarheid (pees, excentrisch) | 6 | langzame calf raise, calf drop, pogo, step-down, Spanish squat | **ja** |
 | Subjectief herstel | 3 | ademhaling, benen tegen de muur, child's pose | nee |
 
