@@ -1,6 +1,6 @@
 # Roadmap
 
-Vastgelegd op 25 december 2026. De werkregels staan in `CLAUDE.md`, de harde technische regels en de versiegeschiedenis in `ONDERHOUD.md`. Deze repo is openbaar: zet hier geen gezondheidsgegevens, geheimen of persoonlijke details in.
+Vastgelegd op 25 december 2026, bijgewerkt met de data- en API-audit van dezelfde dag. Dit is de enige ontwikkelroadmap. De werkregels staan in `CLAUDE.md`, de harde technische regels en de versiegeschiedenis in `ONDERHOUD.md`. Deze repo is openbaar: zet hier geen gezondheidsgegevens, geheimen of persoonlijke details in.
 
 **Overgang naar een volgende fase:** alleen als de huidige fase voldoende is afgerond én Yorick expliciet toestemming geeft.
 
@@ -8,36 +8,115 @@ Vastgelegd op 25 december 2026. De werkregels staan in `CLAUDE.md`, de harde tec
 
 ## Waar staan we?
 
-**Fase 1 is nog niet aantoonbaar afgerond; een groot deel van fase 2 is al gebouwd.** Dit is afgeleid uit de repo (v4.64.0, 24 december 2026) en nog niet door Yorick bevestigd.
+**Fase 1 loopt.** De data- en API-audit is gedaan op 25 december 2026 (app 4.64.0). Het volledige rapport staat in Yoricks Claude Docs ("Data- en API-audit coach-app"), niet in deze repo: het bevat persoonlijke details. Hieronder alleen de conclusies die de volgorde bepalen.
 
-| Onderdeel | Stand volgens de repo |
+| Onderdeel | Stand na de audit en v4.65 |
 |---|---|
-| Schermen en trainingsschema's | Gebouwd: Vandaag, Plan, Voortgang, Coach, Seizoen, Meer |
-| Hardloopanalyse, belasting, herstel | Gebouwd: onder andere signalen, ijkmomenten en beoordeling per sessie (v4.64) |
-| Krachttraining | Gebouwd: logger, volume per spiergroep, progressie |
-| Strava | Recente activiteiten via het Apps Script (v4.50). Jaargeschiedenis is sinds v4.63 niet meer beschikbaar in de online app; de avondsync staat op pauze |
-| Oura | Gebouwd via het Apps Script: readiness, slaapscore, HRV, rusthartslag, temperatuur. Stress wordt niet opgehaald |
-| Lichaamssamenstelling | Basis: handmatige invoer en import |
-| Voeding | Advies in teksten. Invoer is in v4.60 op verzoek van Yorick weggehaald; geen energiebalans |
-| AI-coaching | Buiten de app, op basis van een export die Yorick zelf plakt. De app zelf rekent met vaste regels |
-| Opslag | `localStorage` plus Google Sheet; er is geen aparte database |
-| Kwaliteit | Releasetest in Chromium en WebKit is verplicht voor publicatie |
+| Beveiliging | Script fail-closed met POST en meerdere sleutels (v4.65). Nog open: de oude `APP_KEY` vervangen, GET dichtzetten, openbare Git-geschiedenis, `plan.json` als openbare reserve |
+| Strava | Recente activiteiten via het Sheet-script (v4.50), maar de koppeling is nog niet aantoonbaar werkend. Avondsync uit, geschiedenis niet online |
+| Oura | Werkt. 5 waarden uit 3 endpoints; HRV en rusthartslag tellen niet mee in het dagadvies; fouten blijven stil |
+| Drempels | Tegenstrijdig: drie verschillende FTP's, hartslagzones in Strava geschat uit leeftijd, tempozones uit een voorspelde 5 km |
+| Analyses | Veel aanwezig (belasting, intervallen, kracht), maar op gemiddelden en zonder genoeg geschiedenis. Fitheid (CTL) wordt nu te laag berekend, zonder waarschuwing |
+| AI-coaching | Buiten de app. Export zonder Strava-API-data (v4.65); Oura-API-data zit er nog in |
+| Voeding | Loggen bewust geschrapt (v4.60) |
+
+## Werkpakketten in uitvoeringsvolgorde
+
+Eén lijst voor al het ontwikkelwerk. Werkpakketten heten R1, R2, …; R1 en R2 zijn klaar. Elk pakket is pas af als alle punten onder "Klaar als" aantoonbaar gelden **én** Yorick het heeft goedgekeurd. Begin aan een volgend pakket alleen als de afhankelijkheden af zijn.
+
+Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten R3–R13 zijn €0 extra, mits het Strava-abonnement al actief is (verplicht voor API-toegang sinds juni 2026; controleren in R4).
+
+| Volgorde | Pakket | Meerwaarde | Complexiteit | Kosten | Afhankelijk van |
+|---|---|---|---|---|---|
+| ✓ | R1 Beoordelingsmodel (v4.64) | — | — | — | — |
+| ✓ | R2 Privé dataroute (v4.65) | — | — | — | — |
+| 1 | R3 Beveiliging en privacy afronden | hoog | laag tot middel | €0 | R2 |
+| 2 | R4 Strava en Oura aantoonbaar werkend | hoog | laag | €0 | R3 (nieuwe sleutel) |
+| 3 | R5 Trainingsgeschiedenis herstellen, privé | hoog | middel | €0 | R4 |
+| 4 | R6 Drempels: één bron per waarde | hoog | laag | €0 | R5 (voor voorstellen uit historie) |
+| 5 | R7 Voorwaardentoets AI-verwerking | middel (risico) | laag | €0 | — |
+| 6 | R8 Strava-data benutten | hoog | middel | €0 | R4, R6 |
+| 7 | R9 Oura-data benutten | middel | laag tot middel | €0 | R4 |
+| 8 | R10 Analyses: belasting, lopen, conditie, intervallen, kracht, herstel | hoog | middel tot hoog | €0 | R5, R6, R8, R9 |
+| 9 | R11 Weekrapport voor de coach | middel | laag tot middel | €0 | R7, R10 |
+| 10 | R12 Voeding en Apple Health vastleggen als toekomst | laag | laag (alleen documentatie) | €0 | — |
+| 11 | R13 Webapp afronden, testen en optimaliseren (= fase 3) | hoog | middel | €0 | R3–R11 |
+| 12 | Native iPhone-app (fase 4 en verder) | — | hoog | mogelijk, zie onder | R13 + expliciete toestemming |
+
+**Afwijking van de volgorde die Yorick gaf:** de voorwaardentoets (zijn punt 9) staat vóór de analyses en het weekrapport. Data in de app gebruiken mag zonder toets; data naar een taalmodel sturen niet. R7 is klein en blokkeert R11, dus het hoort eerder.
+
+### R3 — Beveiliging en privacy afronden (fase 1)
+- **Doel:** geen bruikbare geheimen of gezondheidsgegevens meer openbaar of in oude sleutels.
+- **Werk:**
+  1. Nieuwe sleutel per toestel in `APP_KEYS`; de huidige `APP_KEY` vervangen (die is buiten het script gedeeld). Yorick doet dit in de scripteigenschappen; de app krijgt de nieuwe sleutel via Meer.
+  2. Alle toestellen op ≥ 4.65, daarna `NO_GET = 1`.
+  3. Openbare Git-geschiedenis (besluit M3/M4). Voorstel, nog niet besloten: de huidige repo privé maken en hernoemen, en een nieuwe openbare repo met dezelfde naam maken met alleen de app-schil. Zo blijven het webadres, de opslag op je telefoon (zelfde herkomst) en de OAuth-adressen gelijk. Alternatief: geschiedenis herschrijven; dat laat kopieën en caches staan. Let op: GitHub Pages vanaf een privé repo vraagt een betaald abonnement (controleren), daarom twee repo's.
+  4. `plan.json` (openbare reserve) en de bronbestanden naar de privé repo (stap uit v4.65).
+  5. Back-up: maandelijkse back-upcode plus de Sheet als tweede plek; herstel één keer echt proberen.
+- **Klaar als:** een verzoek met de oude sleutel wordt geweigerd; een GET wordt geweigerd; de openbare repo en `raw.githubusercontent.com` tonen geen `strava.json`, `plan.json`-geschiedenis of `sync/`; een geheimenscan (gratis, bijvoorbeeld gitleaks) over de openbare repo vindt niets; herstel op een leeg toestel geeft dezelfde aantallen sets, checks en duurlogs.
+- **Tests:** releasetest; CI-job `controle` (404's) uitgebreid met de nieuwe repo; handmatige test met oude en nieuwe sleutel.
+
+### R4 — Strava en Oura aantoonbaar werkend (fase 1)
+- **Doel:** zichtbaar bewijs dat beide koppelingen werken, en een melding als ze stoppen.
+- **Werk:** Strava verbinden en testen; per bron in Meer "laatst gelukt" en "laatste fout" tonen; Oura-fouten niet meer stil; bij Strava 429 later opnieuw proberen; Strava-abonnement controleren.
+- **Klaar als:** 7 dagen achter elkaar elke training binnen 10 minuten na afvinken gekoppeld; Oura elke ochtend binnen; een geforceerde fout (verkeerd secret) verschijnt binnen één ophaalronde in Meer.
+- **Tests:** eenheidstest voor de foutstatus; handmatige checklist van 7 dagen; vergelijking aantallen app tegen Strava-connector.
+
+### R5 — Trainingsgeschiedenis herstellen, privé (fase 1)
+- **Doel:** maanden- en jaargeschiedenis terug, zonder openbaar bestand.
+- **Werk:** het Sheet-script haalt in delen (geplande trigger, binnen de rate limits) alle activiteiten vanaf een afgesproken startdatum op naar tabblad `strava`, ronden in kleine porties; eenmalig de bestaande `strava.json` (met verzegelde hartslag) inlezen; de app haalt geschiedenis via POST met sleutel. Vervangt de eerder genoemde FIT-import; die blijft alleen een optie voor data die Strava niet heeft.
+- **Besluit nodig:** startdatum (voorstel: 1 januari 2024).
+- **Klaar als:** aantal activiteiten per maand in de Sheet = aantal volgens de Strava-connector; records, loopefficiëntie en fitheid (CTL) zijn weer gevuld; CTL wijkt hooguit 5% af van een controleberekening; niets hiervan staat online (CI-check).
+- **Tests:** telling per maand; releasetest met een geanonimiseerde testset in `tests/`.
+
+### R6 — Drempels: één bron per waarde (fase 1)
+- **Doel:** zones en beoordelingen op bevestigde waarden.
+- **Werk:** overzicht in Meer van FTP, LTHR, drempeltempo, rustig-grens en maximale hartslag: waarde, bron, datum, status (bevestigd / voorstel). De app neemt nooit zelf een waarde over; een afwijking tussen bronnen geeft een melding. Voorstellen uit wedstrijden of tests komen als voorstel. Testmomenten (bijvoorbeeld de Vondelparkloop op 17 jan, een FTP-test op de KICKR) plant de coach in het trainingsschema.
+- **Klaar als:** elke drempel heeft één bevestigde waarde met datum en methode; app en Strava gebruiken dezelfde waarden nadat Yorick ze heeft bevestigd; een conflict geeft een zichtbare melding.
+- **Tests:** eenheidstest conflictdetectie; geen automatische overname.
+
+### R7 — Voorwaardentoets AI-verwerking (fase 1, poort voor R11)
+- **Doel:** zeker weten welke data naar een taalmodel mag.
+- **Werk:** de actuele [Strava API Policy](https://www.strava.com/legal/api_policy) en [Oura API- en MCP-overeenkomst](https://cloud.ouraring.com/legal/api-agreement) zelf lezen en de relevante passages vastleggen; zo nodig schriftelijk navragen. Tot dan: AI alleen via officiële koppelingen (Strava-connector; voor Oura de officiële MCP-server, als die gratis is). Oura-API-data voorlopig uit de zondagexport, of Yorick besluit anders.
+- **Klaar als:** per bron staat vast wat mag (met citaat en datum); `exportText` volgt dat; een test controleert dat de export niets bevat wat niet mag.
+
+### R8 — Strava-data benutten (fase 2)
+- **Doel:** alleen velden die de training beter maken.
+- **Werk:** maximale hartslag, cadans, wedstrijdtype (`workout_type`), tijd in zones per activiteit (`/activities/{id}/zones`, of berekend uit streams), kilometersplits, hardloopvermogen. Bewust niet: GPS, segmenten, kudos, materiaal.
+- **Klaar als:** elk nieuw veld wordt in minstens één analyse of beoordeling gebruikt (anders niet ophalen); verzoeken per dag blijven onder 25% van de limiet; geen nieuw veld in de openbare repo.
+
+### R9 — Oura-data benutten (fase 2)
+- **Doel:** herstel beter meten met wat de huidige scope al geeft.
+- **Werk:** slaapduur en -fasen, slaapefficiëntie, readiness-factoren (HRV-balans, herstelindex), daytime stress, veerkracht. HRV- en rust-HF-trend (7 dagen tegen je 60-dagen-basis) meewegen in het dagadvies. Niet nu: SpO2 (nieuwe scope), VO2max en vaatleeftijd (schattingen zonder trainingswaarde), stappen (dubbel met training).
+- **Klaar als:** het dagadvies toont welke waarden meewegen en uit welke bron; ontbrekende waarden geven "onvoldoende gegevens", geen gok; eigen invoer gaat altijd voor.
+
+### R10 — Analyses optimaliseren (fase 2)
+- **Belasting:** tijd-in-zone-belasting (TRIMP) naast sRPE; monotonie en strain (Foster); waarschuwing bij te korte geschiedenis.
+- **Lopen en conditie:** loopefficiëntie en HF-drift in de app zelf; tijd in zones per sessie.
+- **Intervallen:** tempo en hartslag per herhaling, verval over de herhalingen.
+- **Kracht:** secundaire spiergroepen, plateaudetectie per oefening, volume inclusief afgevinkte blokken.
+- **Slaap, stress, herstel:** trends naast het dagadvies.
+- **Klaar als:** elke berekening heeft een formule en bron in `ONDERHOUD.md`, een eenheidstest met vaste invoer en uitkomst, en een label gemeten / berekend / geschat in de app.
+
+### R11 — Weekrapport voor de coach (fase 2)
+- **Werk:** trends over 4 en 12 weken, belasting (CTL/ATL/vorm), herstel (HRV, rust-HF, slaap tegen basis), lichaamssamenstelling (laatste meting en verschil), datakwaliteit. Alleen wat R7 toestaat.
+- **Klaar als:** de export blijft onder ±4.000 tekens zonder dagdetails; een test controleert inhoud en uitsluitingen; Yorick heeft één zondag met de nieuwe export gewerkt en goedgekeurd.
+
+### R12 — Voeding en Apple Health als toekomst (alleen documentatie)
+- Geen bouw. Voeding loggen blijft geschrapt (v4.60) tot Yorick anders beslist. Apple Health hoort bij fase 5 (native). Open optie, alleen op verzoek: een kleine voedingsoefening bij duurtrainingen > 2 uur (gram koolhydraten per uur, maag 1–5) richting Mozart.
+
+### R13 — Webapp afronden, testen en optimaliseren (fase 3)
+- Zie fase 3 hieronder. **Klaar als:** releasetest groen in Chromium en WebKit; handmatige test op Yoricks iPhone (beginscherm-app) van alle schermen; geen openstaande fouten met prioriteit hoog; documentatie in `ONDERHOUD.md` bij; Yorick keurt fase 3 goed. Pas daarna, en na toestemming, fase 4.
 
 ## Fases
 
-### Fase 1 — Audit en optimalisatie (loopt)
-- Bestaande architectuur begrijpen
-- Strava- en Oura-integraties auditen
-- Beschikbare en ontbrekende data identificeren
-- Technische problemen oplossen
+De werkpakketten hierboven vullen fase 1 (R3–R7), fase 2 (R8–R12) en fase 3 (R13).
 
-### Fase 2 — Webapp afronden (deels gebouwd)
-- Alle kernfunctionaliteiten voltooien
-- Trainings- en prestatieanalyses optimaliseren
-- AI-coaching verbeteren
-- Voeding en lichaamssamenstelling uitwerken
-- Gebruikerservaring optimaliseren
-- Datakwaliteit en synchronisatie verbeteren
+### Fase 1 — Audit en fundament (loopt)
+- Audit gedaan (25 dec); beveiliging, synchronisatie, geschiedenis, drempels en voorwaarden: R3–R7
+
+### Fase 2 — Webapp afronden
+- Data benutten, analyses, weekrapport, toekomst vastleggen: R8–R12
 
 ### Fase 3 — Stabiliteit en kwaliteitscontrole
 - Uitgebreid testen
@@ -79,11 +158,12 @@ Vastgelegd op 25 december 2026. De werkregels staan in `CLAUDE.md`, de harde tec
 
 ## Open beslissingen voor Yorick
 
-1. **Fase:** klopt de vaststelling hierboven, en welke punten sluiten fase 1 af?
-2. **Voeding:** fase 2 noemt voeding uitwerken, maar loggen is in v4.60 bewust geschrapt. Dat besluit blijft gelden tot Yorick anders beslist. Een optie is wachten op Apple Health (fase 5).
-3. **Jaargeschiedenis:** hoe komt die terug in de app zonder openbare bestanden? `ONDERHOUD.md` (v4.63) noemt een FIT-import.
-4. **Git-geschiedenis:** oudere versies van databestanden staan nog in de openbare geschiedenis. Opschonen is een apart besluit.
-5. **AI-coaching:** welke route past binnen de voorwaarden van de databronnen en het budget van €0? Zie hieronder.
+1. **Volgorde:** akkoord met R3–R13 zoals hierboven, inclusief R7 vóór R11?
+2. **Git-geschiedenis (R3):** repo privé maken plus een nieuwe openbare repo met dezelfde naam, of geschiedenis herschrijven?
+3. **Startdatum geschiedenis (R5):** voorstel 1 januari 2024.
+4. **Oura in de zondagexport (R7):** tot de toets eruit, of laten staan op eigen risico?
+5. **Voeding:** loggen blijft geschrapt (v4.60). De kleine voedingsoefening bij lange duurtrainingen alleen als Yorick erom vraagt.
+6. **AI in de app zelf:** niet gepland. Kost geld per gebruik en valt onder de voorwaarden van R7.
 
 ## Voorwaarden en kosten van databronnen
 
