@@ -34,7 +34,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 | 2 | R4 Strava en Oura aantoonbaar werkend | hoog | laag | €0 | R3 (nieuwe sleutel) |
 | 3 | R5 Trainingsgeschiedenis herstellen, privé | hoog | middel | €0 | R4 |
 | 4 | R6 Drempels: één bron per waarde | hoog | laag | €0 | R5 (voor voorstellen uit historie) |
-| 5 | R7 Voorwaardentoets AI-verwerking | middel (risico) | laag | €0 | — |
+| ✓ | R7 Voorwaardentoets AI-verwerking (v4.66.2) | middel (risico) | laag | €0 | — |
 | 6 | R8 Strava-data-engine | hoog | middel | €0 | R4, R6 |
 | 7 | R9 Oura-herstel-engine | middel | laag tot middel | €0 | R4 |
 | 8 | R10 Persoonlijke baselines | hoog | middel | €0 | R5, R9 |
@@ -91,7 +91,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
   - **Oura API and MCP Agreement, ingangsdatum 8 juni 2026.** §4(d): "To the extent you seek to use any Oura Data or User Data in connection with a large language model, you may … access and process such Oura Data or User Data solely through the MCP Server" en "You shall not use … the Oura API to … prompt, or otherwise provide input or data to any AI Model". User Data omvat ook "all data derived from or based upon such data" (§1). Gevolg: de Oura-waarden in de zondagexport (readiness, slaap, HRV, rust-HF uit de Oura-API) **botsen met §4(d)**. Dat staat haaks op het besluit van 25 december om Oura in de export te houden; dat besluit is aan Yorick. Wat je zelf invult in de ochtendcheck is geen Oura-data.
   - **Besluit Yorick (25 december 2026, na het lezen van §4(d)):** Oura-waarden blijven in de zondagexport. Bewust gekozen risico; mogelijk gevolg volgens §4(e): Oura kan de API-toegang intrekken. Geen nieuwe Oura-stroom naar een taalmodel erbij.
   - **Besluit Yorick (25 december 2026):** Strava maximaal blijven gebruiken. In de app alle Strava-data die in een berekening, beoordeling of advies meetelt (R8); AI-coaching over Strava via de officiële Strava-connector (§3.5). Geen navraag over §5.4. Alleen de export naar een taalmodel blijft zonder Strava-data (§5.3).
-  - **Nog open voor afronding R7:** Yorick keurt goed.
+  - **Afgerond:** goedgekeurd door Yorick op 25 december 2026 (v4.66.2).
 
 ### Uitgangspunten voor R8–R16 (requirements "Advanced Hybrid Performance & Coaching Engine", 25 dec)
 
