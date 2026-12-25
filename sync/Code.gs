@@ -66,7 +66,7 @@ function route_(q) {
   if (q.strava_cfg) return json_({ client_id: props_().getProperty('STRAVA_CLIENT_ID') || '', connected: !!props_().getProperty('STRAVA_REFRESH') });
   if (q.strava_code) return json_(stravaConnect_(q.strava_code));
   if (q.strava) return json_(stravaPull_(Number(q.days) || 10));
-  if (q.oura) { try { ouraSync(); } catch (err) {} return json_(ouraRows_(Number(q.days) || 21)); }
+  if (q.oura) { try { ouraSync(); } catch (err) {} const o = ouraRows_(Number(q.days) || 21); o.status = status_('OURA'); return json_(o); }   // v4.66.3: fout niet meer stil
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const out = {};
   ss.getSheets().forEach(sh => {
@@ -122,14 +122,22 @@ function ouraAccess_() {
 function ouraGet_(path, start, end) {
   const r = UrlFetchApp.fetch(OURA_API + '/v2/usercollection/' + path + '?start_date=' + start + '&end_date=' + end,
     { headers: { Authorization: 'Bearer ' + ouraAccess_(), 'User-Agent': 'CoachYorick/1.0' }, muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return [];
+  if (r.getResponseCode() !== 200) throw new Error('Oura ' + path + ' ' + r.getResponseCode());   // v4.66.3: niet meer stil leeg
   return JSON.parse(r.getContentText()).data || [];
 }
+/* v4.66.3 (R4): per bron 'laatst gelukt' en 'laatste fout' in een scripteigenschap, zodat ook fouten van de geplande taak in de app zichtbaar worden */
+function status_(src) { try { return JSON.parse(props_().getProperty(src + '_STATUS') || '{}'); } catch (err) { return {}; } }
+function setStatus_(src, err) { const s = status_(src), now = Date.now();
+  if (err) { s.err = String(err.message || err).slice(0, 200); s.errTs = now; } else { s.ok = now; delete s.err; delete s.errTs; }
+  props_().setProperty(src + '_STATUS', JSON.stringify(s)); return s; }
 function iso_(d) { return Utilities.formatDate(d, 'Europe/Amsterdam', 'yyyy-MM-dd'); }
 
 /** Haalt readiness, slaapscore, HRV en rust-HF op en zet ze in tabblad 'oura' (één rij per dag). */
 function ouraSync(days) {
   const P = props_(); if (!P.getProperty('OURA_REFRESH') && !P.getProperty('OURA_ACCESS')) return;
+  try { ouraSyncRun_(days); setStatus_('OURA'); } catch (err) { setStatus_('OURA', err); throw err; }
+}
+function ouraSyncRun_(days) {
   const end = new Date(Date.now() + 864e5), start = new Date(Date.now() - (days || 3) * 864e5);
   const s = iso_(start), e = iso_(end), by = {};
   const row = d => (by[d] = by[d] || { day: d });
@@ -156,7 +164,7 @@ function installOuraTrigger() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'ouraCron').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('ouraCron').timeBased().everyMinutes(30).create();
 }
-function ouraCron() { const h = Number(Utilities.formatDate(new Date(), 'Europe/Amsterdam', 'H')); if (h >= 5 && h < 12) ouraSync(3); }
+function ouraCron() { const h = Number(Utilities.formatDate(new Date(), 'Europe/Amsterdam', 'H')); if (h >= 5 && h < 12) { try { ouraSync(3); } catch (err) {} } }   // fout staat in OURA_STATUS
 
 /* ================= Strava (direct na afvinken) =================
  * Strava-API-app (strava.com/settings/api): Authorization Callback Domain = yorick1226.github.io
@@ -195,7 +203,7 @@ function stravaAccess_() {
 }
 function stravaGet_(path) {
   const r = UrlFetchApp.fetch(STRAVA_API + '/api/v3/' + path, { headers: { Authorization: 'Bearer ' + stravaAccess_() }, muteHttpExceptions: true });
-  if (r.getResponseCode() === 429) throw new Error('Strava: te veel verzoeken, probeer het over 15 minuten opnieuw');
+  if (r.getResponseCode() === 429) { const e = new Error('Strava: te veel verzoeken (429), de app probeert het over 15 minuten opnieuw'); e.retry = 900; throw e; }
   if (r.getResponseCode() !== 200) throw new Error('Strava ' + r.getResponseCode());
   return JSON.parse(r.getContentText());
 }
@@ -231,13 +239,13 @@ function stravaPull_(days) {
         lapCalls++;
         try { const L = stravaGet_('activities/' + a.id + '/laps');
           if (L.length > 1) o.laps = L.map(l => { const x = { m: Math.round(l.distance), sec: l.elapsed_time, mv: l.moving_time }; if (l.average_heartrate) x.hr = Math.round(l.average_heartrate); return x; });
-        } catch (err) {}
+        } catch (err) { if (err.retry) lapCalls = 99; }   // 429: ronden de volgende keer
       }
       const vals = ["'" + o.id, JSON.stringify(o), new Date()];
       if (old) sh.getRange(old.i + 2, 1, 1, 3).setValues([vals]); else sh.appendRow(vals);
       return o;
     });
-    return { connected: true, acts: acts, ts: Date.now() };
-  } catch (err) { return { connected: true, error: String(err.message || err), acts: [] }; }
+    return { connected: true, acts: acts, ts: Date.now(), status: setStatus_('STRAVA') };
+  } catch (err) { const o = { connected: true, error: String(err.message || err), acts: [], status: setStatus_('STRAVA', err) }; if (err.retry) o.retry = err.retry; return o; }
   finally { lock.releaseLock(); }
 }

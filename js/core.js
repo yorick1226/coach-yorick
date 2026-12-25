@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.66.2';
+const APP_VERSION = '4.66.3';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -111,10 +111,22 @@ async function sheetGet(params, url, key){ const own = !url || url === S.setting
   return (await fetch(sheetU(params, url, key))).json(); }
 async function restoreFromSheet(url, key){ const d = await sheetGet('all=1', url, key); if(d && d.error) throw new Error(d.error);
   const o = fromSheet(d); try { localStorage.setItem(KEY+'.undo', JSON.stringify(S)); } catch(_){} o.settings = Object.assign({}, S.settings, {sheetUrl:url, sheetKey:key||''}); S = o; save(); return S; }
+/* v4.66.3 (R4): per koppeling 'laatst gelukt' en 'laatste fout', in S.settings (niet in de Sheet-wachtrij). Geen stille fouten. */
+function linkOk(src, extra){ const st = S.settings; st[src+'Last'] = Date.now(); st[src+'Err'] = ''; st[src+'ErrTs'] = 0; Object.assign(st, extra||{}); save(); }
+function linkErr(src, msg, extra){ const st = S.settings; st[src+'Err'] = String(msg || 'onbekende fout').slice(0, 160); st[src+'ErrTs'] = Date.now(); Object.assign(st, extra||{}); save(); }
+/* script-status (v4.66.3 en nieuwer): fout van de geplande taak die nieuwer is dan de laatste geslaagde ronde */
+const scriptErr = s => s && s.err && (s.errTs||0) > (s.ok||0) ? s.err : '';
+function linkInfo(src, now){ const st = S.settings, t = now || Date.now(), last = st[src+'Last']||0, err = st[src+'Err'] ? {m:st[src+'Err'], ts:st[src+'ErrTs']||0} : null;
+  const o = {last, err, bad: !!err && err.ts >= last, wait: src === 'strava' && (st.stravaRetryAt||0) > t ? st.stravaRetryAt : 0};
+  if(src === 'oura'){ o.day = st.ouraDay || ''; o.stale = !!st.oura && last > 0 && !o.bad && o.day && o.day < addDays(today(), -1); }
+  return o; }
 async function ouraPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.oura || !navigator.onLine) return;
   const last = Number(sessionStorage.getItem('ouraPull')||0); if(!force && Date.now()-last < 20*60000) return; sessionStorage.setItem('ouraPull', Date.now());
-  try { const d = await sheetGet('oura=1&days=21'); if(d && d.error){ toast('Sheet: '+d.error); return null; } S.settings.ouraLast = Date.now();
-    const n = applyOura(d.days); save(); if(n && typeof rerender==='function') rerender(); return d; } catch(e){ return null; } }
+  let d; try { d = await sheetGet('oura=1&days=21'); } catch(e){ linkErr('oura', 'je Sheet-script is niet bereikbaar'); return null; }
+  if(!d || d.error){ linkErr('oura', 'Sheet: '+(d && d.error || 'leeg antwoord')); return null; }
+  const n = applyOura(d.days), day = (d.days||[]).reduce((p, o) => o.day && (o.rd != null || o.sl != null) && o.day > p ? o.day : p, S.settings.ouraDay || '');
+  const se = scriptErr(d.status); if(se) linkErr('oura', (/^oura/i.test(se) ? '' : 'Oura: ')+se, {ouraDay: day, ouraLast: Date.now()}); else linkOk('oura', {ouraDay: day});
+  if(n && typeof rerender==='function') rerender(); return d; }
 /* ---------- Strava direct (via je Sheet-script; secret en tokens staan alleen in het script) ----------
    Na afvinken haalt de app je laatste activiteiten op en voegt ze samen met strava.json (avondsync, repo).
    Live-data (met leesbare hartslag) staat alleen in localStorage onder KEY+'.strava' en in je eigen Sheet, nooit in de repo. */
@@ -132,14 +144,19 @@ async function stravaCfg(){ const d = await sheetGet('strava_cfg=1'); if(d && d.
 async function stravaAuthUrl(){ const d = await stravaCfg(); if(!d.client_id) throw new Error('STRAVA_CLIENT_ID ontbreekt in je script');
   const st = Math.random().toString(36).slice(2); sessionStorage.setItem('stravaState', st);
   return 'https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(d.client_id)+'&response_type=code&approval_prompt=auto&scope='+encodeURIComponent('read,activity:read_all')+'&redirect_uri='+encodeURIComponent(APP_URL)+'&state='+st; }
+let stravaRetryT = null;
 async function stravaPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.strava || !navigator.onLine) return null;
+  const wait = (S.settings.stravaRetryAt||0) - Date.now(); if(wait > 0){ stravaRetryLater(wait); return {wait: S.settings.stravaRetryAt}; }   /* v4.66.3: na 429 niet eerder opnieuw */
   const last = Number(sessionStorage.getItem('stravaPull')||0); if(!force && Date.now()-last < 20*60000) return null; sessionStorage.setItem('stravaPull', Date.now());
-  try { const d = await sheetGet('strava=1&days=10'); if(!d || d.error){ S.settings.stravaErr = String(d && d.error || 'onbekend').slice(0, 160); save(); return null; }
-    if(d.connected === false){ S.settings.strava = false; save(); return null; }
-    const keep = liveLoad().filter(a => a.date >= addDays(today(), -21) && !(d.acts||[]).some(x => String(x.id) === String(a.id)));
-    try { localStorage.setItem(STRAVA_LIVE, JSON.stringify(keep.concat(d.acts||[]))); } catch(e){}
-    const n = mergeLive(d.acts); S.settings.stravaLast = Date.now(); S.settings.stravaErr = ''; save();
-    if(n && !force && typeof rerender==='function') rerender(); return {n, acts:d.acts||[]}; } catch(e){ return null; } }
+  let d; try { d = await sheetGet('strava=1&days=10'); } catch(e){ linkErr('strava', 'je Sheet-script is niet bereikbaar'); return null; }
+  if(!d || d.error){ const r = Number(d && d.retry) || 0; linkErr('strava', d && d.error || 'leeg antwoord', r ? {stravaRetryAt: Date.now() + r*1000} : {}); if(r) stravaRetryLater(r*1000); return null; }
+  if(d.connected === false){ S.settings.strava = false; linkErr('strava', 'niet meer verbonden; verbind Strava opnieuw'); return null; }
+  const keep = liveLoad().filter(a => a.date >= addDays(today(), -21) && !(d.acts||[]).some(x => String(x.id) === String(a.id)));
+  try { localStorage.setItem(STRAVA_LIVE, JSON.stringify(keep.concat(d.acts||[]))); } catch(e){}
+  const n = mergeLive(d.acts); linkOk('strava', {stravaRetryAt: 0});
+  if(n && !force && typeof rerender==='function') rerender(); return {n, acts:d.acts||[]}; }
+/* één herhaling, zolang de app open is; anders probeert de app het bij het volgende openen */
+function stravaRetryLater(ms){ if(stravaRetryT) return; stravaRetryT = setTimeout(() => { stravaRetryT = null; stravaPull(true).then(r => { if(r && r.acts && typeof rerender==='function') rerender(); }); }, Math.max(1000, ms) + 2000); }
 /* na afvinken: Strava een paar keer proberen (Garmin → Strava duurt soms even) en dan de evaluatie openen */
 function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) return; const f0 = sessById(sid); if(!f0 || !SPORTMAP[f0.s.t]) return;
   if(f0.date < addDays(today(), -9)) return;

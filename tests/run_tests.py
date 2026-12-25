@@ -72,6 +72,12 @@ R.postBad = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'x', g
 R.write = doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', n:'n1', items:[{kind:'done', id:'s1', ts:1, data:{d:true}}]})}}).t;
 R.legacy = doPost({parameter:{k:'a', n:'n2'}, postData:{contents: JSON.stringify([{kind:'done', id:'s2', ts:1, data:{}}])}}).t;
 R.ack = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:'ack=n1'})}})).ok;
+global.Utilities = {formatDate: d => new Date(d).toISOString().slice(0, 10)};
+global.UrlFetchApp = {fetch: u => u.includes('oauth/token') ? {getResponseCode: () => 401, getContentText: () => 'bad secret'} : u.includes('strava') ? {getResponseCode: () => 429, getContentText: () => ''} : {getResponseCode: () => 200, getContentText: () => '{"data":[]}'}};
+P.OURA_REFRESH = 'r'; P.OURA_CLIENT_ID = 'i'; P.OURA_CLIENT_SECRET = 'fout';
+R.oura = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:'oura=1'})}})).status || {};
+P.STRAVA_REFRESH = 'r'; P.STRAVA_ACCESS = 'x'; P.STRAVA_EXP = String(Date.now() + 36e5);
+R.strava = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:'strava=1'})}}));
 P.NO_GET = '1'; R.noget = J(doGet({parameter:{ping:'1', k:'a'}})).error || '';
 console.log(JSON.stringify(R));
 """
@@ -82,6 +88,8 @@ console.log(JSON.stringify(R));
         R = json.loads(rr.stdout.strip().splitlines()[-1])
         ok("niet beveiligd" in R["open"] and R["keyA"] == 4 and R["keyB"] == 4 and R["bad"] and R["post"] == 4 and R["postBad"], f"script: zonder sleutel dicht, meerdere sleutels, POST met sleutel in de body ({R})")
         ok(R["write"] == "ok" and R["legacy"] == "ok" and R["ack"] is True and "POST" in R["noget"], f"script: schrijven via POST en de oude route, bevestiging, GET uit te zetten ({R})")
+        ok("401" in (R["oura"].get("err") or "") and R["oura"].get("errTs"), f"script R4: Oura-fout (verkeerd secret) komt mee als status, niet meer stil ({R['oura']})")
+        ok(R["strava"].get("retry") == 900 and "429" in R["strava"].get("error", "") and R["strava"].get("status", {}).get("err"), f"script R4: Strava 429 geeft wachttijd en status ({R['strava']})")
     except Exception as e: ok(False, f"script-test: {e} {locals().get('rr') and rr.stderr[:300]}")
     # S1 (v4.62): geen zorgcontext of gemeten hartslag in coachteksten van plan.json (openbare repo)
     def texts(o, key=""):
@@ -260,6 +268,29 @@ def dash_tests(pg):
       [S.done, STRAVA.activities, S.cardio, S.daily, S.sets] = keep; return [ev.verdict, ev.dims.filter(d => d.crit && d.state === 'goed').map(d => d.k)]; })()""")
     ok(r[0] != "Op koers" and not r[1], f"lege week: nooit op koers, geen dimensie op plan zonder gegevens ({r})")
     pg.evaluate("go(() => { ui.tab = 'vandaag'; ui.gdim = null; })")
+
+def r4_tests(pg):
+    """v4.66.3 (R4): koppelingen tonen laatst gelukt en laatste fout; Strava 429 wacht; geen stille fouten."""
+    r = pg.evaluate("""(async () => { const keepS = JSON.stringify(S.settings), keepG = sheetGet, out = {};
+      Object.assign(S.settings, {sheetUrl:'https://example.invalid/exec', strava:true, oura:true, stravaRetryAt:0, stravaErr:'', ouraErr:''}); sessionStorage.clear();
+      sheetGet = async () => ({connected:true, error:'Strava: te veel verzoeken (429)', acts:[], retry:900});
+      await stravaPull(true); out.wait = linkInfo('strava').wait > Date.now() + 800e3; out.bad = linkInfo('strava').bad;
+      let calls = 0; sheetGet = async () => { calls++; return {acts:[]}; }; out.again = (await stravaPull(true)).wait > 0 && calls === 0;
+      clearTimeout(stravaRetryT); stravaRetryT = null;
+      sheetGet = async () => ({connected:true, days:[{day:addDays(today(), -4), rd:70}], status:{ok:1, err:'Oura token 401: bad', errTs:2}});
+      await ouraPull(true); out.oura = S.settings.ouraErr; out.ouraBad = linkInfo('oura').bad;
+      sheetGet = async () => { throw new Error('net'); }; sessionStorage.clear(); await ouraPull(true); out.net = S.settings.ouraErr;
+      sheetGet = async () => ({connected:true, days:[{day:addDays(today(), -4), rd:70}], status:{ok:3}}); sessionStorage.clear(); await ouraPull(true);
+      out.okClear = !S.settings.ouraErr && linkInfo('oura').last > 0; out.stale = linkInfo('oura').stale;
+      S.settings.ouraErr = 'Oura: token 401'; S.settings.ouraErrTs = Date.now() + 5;
+      go(() => { ui.tab = 'meer'; }); await new Promise(r => setTimeout(r, 120));
+      out.shown = !!document.querySelector('[data-lk="oura"] [data-lkerr="1"]') && document.querySelector('[data-lk="oura"]').textContent.includes('token 401');
+      out.strShown = !!document.querySelector('[data-lk="strava"]') && document.querySelector('[data-lk="strava"]').textContent.includes('nieuwe poging');
+      sheetGet = keepG; S.settings = JSON.parse(keepS); save(); go(() => { ui.tab = 'vandaag'; }); return out; })()""")
+    ok(r["wait"] and r["bad"] and r["again"], f"R4: Strava 429 → wachttijd, fout zichtbaar, geen nieuw verzoek voor die tijd ({r})")
+    ok("401" in r["oura"] and r["ouraBad"] and "niet bereikbaar" in r["net"], f"R4: Oura-fout van het script en een onbereikbaar script worden niet stil ingeslikt ({r})")
+    ok(r["okClear"] and r["stale"], f"R4: geslaagde ronde wist de fout; oude Oura-dag geeft een melding ({r})")
+    ok(r["shown"] and r["strShown"], f"R4: Meer toont laatste fout en wachttijd per koppeling ({r})")
 
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
@@ -527,6 +558,7 @@ def features(pg, shots=True, v6=False):
     pg.click('[data-brief="2026-11-17-a"]'); to_prep(pg); ok("ROOD" not in pg.inner_text("#brief") and pg.locator(".ifs .if.hit").count() >= 1, "vooraf: als-dan-regel licht op bij lage readiness/pijn vandaag")
     ok(pg.locator("details#bifs[open]").count() == 1, "als-dan-kaart klapt open als een regel vandaag geldt")
     if v6: dash_tests(pg)
+    r4_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")

@@ -54,6 +54,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Doel:** geen bruikbare geheimen of gezondheidsgegevens meer openbaar of in oude sleutels.
 - **Werk:**
   1. Nieuwe sleutel per toestel in `APP_KEYS`; de huidige `APP_KEY` vervangen (die is buiten het script gedeeld). Yorick doet dit in de scripteigenschappen; de app krijgt de nieuwe sleutel via Meer.
+     - **Stand 25 december 2026:** Yorick heeft `APP_KEY` vervangen door één nieuwe sleutel voor alle toestellen (eenvoudige variant, op advies). Een sleutel per toestel blijft mogelijk via `APP_KEYS`.
   2. Alle toestellen op ≥ 4.65, daarna `NO_GET = 1`.
   3. Openbare Git-geschiedenis (besluit M3/M4). Voorstel, nog niet besloten: de huidige repo privé maken en hernoemen, en een nieuwe openbare repo met dezelfde naam maken met alleen de app-schil. Zo blijven het webadres, de opslag op je telefoon (zelfde herkomst) en de OAuth-adressen gelijk. Alternatief: geschiedenis herschrijven; dat laat kopieën en caches staan. Let op: GitHub Pages vanaf een privé repo vraagt een betaald abonnement (controleren), daarom twee repo's.
   4. `plan.json` (openbare reserve) en de bronbestanden naar de privé repo (stap uit v4.65).
@@ -66,6 +67,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Werk:** Strava verbinden en testen; per bron in Meer "laatst gelukt" en "laatste fout" tonen; Oura-fouten niet meer stil; bij Strava 429 later opnieuw proberen.
 - **Klaar als:** 7 dagen achter elkaar elke training binnen 10 minuten na afvinken gekoppeld; Oura elke ochtend binnen; een geforceerde fout (verkeerd secret) verschijnt binnen één ophaalronde in Meer.
 - **Tests:** eenheidstest voor de foutstatus; handmatige checklist van 7 dagen; vergelijking aantallen app tegen Strava-connector.
+- **Stand v4.66.3 (25 december 2026):** gebouwd: per bron 'laatst gelukt' en 'laatste fout' in Meer (ook fouten van de geplande Oura-taak, via `OURA_STATUS` in het script), Oura-fouten niet meer stil, nieuwste Oura-dag en melding als die achterloopt, na Strava 429 wachten en zelf opnieuw proberen. Eenheidstests voor script en app. Nog te doen door Yorick: nieuw `sync/Code.gs` uitrollen, de geforceerde fout één keer proberen, en de 7-daagse checklist. Pas daarna is R4 af.
 
 ### R5 — Trainingsgeschiedenis herstellen, privé (fase 1)
 - **Doel:** maanden- en jaargeschiedenis terug, zonder openbaar bestand.

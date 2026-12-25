@@ -499,8 +499,8 @@ function v6MeerTop(){ const t = today(), st = S.settings, dx = dailyOf(t), mchk 
       return v6Li('data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+t+'"', on ? '✓' : '▷', r.n.replace('Mobiliteit · ', 'Mobiliteit ').replace(/ \(.*\)/, ''), r.min+' min'+(n ? ', '+n+' keer deze week' : '')+(on ? ', vandaag gedaan' : ''), '▶'); }).join('') + '</section>';
   const sv = STRAVA.updated ? esc(String(STRAVA.updated).replace('T', ' ').slice(0, 16)) : 'onbekend';
   h += '<section class="card v6menu" id="v6links"><h3>Koppelingen</h3>'
-    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⟳</span><span class="v6mt"><b>Strava</b><span class="small">'+(st.strava && st.stravaLast ? 'direct, laatst opgehaald '+esc(ag(st.stravaLast))+'; avondsync '+sv : 'bijgewerkt '+sv+' (elke avond)')+'</span></span></div>'
-    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">◉</span><span class="v6mt"><b>Oura via je Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : st.oura ? 'laatst opgehaald '+esc(ag(st.ouraLast)) : 'uit')+'</span></span></div>'
+    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⟳</span><span class="v6mt"><b>Strava</b><span class="small">'+(st.strava ? linkLine('strava') : 'niet verbonden; strava.json bijgewerkt '+sv)+'</span></span></div>'
+    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">◉</span><span class="v6mt"><b>Oura via je Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : st.oura ? linkLine('oura') : 'uit')+'</span></span></div>'
     + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⇅</span><span class="v6mt"><b>Google Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : S.queue.length ? S.queue.length+' wijziging(en) wachten op sync' : 'alles verstuurd')+'</span></span></div></section>';
   return h; }
 
