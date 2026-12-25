@@ -13,7 +13,7 @@ Gebruiker: Yorick (Nederlands). Antwoord en schrijf UI-teksten in het Nederlands
   - Geen gezondheidsdata in de repo: repo en site zijn openbaar.
 
 ## Structuur
-- `index.html` + `css/app.css` + `js/core.js`, `judge.js`, `views.js`, `v6.js`, `insight.js`, `coach.js`, `checkin.js`, `app.js`. Dit zijn klassieke scripts met gedeelde globale scope; de volgorde in index.html doet ertoe.
+- `index.html` + `css/app.css` + `js/core.js`, `judge.js`, `views.js`, `v6.js`, `insight.js`, `coach.js`, `dash.js`, `checkin.js`, `app.js`. Dit zijn klassieke scripts met gedeelde globale scope; de volgorde in index.html doet ertoe.
 - `plan.json` is het trainingsschema plus oefeningen, seizoen en mijlpalen. Het wordt meestal vanuit de coach-chat bijgewerkt: **altijd eerst `git pull`** voordat je iets wijzigt. **Na elke wijziging `python3 tools/plan_seal.py`** (sinds v4.65 laadt de app het versleutelde `plan.sealed.json`; de test faalt als dat niet bij `plan.json` hoort).
 - `strava.json` werd elke avond bijgewerkt door een geplande taak (commit "Strava-sync"); die staat sinds v4.63 op pauze. Het bestand staat in de repo, maar niet meer op de site. De app haalt recente activiteiten op via `sync/Code.gs`.
 - `ics/` wordt gegenereerd door `python3 tools/build_ics.py` en staat sinds v4.63 niet meer op de site.

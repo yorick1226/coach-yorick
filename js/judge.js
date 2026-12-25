@@ -70,6 +70,8 @@ function strCrits(s){ const out = []; if(!hasEx(s)) return out; let plan = 0, go
     got += tick ? n : Math.min(n, logged.length);
     for(const x of logged) if(x.rir != null) rirs.push([x.rir, e.rir ?? 2]); }
   if(!plan) return out;
+  /* afgevinkt zonder één set te loggen: uitgevoerd, maar hoeveel sets is niet bekend (geen 0) */
+  if(!got && !S.sets.some(x => x.sid === s.id && work(x))){ out.push(crit('Werksets', String(plan), (S.done[s.id]||{}).d ? 'niet gelogd' : 'geen', (S.done[s.id]||{}).d ? 'onbekend' : 'nee', (S.done[s.id]||{}).d ? 'afgevinkt zonder sets te loggen' : 'logger en afgevinkte blokken')); return out; }
   const r = got/plan; out.push(crit('Werksets', String(plan), String(got), r >= 0.9 ? 'ja' : r >= 0.5 ? 'deels' : 'nee', 'logger en afgevinkte blokken'));
   if(rirs.length){ const ok = rirs.filter(([v, t]) => Math.abs(v - t) <= 1).length;
     out.push(crit('RIR', 'doel ± 1', ok+' van '+rirs.length+' sets', ok >= rirs.length*0.8 ? 'ja' : 'deels', 'gelogde RIR')); }

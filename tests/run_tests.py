@@ -235,6 +235,32 @@ def judge_tests(pg):
     ok(r["tickNoData"] in ("onbekend", "nee", "deels"), f"afgevinkt zonder meting: doel niet als bereikt of 'geen doel' ({r['tickNoData']})")
     ok(all(not x[0] for x in r["reviews"]) and all(x[1] != "Geen aandachtspunten" or x[2] > 0 for x in r["reviews"]), f"weekevaluatie zonder app-cijfer, geen positieve kop zonder pluspunten ({len(r['reviews'])} weken)")
 
+def dash_tests(pg):
+    """v4.66 (R3): Coach in één blik en Performance Compass. Getallen uit dezelfde bronnen als de rest van de app."""
+    pg.evaluate("go(() => { ui.tab = 'coach'; ui.gdim = null; })"); pg.wait_for_timeout(150)
+    has = pg.evaluate("!!document.getElementById('v6dash')")
+    if not has:
+        ok(pg.evaluate("!weekByStart(mondayOf(today())) || !weekToDate(mondayOf(today()), today()).sess[2]"), "coach: geen dashboard als deze week geen plan heeft"); return
+    ok(pg.locator("#v6dash .kpi").count() == 4 and pg.locator("#v6good, #v6att, #v6left").count() == 3, "coach: vier kerncijfers en drie lijsten (gaat goed, aandacht, nog te doen)")
+    ok(pg.locator(".kompas .needle").count() == 9 and pg.locator(".kompas image").count() == 1, "kompas: negen naalden rond het YW-monogram")
+    ok(pg.evaluate("(() => { const a = document.getElementById('v6dash'), b = document.getElementById('v6advt'); return !!a && !!b && !!(a.compareDocumentPosition(b) & 4); })()"), "coach: het dashboard staat boven het advies van vandaag")
+    r = pg.evaluate("""(() => { const t = today(), mon = mondayOf(t), N = weekToDate(mon, t), w = weekByStart(mon);
+      const km = actsIn(mon, t).filter(x => RUNS.includes(x.sport)).reduce((p, x) => p + (x.km||0), 0) + manualUnlinked(mon, t, matchWeek(w)).filter(c => ['run','trail'].includes(c.sport)).reduce((p, c) => p + (c.km||0), 0);
+      const ev = weekEval(mon, t), q = ev.dims.find(d => d.k === 'kwaliteit');
+      const its = weekItems(w).filter(it => it.date <= t && isQuality(it.s)).map(it => judgeSess(it, matchWeek(w).by[it.s.id])).filter(J => J && J.orig && J.orig !== 'info').map(J => J.orig);
+      const exp = its.length ? {ja:'goed', deels:'let op', nee:'afwijking', onbekend:'onbekend'}[combine(its.map(s => crit('', '', '', s)))] : null;
+      return [Math.abs(N.km[0] - km) < 0.01, N.sess[0] <= N.sess[1] && N.sess[1] <= N.sess[2], exp === null || q.state === exp, q.state, exp, ev.dims.length]; })()""")
+    ok(r[0] and r[1] and r[2] and r[5] == 9, f"dashboard: km uit gemeten activiteiten, sessies kloppen, kwaliteit gelijk aan het sessierapport ({r})")
+    pg.click('.kompas .needle[data-dim="herstel"] path'); pg.wait_for_timeout(200)
+    ok(pg.locator("#v6dims[open]").count() == 1 and pg.locator("#dim-herstel.hl").count() == 1, "kompas: tik op een naald opent de onderbouwing van die dimensie")
+    pg.locator("#v6att button, #v6good button").first.click(); pg.wait_for_timeout(200)
+    ok(pg.locator("#v6dims[open] .dimrow.hl").count() == 1, "lijstregel opent dezelfde onderbouwing")
+    r = pg.evaluate("""(() => { const keep = [S.done, STRAVA.activities, S.cardio, S.daily, S.sets]; S.done = {}; STRAVA.activities = []; S.cardio = []; S.daily = {}; S.sets = [];
+      const mon = PLAN.weeks.find(w => w.days.length && addDays(w.start, 6) < today()).start, ev = weekEval(mon, addDays(mon, 6));
+      [S.done, STRAVA.activities, S.cardio, S.daily, S.sets] = keep; return [ev.verdict, ev.dims.filter(d => d.crit && d.state === 'goed').map(d => d.k)]; })()""")
+    ok(r[0] != "Op koers" and not r[1], f"lege week: nooit op koers, geen dimensie op plan zonder gegevens ({r})")
+    pg.evaluate("go(() => { ui.tab = 'vandaag'; ui.gdim = null; })")
+
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
     Waar de twee ontwerpen bewust verschillen, staat per check welk ontwerp wat verwacht."""
@@ -500,6 +526,7 @@ def features(pg, shots=True, v6=False):
     ff = pg.evaluate("getComputedStyle(document.body).fontFamily"); ok("Archivo" in ff, f"lettertype Archivo actief ({ff})")
     pg.click('[data-brief="2026-11-17-a"]'); to_prep(pg); ok("ROOD" not in pg.inner_text("#brief") and pg.locator(".ifs .if.hit").count() >= 1, "vooraf: als-dan-regel licht op bij lage readiness/pijn vandaag")
     ok(pg.locator("details#bifs[open]").count() == 1, "als-dan-kaart klapt open als een regel vandaag geldt")
+    if v6: dash_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")
