@@ -129,6 +129,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Klaar als:** elke uitkomst toont de signalen die meewogen en de signalen die ontbraken; één slechte nacht of één lage HRV geeft nooit meer dan "let op"; scenariotests met vaste dagen.
 
 ### R16 — Dag-, week- en maandcoaching, dashboard en weekexport (fase 2)
+- **Vooruit gebouwd (v4.66, 25 dec, op expliciet verzoek van Yorick, vóór de hernummering van deze roadmap):** Coach in één blik (sessies, km, uren, hoogtemeters tegen plan en vorige week; gaat goed / aandacht / nog te doen) en het Performance Compass, in `js/dash.js`. Dit telt niet als afronding van R16: Yorick keurt het nog goed, en de rest van R16 (Vandaag, maandoverzicht, weekexport) wacht op de afhankelijkheden hierboven en op de branch met de mobiliteitsprototypes. Herzien zodra R10–R14 er zijn.
 - **Werk:** Vandaag beantwoordt eerst: hoe sta ik ervoor, word ik fitter en sterker, herstel ik voldoende, lig ik op schema, wat doe ik vandaag, wat pas ik aan, waarom. Verdieping achter een tik. Weekoverzicht en een nieuw maandoverzicht (trends, conditie, kracht, belasting, herstel, effectiviteit, plateaus, richting wedstrijden). Weekexport uitbreiden met trends, belasting en herstel binnen wat R7 toestaat (Oura blijft voorlopig in de export, besluit 25 dec).
 - **Klaar als:** bestaand ontwerp (paars, Archivo, rustige schermen) blijft; Yorick heeft een week met de nieuwe schermen gewerkt en goedgekeurd.
 
