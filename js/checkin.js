@@ -145,13 +145,14 @@ function factsBlock(start){ const L = []; const t = today(); const end = addDays
    Eigen invoer blijft: afvinken, RPE, sets, zelf ingevulde cardio, ochtendcheck, Oura, pijn, routines en dagboek.
    weekText() zelf blijft de volledige tekst voor de app; exportText() maakt de versie voor buiten de app. */
 let EXPORT_SIDS = null;
-function exportText(start){ const w = weekByStart(start), keep = STRAVA.activities;
-  const m = w ? matchWeek(w) : {by:{}, extra:[]}; const sids = new Set(Object.keys(m.by));
-  STRAVA.activities = []; EXPORT_SIDS = sids;
-  try { const t = weekText(start).split('\n');
-    t.splice(1, 0, 'Strava-gegevens staan niet in deze export. Haal afstand, tempo, hartslag en ronden op met de Strava-connector. [S] = gezien op Strava'+(m.extra.length ? '; '+m.extra.length+' niet geplande activiteit(en) op Strava' : '')+'.');
+/* v4.66.2 (R7): ook niets wat van Strava-data is afgeleid (Strava API Policy 5.3, 1 juni 2026): geen [S]-markering en geen telling
+   van niet geplande activiteiten. Wat op Strava staat, haalt de coach zelf op met de Strava-connector (de MCP mag, 3.5). */
+function exportText(start){ const keep = STRAVA.activities;
+  STRAVA.activities = []; EXPORT_SIDS = null;
+  try { const t = weekText(start).split('\n').map(l => l.startsWith('Legenda: ') ? 'Legenda: [x] afgevinkt · [A] alternatief gekozen, niet afgevinkt · [–] niet uitgevoerd · [ ] niet afgevinkt (kan wel op Strava staan)' : l);
+    t.splice(1, 0, 'Strava-gegevens staan niet in deze export, ook niet wat ervan is afgeleid. Haal activiteiten, afstand, tempo, hartslag en ronden op met de Strava-connector.');
     return t.join('\n'); }
-  finally { STRAVA.activities = keep; EXPORT_SIDS = null; } }
+  finally { STRAVA.activities = keep; } }
 function weekText(start){
   const w = weekByStart(start); const wid = weekIdOf(start); const end = addDays(start, 6); const L = []; const m = matchWeek(w);
   L.push('WEEK '+wid+' ('+fmtDay(start)+' – '+fmtDay(end)+')'+(w?' · '+w.phase+' · '+w.status:'')+' · app '+APP_VERSION);

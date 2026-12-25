@@ -72,7 +72,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Werk:** het Sheet-script haalt in delen (geplande trigger, binnen de rate limits) alle activiteiten vanaf een afgesproken startdatum op naar tabblad `strava`, ronden in kleine porties; eenmalig de bestaande `strava.json` (met verzegelde hartslag) inlezen; de app haalt geschiedenis via POST met sleutel. Vervangt de eerder genoemde FIT-import; die blijft alleen een optie voor data die Strava niet heeft.
 - **Besluit nodig:** startdatum (voorstel: 1 januari 2024).
 - **Klaar als:** aantal activiteiten per maand in de Sheet = aantal volgens de Strava-connector; records, loopefficiëntie en fitheid (CTL) zijn weer gevuld; CTL wijkt hooguit 5% af van een controleberekening; niets hiervan staat online (CI-check).
-- **Tests:** telling per maand; releasetest met een geanonimiseerde testset in `tests/`.
+- **Tests:** telling per maand; releasetest met een synthetische testset in `tests/` (niet geanonimiseerd: Strava §5.3 verbiedt ook geanonimiseerde data in een AI-context, zie R7).
 
 ### R6 — Drempels: één bron per waarde (fase 1)
 - **Doel:** zones en beoordelingen op bevestigde waarden.
@@ -84,6 +84,12 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Doel:** zeker weten welke data naar een taalmodel mag.
 - **Werk:** de actuele [Strava API Policy](https://www.strava.com/legal/api_policy) en [Oura API- en MCP-overeenkomst](https://cloud.ouraring.com/legal/api-agreement) zelf lezen en de relevante passages vastleggen; zo nodig schriftelijk navragen. Tot dan: AI alleen via officiële koppelingen (Strava-connector; voor Oura de officiële MCP-server, als die gratis is). Oura-waarden blijven in de zondagexport (besluit Yorick, 25 december 2026); geen nieuwe automatische stroom.
 - **Klaar als:** per bron staat vast wat mag (met citaat en datum); `exportText` volgt dat; een test controleert dat de export niets bevat wat niet mag.
+- **Bevindingen (gelezen op 25 december 2026, v4.66.2):**
+  - **Strava API Policy, ingangsdatum 1 juni 2026.** §5.3: Strava API-data en *alles wat ervan is afgeleid* ("derived from, aggregated from, anonymized from") mag niet gebruikt worden voor een AI-toepassing, uitdrukkelijk ook niet voor "ingestion into a context window". §3.5: wel toegestaan is de officiële Strava MCP, voor abonnees en hun eigen data voor persoonlijk gebruik. Gevolg: de export bevat sinds v4.66.2 ook geen [S]-markering en geen telling van Strava-activiteiten meer; de coach haalt die zelf op met de Strava-connector.
+  - **Strava §5.4 (open vraag):** "You may not process or disclose Strava Data … for the purposes of analytics, analyses …" en "You may not combine Strava Data with other customer data". Onduidelijk of dit een persoonlijke app raakt die je eigen Strava-data naast je eigen schema en Oura legt; de tekst lijkt op bedrijfsanalyses gericht, maar is ruim geformuleerd. Niet zelf invullen: zo nodig navragen bij developers@strava.com (adres uit de policy). Tot dan niets veranderen aan de app.
+  - **Ontwikkelen met Claude Code valt ook onder §5.3:** testuitvoer met echte Strava-getallen komt in het context window. Tests en sessies gebruiken daarom synthetische data (niet geanonimiseerd: dat verbiedt §5.3 ook) en tonen geen Strava-waarden. Raakt R5 (testset).
+  - **Oura API and MCP Agreement, ingangsdatum 8 juni 2026.** §4(d): "To the extent you seek to use any Oura Data or User Data in connection with a large language model, you may … access and process such Oura Data or User Data solely through the MCP Server" en "You shall not use … the Oura API to … prompt, or otherwise provide input or data to any AI Model". User Data omvat ook "all data derived from or based upon such data" (§1). Gevolg: de Oura-waarden in de zondagexport (readiness, slaap, HRV, rust-HF uit de Oura-API) **botsen met §4(d)**. Dat staat haaks op het besluit van 25 december om Oura in de export te houden; dat besluit is aan Yorick. Wat je zelf invult in de ochtendcheck is geen Oura-data.
+  - **Nog open voor afronding R7:** besluit Oura in de export; zo nodig navraag Strava §5.4; Yorick keurt goed.
 
 ### Uitgangspunten voor R8–R16 (requirements "Advanced Hybrid Performance & Coaching Engine", 25 dec)
 

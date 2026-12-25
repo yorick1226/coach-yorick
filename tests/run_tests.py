@@ -606,7 +606,10 @@ def features(pg, shots=True, v6=False):
       return {t: exportText('2026-11-16'), full: weekText('2026-11-16'), n: acts.length, names: acts.map(a => a.name).filter(Boolean), lines: acts.map(a => actLine(a)).filter(x => x.length > 6), after: (STRAVA.activities||[]).length}; })()""")
     ok(ex["n"] > 0 and "Strava: " in ex["full"], f"testweek heeft Strava-activiteiten ({ex['n']})")
     ok("Strava: " not in ex["t"] and "Ronden:" not in ex["t"] and not any(nm in ex["t"] for nm in ex["names"]) and not any(l in ex["t"] for l in ex["lines"]), "zondagexport zonder Strava-API-gegevens (geen afstanden, ronden of namen)")
-    ok("[S]" in ex["t"] and "Strava-connector" in ex["t"] and ex["after"] >= ex["n"], "export: [S] blijft zichtbaar, uitleg voor de coach, Strava-data in de app ongemoeid")
+    ok("[S]" not in ex["t"] and "Strava-connector" in ex["t"] and ex["after"] >= ex["n"], "export: geen [S] (afgeleid van Strava), uitleg voor de coach, Strava-data in de app ongemoeid")
+    r7 = pg.evaluate("""(() => { const keep = STRAVA.activities, out = []; for(const w of PLAN.weeks.filter(w => w.days.length && w.start < today()).slice(-10)){
+        const a = exportText(w.start); STRAVA.activities = []; const b = exportText(w.start); STRAVA.activities = keep; if(a !== b) out.push(w.start); } return out; })()""")
+    ok(not r7, f"R7: export hangt niet af van Strava-activiteiten ({r7})")
     tab(pg, "inzicht"); instab(pg, "lopen" if v6 else "overzicht"); ok(pg.locator("#ijkcard").count() == 1, "ijkmomentenkaart in Voortgang (nieuw ontwerp: onder Lopen)")
     pg.evaluate("go(() => { ui.tab = JSON.parse(window.__dly)[2]; ui.week = mondayOf(today()); })")
     if shots: pg.screenshot(path=str(OUT/"checkin.png"))
