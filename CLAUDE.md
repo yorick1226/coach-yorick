@@ -77,6 +77,16 @@ Bij een kleine fix volstaan een paar zinnen. Kies begrijpelijke, onderhoudbare c
 - Houd de mobiele weergave goed en de authenticatie veilig.
 - **Geen refactoring of architectuurwijziging alleen als voorbereiding op een native app.** Weeg het mee als je dat deel toch al aanpast.
 
+## Data-principes (uit de data- en API-audit van 25 december 2026)
+
+- **Werk in werkpakketten (R3, R4, …) uit `ROADMAP.md`, in die volgorde.** Een pakket is pas af als alle punten onder "Klaar als" aantoonbaar gelden en Yorick het heeft goedgekeurd. Nieuwe wensen komen eerst als pakket of punt in `ROADMAP.md`; geen tweede roadmap of los traject.
+- **Haal alleen data op die je gebruikt.** Een nieuw veld uit Strava of Oura komt er pas in als het in een berekening, beoordeling of advies meetelt. Streef niet naar volledige API-dekking.
+- **Drempels nooit automatisch overnemen.** FTP, LTHR, drempeltempo en zones hebben één bevestigde waarde met bron en datum. Een andere bron of berekening levert hooguit een voorstel en een melding.
+- **Geen stille fouten.** Een koppeling die faalt, toont dat in Meer; een berekening met te weinig data toont "onvoldoende gegevens".
+- **Gezondheidsdata alleen privé:** `localStorage`, de eigen Sheet, of versleuteld. Nooit leesbaar in de openbare repo, de site, tests of screenshots.
+- **Niets nieuws naar een taalmodel** (export, in-app AI) voordat R7 voor die bron is afgerond.
+- Werkt een sessie aan iets wat de roadmap of het audit-rapport raakt: werk `ROADMAP.md` bij in dezelfde commit.
+
 ## Ontwikkelstandaarden
 
 - Preserve existing functionality. Never remove working functionality without a clear reason and approval.
