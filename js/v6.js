@@ -130,13 +130,14 @@ function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {},
     else if(s.rt) cta.push('<button class="btn pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">Start routine</button>');
     else if(!['rest','mobility'].includes(s.t) && !done && !alt) cta.push('<button class="btn pri" data-brief="'+s.id+'">Voorbereiding</button>');
     if(done && !['rest','mobility'].includes(s.t)) cta.push('<button class="btn" data-brief="'+s.id+'">Evaluatie</button>');
-    if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>');
+    if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>'); }
+  if(!o.dim){   /* v4.66.1: ook bij een vervallen sessie in- en uitklappen (daar staat 'Terug naar origineel') */
     const open = !!ui.open[s.id]; cta.push('<button class="btn link" data-open="'+s.id+'" data-isopen="'+(open?1:0)+'" aria-expanded="'+open+'">'+(open ? 'Minder' : 'Details en opties')+'</button>'); }
   const L = s.title.length;
   return '<article class="v6spec'+(o.dim?' dim':'')+(done?' done':'')+(race?' race':'')+'" id="v6spec_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
     + '<div class="v6k">'+kick+(!o.dim && !st.skip ? '<button class="v6chk'+(done ? ' on' : '')+(done && ui.pop===s.id ? ' pop' : '')+'" data-done="'+s.id+'" aria-pressed="'+done+'" aria-label="'+(done ? 'Gedaan, tik om terug te zetten' : 'Afvinken als gedaan')+'"><span aria-hidden="true">✓</span></button>' : '')+'</div>'
     + (alt ? '<p class="v6was">was: '+esc(s.title)+'</p>' : '')
-    + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+(o.dim || st.skip ? esc(s.title) : '<button class="v6tb" data-open="'+s.id+'" data-isopen="'+(ui.open[s.id]?1:0)+'" aria-expanded="'+!!ui.open[s.id]+'">'+esc(s.title)+'</button>')+'</h3>')
+    + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+(o.dim ? esc(s.title) : '<button class="v6tb" data-open="'+s.id+'" data-isopen="'+(ui.open[s.id]?1:0)+'" aria-expanded="'+!!ui.open[s.id]+'">'+esc(s.title)+'</button>')+'</h3>')
     + (tt.length ? '<dl class="v6tg">'+tt.map(x => '<div><dd>'+esc(x[0])+'</dd><dt>'+esc(x[1])+'</dt></div>').join('')+'</dl>' : '')
     + (done && a ? '<p class="v6src2">Uit Strava</p>' : '')
     + (cta.length ? '<div class="v6cta">'+cta.join('')+'</div>' : '')

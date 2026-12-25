@@ -77,7 +77,7 @@ document.addEventListener('click', ev => {
   if(ds.laps){ ui.laps[ds.laps] = !ui.laps[ds.laps]; rerender(); return; }
   if(ds.menu){ ui.menu[ds.menu] = !ui.menu[ds.menu]; rerender(); return; }
   if(ds.move){ const f = sessById(ds.move); if(ds.to===f.d.date) delete S.moves[ds.move]; else S.moves[ds.move] = ds.to; enqueue('move', ds.move, ds.to, {to:ds.to, from:f.d.date}); rerender(); toast('Verplaatst naar '+fmtDay(ds.to)); return; }
-  if(ds.skip){ const cur = (S.done[ds.skip]||{}).skip; setDone(ds.skip, cur===ds.r ? {skip:null} : {skip:ds.r, d:false, alt:null, inst:null}); ui.menu[ds.skip] = false; rerender(); return; }
+  if(ds.skip){ const cur = (S.done[ds.skip]||{}).skip; setDone(ds.skip, cur===ds.r ? {skip:null} : {skip:ds.r, d:false, alt:null, inst:null}); ui.menu[ds.skip] = false; if(cur!==ds.r) ui.open[ds.skip] = false;   /* v4.66.1: niet uitvoeren = klaar, dus inklappen */ rerender(); return; }
   if(ds.alt){ const f = sessById(ds.alt); const t = altOptions(f.s)[Number(ds.i)]; const cur = (S.done[ds.alt]||{}).alt; setDone(ds.alt, cur===t ? {alt:null} : {alt:t, skip:null, inst:null}); ui.menu[ds.alt] = false; rerender(); toast(cur===t ? 'Alternatief weggehaald' : 'Alternatief gekozen'); return; }
   if(ds.inst){ const id = ds.inst, v = k => (document.getElementById(k+'_'+id)||{}).value || '';
     const I = {w:v('inw').trim(), min:num(v('inm'))||null, km:num(v('ink'))||null, rpe:num(v('inr'))||null}; for(const k in I) if(I[k]==null || I[k]==='') delete I[k];
