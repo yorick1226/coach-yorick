@@ -45,6 +45,44 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
         ok(not [n for n in names if re.search(r"strava[^/]*\.json$|\.ics$|^(sync|tests)/|\.md$", n)], "geen strava.json, agenda, script, tests of documentatie in de uitrol")
         ok("strava.json" not in (cur/"sw.js").read_text(), "service worker cachet geen strava.json")
     except Exception as e: ok(False, f"uitrol bouwen: {e}")
+    # v4.65 (R2): het versleutelde schema hoort bij plan.json
+    try:
+        import plan_seal as pseal; importlib.reload(pseal)
+        sd = json.loads((cur/"plan.sealed.json").read_text())
+        ok(sd.get("h") == pseal.digest(cur/"plan.json") and set(sd) == {"v", "h", "x"}, "plan.sealed.json hoort bij plan.json (na elke planwijziging: python3 tools/plan_seal.py)")
+    except Exception as e: ok(False, f"plan.sealed.json: {e}")
+    # v4.65 (R2): Sheet-script weigert zonder sleutel, kent meerdere sleutels en POST
+    gs_test = r"""
+const fs = require('fs'); const P = {}; let rows = {};
+const out = o => ({o, setMimeType(){ return this; }});
+global.PropertiesService = {getScriptProperties: () => ({getProperty: k => P[k] ?? null, setProperty: (k, v) => { P[k] = v; }})};
+global.ContentService = {createTextOutput: t => ({t, setMimeType(){ return this; }}), MimeType:{JSON:'json'}};
+global.LockService = {getScriptLock: () => ({waitLock(){}, releaseLock(){}})};
+const sheet = {getLastRow: () => 1, getRange: () => ({getValues: () => [], setValues(){}}), appendRow: r => { rows[r[0]] = r; }};
+global.SpreadsheetApp = {getActiveSpreadsheet: () => ({getSheetByName: () => sheet, insertSheet: () => sheet, getSheets: () => []})};
+global.UrlFetchApp = {}; global.Utilities = {};
+eval(fs.readFileSync(process.argv[2], 'utf8') + ';global.doGet = doGet; global.doPost = doPost;');
+const J = r => { try { return JSON.parse(r.t); } catch(e){ return r.t; } };
+const R = {};
+R.open = J(doGet({parameter:{ping:'1'}})).error || '';
+P.APP_KEY = 'a'; P.APP_KEYS = 'b, c';
+R.keyA = J(doGet({parameter:{ping:'1', k:'a'}})).v; R.keyB = J(doGet({parameter:{ping:'1', k:'b'}})).v; R.bad = J(doGet({parameter:{ping:'1', k:'x'}})).error || '';
+R.post = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'c', get:'ping=1'})}})).v;
+R.postBad = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'x', get:'ping=1'})}})).error || '';
+R.write = doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', n:'n1', items:[{kind:'done', id:'s1', ts:1, data:{d:true}}]})}}).t;
+R.legacy = doPost({parameter:{k:'a', n:'n2'}, postData:{contents: JSON.stringify([{kind:'done', id:'s2', ts:1, data:{}}])}}).t;
+R.ack = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:'ack=n1'})}})).ok;
+P.NO_GET = '1'; R.noget = J(doGet({parameter:{ping:'1', k:'a'}})).error || '';
+console.log(JSON.stringify(R));
+"""
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            tf = pathlib.Path(td)/"gs.js"; tf.write_text(gs_test)
+            rr = subprocess.run(["node", str(tf), str(cur/"sync"/"Code.gs")], capture_output=True, text=True, timeout=30)
+        R = json.loads(rr.stdout.strip().splitlines()[-1])
+        ok("niet beveiligd" in R["open"] and R["keyA"] == 4 and R["keyB"] == 4 and R["bad"] and R["post"] == 4 and R["postBad"], f"script: zonder sleutel dicht, meerdere sleutels, POST met sleutel in de body ({R})")
+        ok(R["write"] == "ok" and R["legacy"] == "ok" and R["ack"] is True and "POST" in R["noget"], f"script: schrijven via POST en de oude route, bevestiging, GET uit te zetten ({R})")
+    except Exception as e: ok(False, f"script-test: {e} {locals().get('rr') and rr.stderr[:300]}")
     # S1 (v4.62): geen zorgcontext of gemeten hartslag in coachteksten van plan.json (openbare repo)
     def texts(o, key=""):
         if isinstance(o, dict):
@@ -537,6 +575,11 @@ def features(pg, shots=True, v6=False):
     pg.click('[data-ijf="2026-11-19-a"][data-v="warm"]'); ok(store(pg)["done"]["2026-11-19-a"].get("ijc") == ["warm"], "omstandigheid met één tik bewaard")
     pg.click('[data-ijf="2026-11-19-a"][data-v="warm"]'); ok(not store(pg)["done"]["2026-11-19-a"].get("ijc"), "omstandigheid weer uit te zetten")
     ok("IJkmomenten:" in pg.evaluate("weekText('2026-11-09')"), "FEITEN bevat de ijkmomenten")
+    ex = pg.evaluate("""(() => { const w = weekByStart('2026-11-16'), m = matchWeek(w), acts = actsIn(w.start, addDays(w.start, 6));
+      return {t: exportText('2026-11-16'), full: weekText('2026-11-16'), n: acts.length, names: acts.map(a => a.name).filter(Boolean), lines: acts.map(a => actLine(a)).filter(x => x.length > 6), after: (STRAVA.activities||[]).length}; })()""")
+    ok(ex["n"] > 0 and "Strava: " in ex["full"], f"testweek heeft Strava-activiteiten ({ex['n']})")
+    ok("Strava: " not in ex["t"] and "Ronden:" not in ex["t"] and not any(nm in ex["t"] for nm in ex["names"]) and not any(l in ex["t"] for l in ex["lines"]), "zondagexport zonder Strava-API-gegevens (geen afstanden, ronden of namen)")
+    ok("[S]" in ex["t"] and "Strava-connector" in ex["t"] and ex["after"] >= ex["n"], "export: [S] blijft zichtbaar, uitleg voor de coach, Strava-data in de app ongemoeid")
     tab(pg, "inzicht"); instab(pg, "lopen" if v6 else "overzicht"); ok(pg.locator("#ijkcard").count() == 1, "ijkmomentenkaart in Voortgang (nieuw ontwerp: onder Lopen)")
     pg.evaluate("go(() => { ui.tab = JSON.parse(window.__dly)[2]; ui.week = mondayOf(today()); })")
     if shots: pg.screenshot(path=str(OUT/"checkin.png"))
@@ -638,7 +681,10 @@ def features(pg, shots=True, v6=False):
     mode = {"ack": "ok"}; posted = []
     def sheet2(r):
         u = r.request.url
-        if r.request.method == "POST": posted.append(re.search(r"[?&]n=([^&]+)", u).group(1)); return r.fulfill(status=200, body="ok")
+        if r.request.method == "POST":
+            m = re.search(r"[?&]n=([^&]+)", u)   # v4.65: een POST zonder n= is de versieproef van de app; een oud script antwoordt dan geen JSON
+            if not m: return r.fulfill(status=200, body="<html>fout</html>")
+            posted.append(m.group(1)); return r.fulfill(status=200, body="ok")
         if "ping=1" in u: return r.fulfill(status=200, content_type="application/json", body=json.dumps({"v": 2, "ok": True}))
         if "ack=" in u:
             n = re.search(r"ack=([^&]+)", u).group(1)
@@ -680,6 +726,64 @@ def features(pg, shots=True, v6=False):
     ok(len(r) == 11 and ("hoort niet bij" in r[10] or "andere sleutel" in r[10]), f"zelftest bij verkeerde sleutel: browser ok, sleutel hoort niet bij de data ({r[-1:]})")
     r = r[:10]
     ok(r == [1, 151, 4.2, 150, True, "ok", "verkeerde sleutel", "ongeldig", "geen sleutel", ["ok", 151]], f"hartslag ontsleutelen met sleutel; foute/geen sleutel netjes gemeld ({r})")
+    # v4.65 (R2): versleuteld schema. Met sleutel open, zonder of met een verkeerde sleutel de openbare reserve, zonder reserve een duidelijke melding.
+    import plan_seal as pseal
+    with tempfile.TemporaryDirectory() as td:
+        pout = pathlib.Path(td)/"ps.json"; pseal.build(ROOT/"plan.json", k1.public_key(), pout); sealed_body = pout.read_text()
+    ok("Easy" not in sealed_body and "drempel" not in sealed_body, "versleuteld schema bevat geen leesbare sessienamen")
+    pg.route("**/plan.sealed.json", lambda r: r.fulfill(status=200, content_type="application/json", body=sealed_body))
+    r = pg.evaluate("""async ([c, c2]) => { const keep = S.settings.hrKey, n0 = PLAN.weeks.length, res = [];
+      for(const k of [c, c2, '']){ S.settings.hrKey = k; await loadPlan(); res.push([PLANSRC.st, PLANSRC.why, PLAN ? PLAN.weeks.length : 0]); }
+      S.settings.hrKey = keep; return [n0, res]; }""", [yk(k1), yk(k2)])
+    n0 = r[0]
+    ok(r[1] == [["versleuteld", "", n0], ["reserve", "sleutel past niet", n0], ["reserve", "geen sleutel", n0]], f"schema: versleuteld met sleutel, anders openbare reserve met reden ({r[1]})")
+    pg.route("**/plan.json", lambda r: r.fulfill(status=404, body=""))
+    r = pg.evaluate("""async () => { const keep = S.settings.hrKey; S.settings.hrKey = ''; await loadPlan(); const a = [PLANSRC.st, PLANSRC.why, PLAN === null];
+      ui.tab = 'vandaag'; render(); const t = document.getElementById('view').innerText; S.settings.hrKey = keep; return a.concat([/sleutel/.test(t)]); }""")
+    ok(r == ["geen", "geen sleutel", True, True], f"schema zonder sleutel en zonder reserve: melding om de sleutel in te vullen ({r})")
+    pg.unroute("**/plan.json"); pg.unroute("**/plan.sealed.json"); pg.evaluate("loadPlan().then(() => render())"); pg.wait_for_timeout(300)
+    ok(pg.evaluate("!!PLAN && PLAN.weeks.length") == n0, "schema na de test weer geladen")
+    # v4.65 (R2): Sheet-script v4. Sleutel in de body van een POST, nooit in de URL; een ouder script valt terug op GET.
+    log, got = [], {}
+    def sheet4(route):
+        rq = route.request; log.append([rq.method, rq.url, rq.post_data or ""])
+        if rq.method == "POST":
+            b = json.loads(rq.post_data or "{}")
+            if b.get("k") != "abc": return route.fulfill(status=200, content_type="application/json", body=json.dumps({"error": "sleutel onjuist of ontbreekt"}))
+            if "get" in b:
+                q = dict(x.split("=") for x in b["get"].split("&"))
+                if "ping" in q: return route.fulfill(status=200, content_type="application/json", body=json.dumps({"v": 4, "post": 1, "ok": True}))
+                if "ack" in q: return route.fulfill(status=200, content_type="application/json", body=json.dumps({"v": 2, "ok": q["ack"] in got}))
+                return route.fulfill(status=200, content_type="application/json", body="{}")
+            got[b.get("n")] = len(b.get("items") or []); return route.fulfill(status=200, body="ok")
+        return route.fulfill(status=200, content_type="application/json", body=json.dumps({"error": "alleen POST"}))
+    pg.route("https://sheet4.test/**", sheet4)
+    r = pg.evaluate("""async () => { const keep = JSON.stringify(S.settings), q0 = S.queue.slice(); clearTimeout(syncT);
+      Object.assign(S.settings, {sheetUrl:'https://sheet4.test/exec', sheetKey:'abc', sheetV:null, sheetPost:false, syncErr:''}); S.queue = [{kind:'done', id:'t1', date:'2026-01-01', data:{d:true}, ts:Date.now()}];
+      await flush(true); const a = [S.queue.length, S.settings.sheetPost, S.settings.syncErr];
+      S.settings = Object.assign(S.settings, JSON.parse(keep)); S.queue = q0; save(); return a; }""")
+    ok(r == [0, True, ""], f"script v4: batch via POST bevestigd en uit de wachtrij ({r})")
+    ok(log and not any("k=abc" in u for _, u, _ in log) and all(m == "POST" for m, _, _ in log), f"sleutel nooit in de URL, alleen POST ({[m + ' ' + u[-30:] for m, u, _ in log][:4]})")
+    pg.unroute("https://sheet4.test/**")
+    old = {"n": set()}
+    def sheet2(route):
+        rq = route.request; u = rq.url
+        if rq.method == "POST":
+            if "k=abc" not in u: return route.fulfill(status=200, body="sleutel onjuist")
+            m = re.search(r"[?&]n=([^&]+)", u)
+            if not m: return route.fulfill(status=200, body="<html>fout</html>")
+            old["n"].add(m.group(1)); return route.fulfill(status=200, body="ok")
+        if "k=abc" not in u: return route.fulfill(status=200, content_type="application/json", body=json.dumps({"error": "sleutel onjuist of ontbreekt"}))
+        if "ping=1" in u: return route.fulfill(status=200, content_type="application/json", body=json.dumps({"v": 2, "ok": True}))
+        m = re.search(r"ack=([^&]+)", u)
+        return route.fulfill(status=200, content_type="application/json", body=json.dumps({"v": 2, "ok": bool(m and m.group(1) in old["n"])}))
+    pg.route("https://sheet2.test/**", sheet2)
+    r = pg.evaluate("""async () => { const keep = JSON.stringify(S.settings), q0 = S.queue.slice(); clearTimeout(syncT);
+      Object.assign(S.settings, {sheetUrl:'https://sheet2.test/exec', sheetKey:'abc', sheetV:null, sheetPost:false, syncErr:''}); S.queue = [{kind:'done', id:'t2', date:'2026-01-01', data:{d:true}, ts:Date.now()}];
+      await flush(true); const a = [S.queue.length, S.settings.sheetPost, S.settings.syncErr];
+      S.settings = Object.assign(S.settings, JSON.parse(keep)); S.queue = q0; save(); return a; }""")
+    ok(r == [0, False, ""], f"ouder script: terugval op de oude route, batch bevestigd ({r})")
+    pg.unroute("https://sheet2.test/**")
     # Rekenkern (unit)
     u = pg.evaluate("""() => { const r = {}; const S0 = S; S = blank();
       const e = {s:3, lo:6, hi:8, rir:2}; const mk = (kg,reps,rir) => ({kg,reps,rir});

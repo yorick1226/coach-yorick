@@ -140,6 +140,18 @@ function factsBlock(start){ const L = []; const t = today(); const end = addDays
       if(hasEx(s) && !S.sets.some(x => x.sid===s.id && !x.del)) noLog++; }
     L.push('- Datakwaliteit deze week: ochtendcheck '+oc+'/'+nd+' dagen · RPE bij '+rpe+'/'+done+' gedane sessies · krachtsessies zonder gelogde sets '+noLog+' · Strava bijgewerkt '+(STRAVA.updated ? fmtDay(STRAVA.updated) : 'onbekend')+' · hartslag '+(HRSTATE.st==='ok' ? 'leesbaar' : HRSTATE.st)); }
   return L; }
+/* v4.65 (R2): de zondagexport gaat naar je coach-chat en bevat geen gegevens uit de Strava-API (geen afstanden, tijden,
+   hartslag, ronden of namen van Strava-activiteiten). Je coach haalt die zelf op met de Strava-connector.
+   Eigen invoer blijft: afvinken, RPE, sets, zelf ingevulde cardio, ochtendcheck, Oura, pijn, routines en dagboek.
+   weekText() zelf blijft de volledige tekst voor de app; exportText() maakt de versie voor buiten de app. */
+let EXPORT_SIDS = null;
+function exportText(start){ const w = weekByStart(start), keep = STRAVA.activities;
+  const m = w ? matchWeek(w) : {by:{}, extra:[]}; const sids = new Set(Object.keys(m.by));
+  STRAVA.activities = []; EXPORT_SIDS = sids;
+  try { const t = weekText(start).split('\n');
+    t.splice(1, 0, 'Strava-gegevens staan niet in deze export. Haal afstand, tempo, hartslag en ronden op met de Strava-connector. [S] = gezien op Strava'+(m.extra.length ? '; '+m.extra.length+' niet geplande activiteit(en) op Strava' : '')+'.');
+    return t.join('\n'); }
+  finally { STRAVA.activities = keep; EXPORT_SIDS = null; } }
 function weekText(start){
   const w = weekByStart(start); const wid = weekIdOf(start); const end = addDays(start, 6); const L = []; const m = matchWeek(w);
   L.push('WEEK '+wid+' ('+fmtDay(start)+' – '+fmtDay(end)+')'+(w?' · '+w.phase+' · '+w.status:'')+' · app '+APP_VERSION);
@@ -167,7 +179,7 @@ function weekText(start){
     L.push(''); L.push(fmtDay(dd).toUpperCase()+(hasD ? '  [Oura readiness '+(y.rd??'–')+', slaap '+(y.sl??'–')+(y.hrv!=null?', HRV '+y.hrv:'')+(y.rhr!=null?', rust-HF '+y.rhr:'')+(y.legs!=null?', benen '+y.legs+'/5':'')+(y.pains?', pijn '+Object.entries(y.pains).map(([k,v])=>k+' '+v).join(', '):(y.pain!=null?', pijn '+y.pain+'/10':''))+']' : ''));
     if(nt) L.push('    Dagboek: '+nt.replace(/\s*\n+\s*/g, ' / '));
     for(const it of its){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id];
-      const mark = st.skip ? '[–]' : st.d ? '[x]' : a ? '[S]' : st.alt || st.inst ? '[A]' : '[ ]';
+      const mark = st.skip ? '[–]' : st.d ? '[x]' : (a || (EXPORT_SIDS && EXPORT_SIDS.has(s.id))) ? '[S]' : st.alt || st.inst ? '[A]' : '[ ]';
       L.push(mark+' '+s.title+(s.km?' (gepland '+fmtN(s.km)+' km)':'')+(it.date!==it.orig?' · verplaatst van '+fmtDay(it.orig):'')+(st.skip?' · niet uitgevoerd: '+st.skip:'')+(st.alt?' · ALTERNATIEF: '+st.alt:'')+(st.inst?' · ANDERS GEDAAN: '+instLine(st.inst):'')+(st.rpe?' · RPE '+st.rpe:'')+(st.min?' · '+st.min+' min':'')+(st.note?' · "'+st.note+'"':''));
       const efx = easyFlag(s, a), ivx = intervalEval(s, a); if(efx) L.push('    ⚠ '+efx); if(ivx) L.push('    Interval: '+ivx.txt);
       if(a){ L.push('    Strava: '+actLine(a)); if(a.laps) L.push('    Ronden: '+a.laps.map(l => l.m+'m '+fmtSec(l.sec)+(l.hr?'@'+l.hr:'')).join(', ')); }
@@ -254,7 +266,7 @@ let pullBusy = false;
 async function syncPull(force){ const st = S.settings; if(!st.sheetUrl || !navigator.onLine || pullBusy) return null;
   if(!force && Date.now() - (st.pullOk||0) < 2*60000) return null;
   pullBusy = true;
-  try { const d = await (await fetch(sheetU('all=1'))).json(); if(!d || d.error) throw new Error(d && d.error || 'leeg antwoord');
+  try { const d = await sheetGet('all=1'); if(!d || d.error) throw new Error(d && d.error || 'leeg antwoord');
     const ch = mergeRemote(d); st.pullOk = Date.now(); st.pullErr = ''; save();
     const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if(ch && !typing) rerender(); return {changed: ch}; }
@@ -307,7 +319,8 @@ function rMeer(){
   h += '<label class="f">Geheime sleutel (zelfde als APP_KEY in je script)</label><div class="row nw"><input id="s_key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(st.sheetKey||'')+'" placeholder="nog geen sleutel"><button class="btn sm" id="s_newkey">Maak</button></div>';
   if(st.sheetUrl && !st.sheetKey) h += '<div class="banner oranje" style="margin-top:8px">Je Sheet-script is nog open voor iedereen met de URL. Maak een sleutel, zet hem als APP_KEY in je script en bewaar hier.</div>';
   { const hs = HRSTATE.st; h += '<label class="f">Sleutel hartslag (YK1:…)</label><input id="s_hrkey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nog geen sleutel" value="'+esc(st.hrKey||'')+'">';
-    h += '<div class="small" style="margin-top:4px">'+(hs==='ok' ? 'Hartslag uit Strava ontsleuteld ('+HRSTATE.n+' activiteiten).' : hs==='geen sleutel' ? 'Hartslag uit Strava staat versleuteld online. Zonder sleutel zie je geen HF, HF-drift of HF per ronde.' : hs==='ongeldig' ? 'Deze sleutel wordt niet herkend: '+esc(HRSTATE.why||'onbekende fout')+'.' : hs==='verkeerde sleutel' ? 'Ontsleutelen lukt niet: '+esc(HRSTATE.why||'onbekende oorzaak')+'. (Technisch: '+esc(HRSTATE.err||'–')+')' : '')+' Bewaar de sleutel ook in je wachtwoordkluis.</div>'; }
+    h += '<div class="small" style="margin-top:4px">'+(hs==='ok' ? 'Hartslag uit Strava ontsleuteld ('+HRSTATE.n+' activiteiten).' : hs==='geen sleutel' ? 'Hartslag uit Strava staat versleuteld online. Zonder sleutel zie je geen HF, HF-drift of HF per ronde.' : hs==='ongeldig' ? 'Deze sleutel wordt niet herkend: '+esc(HRSTATE.why||'onbekende fout')+'.' : hs==='verkeerde sleutel' ? 'Ontsleutelen lukt niet: '+esc(HRSTATE.why||'onbekende oorzaak')+'. (Technisch: '+esc(HRSTATE.err||'–')+')' : '')+' Bewaar de sleutel ook in je wachtwoordkluis.</div>';
+    const ps = PLANSRC.st; h += '<div class="small" id="plansrc" style="margin-top:4px">'+(ps==='versleuteld' ? 'Schema: versleuteld, geopend met deze sleutel.' : ps==='reserve' ? '<span style="color:var(--warn)">Schema: uit de openbare reserve ('+esc(PLANSRC.why)+'). Die reserve verdwijnt binnenkort; daarna opent de app het schema alleen met deze sleutel.</span>' : ps==='geen' ? '<span style="color:var(--bad)">Schema niet geopend'+(PLANSRC.why ? ': '+esc(PLANSRC.why) : '')+'.</span>' : '')+'</div>'; }
   h += '<div class="row"><button class="btn pri" id="s_save">Bewaar instellingen</button><button class="btn" id="s_sync">Sync nu ('+S.queue.length+')</button></div>';
   h += syncStatus();
   h += '</div>';
@@ -326,6 +339,9 @@ let syncT = null, syncBusy = false;
 function scheduleSync(ms){ clearTimeout(syncT); syncT = setTimeout(flush, typeof ms==='number' ? ms : 2000); }
 async function sheetVersion(force){ const st = S.settings;
   if(!force && st.sheetV && Date.now() - (st.sheetVts||0) < 864e5) return st.sheetV;
+  const p = await sheetProbe(st.sheetUrl, st.sheetKey);   /* v4.65: script v4 → sleutel in de body (POST) */
+  if(p){ st.sheetPost = true; st.sheetV = 2; st.sheetVts = Date.now(); save(); return 2; }
+  st.sheetPost = false;
   const d = await (await fetch(sheetU('ping=1'))).json();
   if(d && d.error) throw new Error(d.error);
   st.sheetV = d && d.v >= 2 ? 2 : 1; st.sheetVts = Date.now(); save(); return st.sheetV; }
@@ -335,9 +351,10 @@ async function flush(force){
   const url = S.settings.sheetUrl; if(!url || (!S.queue.length && !force) || !navigator.onLine || syncBusy) return;
   syncBusy = true; const batch = S.queue.slice(0, 50); const n = newKey().slice(0, 12); let ok = false;
   try {
-    await fetch(sheetU('n='+n), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(batch)});
     const v = await sheetVersion(force);
-    if(v >= 2){ const a = await (await fetch(sheetU('ack='+n))).json(); if(a && a.error) throw new Error(a.error);
+    if(S.settings.sheetPost) await fetch(url, Object.assign(sheetPostReq(S.settings.sheetKey, {n, items:batch}), {mode:'no-cors'}));
+    else await fetch(sheetU('n='+n), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(batch)});
+    if(v >= 2){ const a = await sheetGet('ack='+n); if(a && a.error) throw new Error(a.error);
       ok = !!(a && a.ok); if(!ok) throw new Error('Script heeft de laatste batch niet bevestigd'); S.settings.syncOk = Date.now(); }
     else ok = true;
     S.settings.syncErr = '';

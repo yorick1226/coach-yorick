@@ -13,7 +13,7 @@ Gebruiker: Yorick (Nederlands). Antwoord en schrijf UI-teksten in het Nederlands
 
 ## Structuur
 - `index.html` + `css/app.css` + `js/core.js`, `views.js`, `insight.js`, `coach.js`, `checkin.js`, `app.js`. Dit zijn klassieke scripts met gedeelde globale scope; de volgorde in index.html doet ertoe.
-- `plan.json` is het trainingsschema plus oefeningen, seizoen en mijlpalen. Het wordt meestal vanuit de coach-chat bijgewerkt: **altijd eerst `git pull`** voordat je iets wijzigt.
+- `plan.json` is het trainingsschema plus oefeningen, seizoen en mijlpalen. Het wordt meestal vanuit de coach-chat bijgewerkt: **altijd eerst `git pull`** voordat je iets wijzigt. **Na elke wijziging `python3 tools/plan_seal.py`** (sinds v4.65 laadt de app het versleutelde `plan.sealed.json`; de test faalt als dat niet bij `plan.json` hoort).
 - `strava.json` wordt elke avond bijgewerkt door een geplande taak (commit "Strava-sync").
 - `ics/` wordt gegenereerd door `python3 tools/build_ics.py`.
 - `sync/Code.gs` is de Apps Script-backend (Google Sheet + Oura). Geheimen staan alleen in Script Properties, nooit in de repo.

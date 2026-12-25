@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.64.0';
+const APP_VERSION = '4.65.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -102,11 +102,18 @@ function sheetU(params, url, key){ url = url || S.settings.sheetUrl; key = key ?
   return url + (url.includes('?') ? '&' : '?') + (key ? 'k='+encodeURIComponent(key) + (params ? '&' : '') : '') + (params||''); }
 function newKey(){ const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join(''); }
 function isFresh(){ return !S.sets.length && !Object.keys(S.done).length && !Object.keys(S.daily).length && !S.cardio.length; }
-async function restoreFromSheet(url, key){ const r = await fetch(sheetU('all=1', url, key)); const d = await r.json(); if(d && d.error) throw new Error(d.error);
+/* v4.65: lezen uit je Sheet. Met script v4 (post:1) gaat de sleutel in de body van een POST, niet in de URL. Oudere scripts: GET met ?k=. */
+const sheetPostReq = (key, body) => ({method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({k:key||''}, body))});
+async function sheetProbe(url, key){ try { const d = await (await fetch(url, sheetPostReq(key, {get:'ping=1'}))).json(); if(d && d.v >= 4 && d.post) return d; } catch(e){} return null; }
+async function sheetGet(params, url, key){ const own = !url || url === S.settings.sheetUrl; url = url || S.settings.sheetUrl; key = key ?? S.settings.sheetKey; if(!url) throw new Error('geen Sheet ingesteld');
+  const post = own ? S.settings.sheetPost : !!(await sheetProbe(url, key));
+  if(post) return (await fetch(url, sheetPostReq(key, {get:params}))).json();
+  return (await fetch(sheetU(params, url, key))).json(); }
+async function restoreFromSheet(url, key){ const d = await sheetGet('all=1', url, key); if(d && d.error) throw new Error(d.error);
   const o = fromSheet(d); try { localStorage.setItem(KEY+'.undo', JSON.stringify(S)); } catch(_){} o.settings = Object.assign({}, S.settings, {sheetUrl:url, sheetKey:key||''}); S = o; save(); return S; }
 async function ouraPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.oura || !navigator.onLine) return;
   const last = Number(sessionStorage.getItem('ouraPull')||0); if(!force && Date.now()-last < 20*60000) return; sessionStorage.setItem('ouraPull', Date.now());
-  try { const d = await (await fetch(sheetU('oura=1&days=21'))).json(); if(d && d.error){ toast('Sheet: '+d.error); return null; } S.settings.ouraLast = Date.now();
+  try { const d = await sheetGet('oura=1&days=21'); if(d && d.error){ toast('Sheet: '+d.error); return null; } S.settings.ouraLast = Date.now();
     const n = applyOura(d.days); save(); if(n && typeof rerender==='function') rerender(); return d; } catch(e){ return null; } }
 /* ---------- Strava direct (via je Sheet-script; secret en tokens staan alleen in het script) ----------
    Na afvinken haalt de app je laatste activiteiten op en voegt ze samen met strava.json (avondsync, repo).
@@ -121,13 +128,13 @@ function mergeLive(list){ const acts = STRAVA.activities = STRAVA.activities || 
     else { const n = Object.assign({}, l, {live:true}); acts.push(n); by[String(l.id)] = n; added++; } }
   if(added) acts.sort((p, q) => (p.date+(p.t||'')).localeCompare(q.date+(q.t||'')));
   return added; }
-async function stravaCfg(){ const d = await (await fetch(sheetU('strava_cfg=1'))).json(); if(d && d.error) throw new Error(d.error); return d; }
+async function stravaCfg(){ const d = await sheetGet('strava_cfg=1'); if(d && d.error) throw new Error(d.error); return d; }
 async function stravaAuthUrl(){ const d = await stravaCfg(); if(!d.client_id) throw new Error('STRAVA_CLIENT_ID ontbreekt in je script');
   const st = Math.random().toString(36).slice(2); sessionStorage.setItem('stravaState', st);
   return 'https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(d.client_id)+'&response_type=code&approval_prompt=auto&scope='+encodeURIComponent('read,activity:read_all')+'&redirect_uri='+encodeURIComponent(APP_URL)+'&state='+st; }
 async function stravaPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.strava || !navigator.onLine) return null;
   const last = Number(sessionStorage.getItem('stravaPull')||0); if(!force && Date.now()-last < 20*60000) return null; sessionStorage.setItem('stravaPull', Date.now());
-  try { const d = await (await fetch(sheetU('strava=1&days=10'))).json(); if(!d || d.error){ S.settings.stravaErr = String(d && d.error || 'onbekend').slice(0, 160); save(); return null; }
+  try { const d = await sheetGet('strava=1&days=10'); if(!d || d.error){ S.settings.stravaErr = String(d && d.error || 'onbekend').slice(0, 160); save(); return null; }
     if(d.connected === false){ S.settings.strava = false; save(); return null; }
     const keep = liveLoad().filter(a => a.date >= addDays(today(), -21) && !(d.acts||[]).some(x => String(x.id) === String(a.id)));
     try { localStorage.setItem(STRAVA_LIVE, JSON.stringify(keep.concat(d.acts||[]))); } catch(e){}
@@ -144,7 +151,7 @@ function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) re
   setTimeout(step, 1500); }
 /* ---------- opslag ---------- */
 function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{},
-  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,look:''}, queue:[]}; }
+  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,sheetPost:false,look:''}, queue:[]}; }
 function migrate(o){
   const b = blank();
   if(!o || typeof o !== 'object') return b;
@@ -171,8 +178,20 @@ function enqueue(kind, id, date, data){
 
 /* ---------- data ---------- */
 let PLAN = null, STRAVA = {activities:[]};
+/* v4.65 (R2): het schema staat versleuteld in plan.sealed.json (tools/plan_seal.py, zelfde methode als de hartslag).
+   Alleen met je sleutel (Meer → Instellingen, YK1:…) opent de app het. plan.json blijft tijdelijk als openbare reserve;
+   die gebruikt de app alleen als het versleutelde schema niet open gaat. */
+let PLANSRC = {st:'', why:''};
+async function loadPlan(){ let sealed = null, why = '';
+  try { const r = await fetch('plan.sealed.json', {cache:'no-cache'}); if(r.ok) sealed = await r.json(); } catch(e){}
+  if(sealed && sealed.x){
+    if(S.settings.hrKey){ try { PLAN = await unsealHr(await hrKeyImport(S.settings.hrKey), sealed.x, 'coach-plan-v1'); PLANSRC = {st:'versleuteld', why:''}; return; }
+      catch(e){ why = 'sleutel past niet'; } }
+    else why = 'geen sleutel'; }
+  try { const r = await fetch('plan.json', {cache:'no-cache'}); if(r.ok){ PLAN = await r.json(); PLANSRC = {st: sealed ? 'reserve' : 'openbaar', why}; return; } } catch(e){}
+  PLAN = null; PLANSRC = {st:'geen', why}; }
 async function loadData(){
-  try { const r = await fetch('plan.json', {cache:'no-cache'}); PLAN = await r.json(); } catch(e){ PLAN = null; }
+  await loadPlan();
   /* v4.63: strava.json staat niet meer op de site (privacy fase 0); online geeft dit 404 en blijft STRAVA leeg. Activiteiten komen dan alleen via je Sheet (laatste 10 dagen). */
   try { const r = await fetch('strava.json', {cache:'no-cache'}); if(r.ok) STRAVA = await r.json(); } catch(e){}
   try { await openStrava(STRAVA, S.settings.hrKey); } catch(e){ HRSTATE = {st:'fout', n:0}; }
@@ -191,11 +210,11 @@ async function hrKeyImport(code){ code = hrKeyClean(code); const m = /^YK1:([A-Z
   if(m[1].length !== 128) throw new Error(m[1].length+' tekens na YK1:, verwacht 128');
   const r = ub64(m[1]);
   return crypto.subtle.importKey('jwk', {kty:'EC', crv:'P-256', d:b64u(r.slice(0,32)), x:b64u(r.slice(32,64)), y:b64u(r.slice(64)), ext:true}, {name:'ECDH', namedCurve:'P-256'}, false, ['deriveBits']); }
-async function unsealHr(priv, blob){ const r = ub64(blob), te = s => new TextEncoder().encode(s);
+async function unsealHr(priv, blob, info){ const r = ub64(blob), te = s => new TextEncoder().encode(s);
   const eph = await crypto.subtle.importKey('raw', r.slice(0,65), {name:'ECDH', namedCurve:'P-256'}, false, []);
   const bits = await crypto.subtle.deriveBits({name:'ECDH', public:eph}, priv, 256);
   const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
-  const k = await crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:te('coach-yorick'), info:te('coach-strava-v1')}, hk, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const k = await crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:te('coach-yorick'), info:te(info || 'coach-strava-v1')}, hk, {name:'AES-GCM', length:256}, false, ['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:r.slice(65,77)}, k, r.slice(77)))); }
 /* Zelftest bij 'verkeerde sleutel': ligt het aan de browser of aan de sleutel? HR_KAT is een openbare TESTsleutel met een
    verzegeld voorbeeld (geen echte data). Daarna: hoort het geheime deel bij het publieke deel, en hoort de sleutel bij tools/strava_pub.txt? */

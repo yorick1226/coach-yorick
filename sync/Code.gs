@@ -1,22 +1,35 @@
 /**
  * Coach → Google Sheet. Upsert op id per tabblad (set, cardio, done, checkin, daily, avail, body, …).
  * doGet?all=1 geeft alles terug voor 'Herstel uit Google Sheet' in de app.
- * Ontvangstbevestiging (v2): de app post met ?n=<nonce> en vraagt daarna ?ack=<nonce>. ?ping=1 → {v:2}.
+ * Ontvangstbevestiging (v2): de app post met nonce n en vraagt daarna ack=<nonce>. ping → {v:4, post:1}.
+ * v4: sleutel verplicht (fail-closed), meerdere sleutels (APP_KEYS), POST met {k, get} of {k, n, items}.
  * Strava direct (v3): ?strava_cfg=1, ?strava_code=<code>, ?strava=1&days=N. Zie het blok Strava onderaan.
  * Installeren: zie ONDERHOUD.md, paragraaf "Google Sheet-koppeling".
  */
 const HEAD = ['id', 'date', 'ts', 'json'];
 
-/* Beveiliging: zet scripteigenschap APP_KEY (dezelfde sleutel als in de app onder Meer → Instellingen).
- * Zonder APP_KEY blijft het script open (oude werking). */
-function keyOk_(e) { const k = PropertiesService.getScriptProperties().getProperty('APP_KEY'); return !k || ((e && e.parameter && e.parameter.k) === k); }
+/* Beveiliging (v4, app v4.65):
+ *  - APP_KEY  = je sleutel (dezelfde als in de app onder Meer → Instellingen).
+ *  - APP_KEYS = optioneel extra sleutels, gescheiden door komma's: één per toestel. Weghalen = dat toestel kan er niet meer bij.
+ *  - Zonder sleutel weigert het script alles (sinds v4; vroeger stond het dan open).
+ *  - De app stuurt de sleutel in de body van een POST, niet meer in de URL. GET met ?k= werkt nog voor oudere app-versies;
+ *    staan al je toestellen op v4.65 of nieuwer, zet dan scripteigenschap NO_GET = 1 om GET te weigeren. */
+function keys_() { const P = props_(); return [P.getProperty('APP_KEY')].concat(String(P.getProperty('APP_KEYS') || '').split(','))
+  .map(x => String(x || '').trim()).filter(Boolean); }
+function keyOk_(k) { const ks = keys_(); return ks.length > 0 && ks.indexOf(String(k || '')) >= 0; }
+function keyErr_() { return keys_().length ? 'sleutel onjuist of ontbreekt' : 'script niet beveiligd: zet APP_KEY in de scripteigenschappen'; }
+function query_(str) { const q = {}; String(str || '').split('&').forEach(kv => { if (!kv) return; const i = kv.indexOf('=');
+  const k = decodeURIComponent(i < 0 ? kv : kv.slice(0, i)), v = i < 0 ? '1' : decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); q[k] = v; }); return q; }
 
 function doPost(e) {
-  if (!keyOk_(e)) return ContentService.createTextOutput('sleutel onjuist');
+  let body; try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ error: 'ongeldige aanvraag' }); }
+  const legacy = Array.isArray(body), key = legacy ? (e.parameter && e.parameter.k) : body.k;
+  if (!keyOk_(key)) return legacy ? ContentService.createTextOutput('sleutel onjuist') : json_({ error: keyErr_() });
+  if (!legacy && body.get != null) return route_(query_(body.get));
+  const items = legacy ? body : (body.items || []), nonce = legacy ? (e.parameter && e.parameter.n) : body.n;
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const items = JSON.parse(e.postData.contents);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const byKind = {};
     items.forEach(it => (byKind[it.kind] = byKind[it.kind] || []).push(it));
@@ -32,7 +45,7 @@ function doPost(e) {
         else { sh.appendRow(row); ids.push(String(it.id)); }
       });
     });
-    ackPut_(e.parameter && e.parameter.n, items.length);
+    ackPut_(nonce, items.length);
     return ContentService.createTextOutput('ok');
   } finally {
     lock.releaseLock();
@@ -40,9 +53,14 @@ function doPost(e) {
 }
 
 function doGet(e) {
-  if (!keyOk_(e)) return json_({ error: 'sleutel onjuist of ontbreekt' });
   const q = (e && e.parameter) || {};
-  if (q.ping) return json_({ v: 2, strava: 1, ok: true });
+  if (props_().getProperty('NO_GET') === '1') return json_({ error: 'dit script accepteert alleen POST; werk de app bij' });
+  if (!keyOk_(q.k)) return json_({ error: keyErr_() });
+  return route_(q);
+}
+
+function route_(q) {
+  if (q.ping) return json_({ v: 4, post: 1, strava: 1, ok: true });
   if (q.ack) return json_({ v: 2, ok: acks_().some(a => a[0] === String(q.ack)) });
   if (q.oura_code) return json_(ouraConnect_(q.oura_code));
   if (q.strava_cfg) return json_({ client_id: props_().getProperty('STRAVA_CLIENT_ID') || '', connected: !!props_().getProperty('STRAVA_REFRESH') });

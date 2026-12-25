@@ -10,7 +10,7 @@ import pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Losse bestanden en hele mappen die online mogen. Nieuw bestand voor de app? Hier toevoegen (zie ONDERHOUD.md).
-FILES = ["index.html", "sw.js", "manifest.webmanifest", "plan.json", "privacy.html", "logo.svg",
+FILES = ["index.html", "sw.js", "manifest.webmanifest", "plan.json", "plan.sealed.json", "privacy.html", "logo.svg",
          "icon-192.png", "icon-512.png", "apple-touch-icon.png",
          "splash-1125x2436.png", "splash-1170x2532.png", "splash-1179x2556.png", "splash-1290x2796.png",
          "tools/strava_pub.txt"]   # publieke sleutel; de app vergelijkt je hartslagsleutel ermee

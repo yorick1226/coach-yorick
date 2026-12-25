@@ -161,9 +161,9 @@ document.addEventListener('click', ev => {
     case 'ib_save': { const r = {date: $('ib_d').value, src:'InBody', w:num($('ib_w').value), ssm:num($('ib_ssm').value), fatkg:num($('ib_fk').value), fatp:num($('ib_fp').value)}; if(!r.w && !r.ssm){ toast('Vul gewicht of SSM in'); return; } addBody(r); toast('InBody bewaard'); rerender(); return; }
     case 'ib_import': importBody($('ib_code').value); rerender(); return;
     case 'x_block': copy(blockReport(blocks()[Number(b.dataset.bi)])); return;
-    case 'x_text': copy(weekText($('x_week').value)); return;
-    case 'x_view': { const o = $('x_out'); if(o){ o.value = weekText(ui.chkWeek||mondayOf(today())); o.style.minHeight = '260px'; } return; }
-    case 'x_sunday': copy(weekText(ui.chkWeek||mondayOf(today()))); return;
+    case 'x_text': copy(exportText($('x_week').value)); return;
+    case 'x_view': { const o = $('x_out'); if(o){ o.value = exportText(ui.chkWeek||mondayOf(today())); o.style.minHeight = '260px'; } return; }
+    case 'x_sunday': copy(exportText(ui.chkWeek||mondayOf(today()))); return;
     case 'x_json': S.settings.lastBackup = Date.now(); save(); copy(backupCode()); return;
     case 'r_go': { if(!ui.restoreArmed){ try { parseBackup($('r_in').value); } catch(e){ toast('Ongeldige code'); return; } ui.restoreArmed = true; const v = $('r_in').value; rMeer(); $('r_in').value = v; return; }
       try { const o = parseBackup($('r_in').value); try { localStorage.setItem(KEY+'.undo', JSON.stringify(S)); } catch(_){} S = o; save(); ui.restoreArmed = false; toast('Hersteld'); render(); } catch(e){ toast('Ongeldige code'); } return; }
@@ -175,8 +175,8 @@ document.addEventListener('click', ev => {
     case 'r_undo': { try { S = migrate(JSON.parse(localStorage.getItem(KEY+'.undo'))); save(); localStorage.removeItem(KEY+'.undo'); toast('Herstel ongedaan gemaakt'); render(); } catch(e){ toast('Niets om terug te zetten'); } return; }
     case 's_save': { S.settings.ftp = num($('s_ftp').value); S.settings.lthr = num($('s_lthr').value); S.settings.easyHr = num($('s_easy').value);
       const tp = tmParse($('s_tpace').value, 's'); S.settings.tpace = isNaN(tp) ? null : tp; S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim();
-      S.settings.sheetV = null; S.settings.syncErr = ''; const hk = $('s_hrkey') ? hrKeyClean($('s_hrkey').value) : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
-      if(hkNew) loadData().then(() => { toast(HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
+      S.settings.sheetV = null; S.settings.sheetPost = false; S.settings.syncErr = ''; const hk = $('s_hrkey') ? hrKeyClean($('s_hrkey').value) : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
+      if(hkNew) loadData().then(() => { toast(PLANSRC.st==='versleuteld' && HRSTATE.st!=='ok' ? 'Schema geopend met je sleutel' : HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : PLANSRC.why ? 'Schema: '+PLANSRC.why : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
     case 's_look': { S.settings.look = v6On() ? 'classic' : 'amethyst'; save(); applyLook(); toast(v6On() ? 'Nieuw ontwerp aan' : 'Oude ontwerp terug'); rerender(); return; }
     case 's_sync': if(!S.settings.sheetUrl){ toast('Vul eerst je Google Sheet-URL in'); return; }
       flush(true).then(()=> toast(S.settings.syncErr ? 'Sync mislukt: '+S.settings.syncErr : S.settings.sheetV===1 ? 'Verstuurd, maar je script is een oude versie' : S.queue.length ? 'Nog '+S.queue.length+' in wachtrij' : 'Bevestigd door je Sheet')); return;
@@ -234,12 +234,12 @@ document.addEventListener('touchend', ev => { if(sx===null) return; const dx = e
   { const q = new URLSearchParams(location.search); const code = q.get('code');
     if(code && q.get('state') && q.get('state')===sessionStorage.getItem('stravaState')){ history.replaceState(null, '', location.pathname); ui.tab = 'meer'; sessionStorage.removeItem('stravaState');
       if(!S.settings.sheetUrl) toast('Eerst je Google Sheet-URL invullen onder Meer'); else {
-        toast('Strava verbinden…'); fetch(sheetU('strava_code='+encodeURIComponent(code))).then(r => r.json())
+        toast('Strava verbinden…'); sheetGet('strava_code='+encodeURIComponent(code))
           .then(d => { if(d.ok){ S.settings.strava = true; save(); toast('Strava verbonden ✓'); stravaPull(true).then(() => rerender()); } else toast('Strava mislukt: '+(d.error||'onbekend')); rerender(); })
           .catch(() => toast('Strava verbinden mislukt (geen verbinding met je script)')); } }
     else if(code && q.get('state') && q.get('state')===sessionStorage.getItem('ouraState')){ history.replaceState(null, '', location.pathname); ui.tab = 'meer';
       if(!S.settings.sheetUrl) toast('Eerst je Google Sheet-URL invullen onder Meer'); else {
-        toast('Oura verbinden…'); fetch(sheetU('oura_code='+encodeURIComponent(code))).then(r => r.json())
+        toast('Oura verbinden…'); sheetGet('oura_code='+encodeURIComponent(code))
           .then(d => { if(d.ok){ S.settings.oura = true; save(); toast('Oura verbonden ✓'); ouraPull(true); } else toast('Oura mislukt: '+(d.error||'onbekend')); rerender(); })
           .catch(() => toast('Oura verbinden mislukt (geen verbinding met je script)')); } }
     else if(q.get('error')){ history.replaceState(null, '', location.pathname); toast('Oura: '+q.get('error')); } }
