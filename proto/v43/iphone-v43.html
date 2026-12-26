@@ -35,14 +35,21 @@ textarea{width:100%;min-height:200px;background:#0d0e14;color:var(--tx);border:1
 <p class="small">Eén ronde tegelijk. De video's worden één voor één getest, elk in een nieuwe speler die daarna wordt opgeruimd. Een test die niet slaagt, kun je los opnieuw doen.</p>
 <div class="row"><button class="btn pri" id="go">Start de automatische test</button></div>
 <div class="voortgang" id="vg" aria-live="polite">Nog niet gestart.<div class="balk"><i></i></div></div>
-<div class="stage" id="stage" aria-hidden="true"></div>
+<button class="btn pri" id="tik" hidden style="width:100%;min-height:64px;margin:10px 0"></button>
+<div class="stage"><video id="mv" muted playsinline preload="auto" aria-hidden="true"></video></div>
+<div class="stage" id="stage" aria-hidden="true" style="display:none"></div>
 <div id="auto"></div>
 
-<h2>2 · Zelf beoordelen</h2>
+<h2>2 · Praktijktest in de echte speler</h2>
+<p class="small">Dit is waar het om gaat: kun je een routine echt gebruiken. Open de routine met de knop, doe de stappen in volgorde en kom terug op deze pagina (sluit de routine met het kruisje). De speler schrijft zelf mee wat er technisch gebeurde; dat komt automatisch in het rapport.</p>
+<div class="row"><a class="btn pri" href="speler.html?r=WU_BERG2&amp;s=bergdag&amp;beeld=video&amp;diag=1">Routine 1 openen (warming-up berg, drie video's)</a><a class="btn" href="speler.html?r=MOB_ENKEL_A&amp;s=rustigmorgen&amp;beeld=video&amp;diag=1">Routine 2 openen (enkel, om af te breken)</a></div>
+<div id="prak"></div>
+<div class="env" id="diag" style="white-space:pre-line;font-size:13px"></div>
+<h2>3 · Zelf beoordelen</h2>
 <p class="small">Tik bij elke controle op geslaagd of mislukt. Je keuzes blijven bewaard als je een link opent en terugkomt.</p>
 <div id="hand"></div>
 
-<h2>3 · Resultaat</h2>
+<h2>4 · Resultaat</h2>
 <p class="small">Bij elke mislukte controle graag een schermafbeelding erbij.</p>
 <div class="row"><button class="btn pri" id="copy">Kopieer het volledige resultaat</button><button class="btn" id="wis">Nieuwe ronde (alles wissen)</button></div>
 <textarea id="out" readonly aria-label="Resultaat"></textarea>
@@ -116,42 +123,66 @@ async function spoel(el, t){ el.pause(); if(Math.abs(el.currentTime - t) < 0.01)
 
 /* ---------- de mediatest van één video ---------- */
 const NAAM = {anklerock:'Ankle rocks', wgs:"World's greatest stretch", stepdown:'Step-down (schuin)', wallcalf:'Kuitrek tegen de muur', legswing:'Leg swings', hfreach:'Heupbuiger met reik', catcow:'Cat-cow', birddog:'Bird dog'};
-async function videoTest(k){ const V = window.VID4[k]; const st = $('#stage'); const D = [];
-  /* poster eerst: dit is wat je ziet als de video (nog) niet laadt */
-  const im = new Image(); const pw = await new Promise(r => { const t = setTimeout(() => r('tijd'), 8000); im.onload = () => { clearTimeout(t); r('ok'); }; im.onerror = () => { clearTimeout(t); r('fout'); }; im.src = V.src+'.jpg'; });
-  if(pw !== 'ok') return {s:'mislukt', d:'beginbeeld (poster) laadt niet: '+pw, oorzaak:pw === 'tijd' ? 'netwerk' : 'bestand'}; D.push('poster ok');
-  const el = document.createElement('video'); el.muted = true; el.defaultMuted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.loop = false; el.addEventListener('ended', () => { el.currentTime = 0; if(!el.dataset.houd) speel(el); }); /* zoals de speler: alleen doorlussen als hij hoort te lopen */ /* zoals de speler: zelf lussen */ el.preload = 'auto'; el.poster = V.src+'.jpg';
-  el.innerHTML = '<source src="'+V.src+'.mp4" type="video/mp4"><source src="'+V.src+'.webm" type="video/webm">'; st.replaceChildren(el);
-  const t0 = performance.now(); el.load();
-  try {
-    /* laden: 'loadeddata' is genoeg. iOS buffert een gepauzeerde video vaak niet verder dan het eerste beeld, dus wachten op 'canplay' zonder af te spelen is een fout in de testmethode. */
-    let w = await wachtOp(el, ['loadeddata'], ['error'], 12000);
-    if(w.uit === 'fout') return {s:'mislukt', d:'video geeft een fout (MediaError '+(el.error ? el.error.code : '?')+')', oorzaak:'bestand of codec'};
-    if(w.uit === 'tijd'){ /* misschien wacht deze browser op afspelen: probeer dat, dan pas oordelen */
-      await speel(el);
-      w = await wachtOp(el, ['playing', 'loadeddata'], ['error'], 10000);
-      if(w.uit !== 'ok') return {s:'mislukt', d:'na 22 s nog geen beeld (netwerk '+NS[el.networkState]+', '+buf(el)+' binnen)', oorzaak:el.networkState === 2 ? 'netwerk of buffer (traag)' : 'laadt niet'}; D.push('laadt pas bij afspelen'); }
-    D.push('geladen in '+Math.round(performance.now() - t0)+' ms ('+(el.currentSrc || '').split('/').pop()+', '+el.videoWidth+'×'+el.videoHeight+')');
-    let fout = false, net = false, dec = false;
-    for(const r of [1, 0.5, 0.25]){ const m = await snelheid(el, r); D.push(m.t + (m.ok ? '' : ' ✗')); if(!m.ok){ fout = true; net = net || m.net; dec = dec || m.dec; } }
-    el.playbackRate = 1; /* pauze en hervatten: wachten op het event en een korte rustpauze, dan meten of de tijd stilstaat of doorloopt */
-    await slaap(400); /* eerst de snelheidswissel laten landen: WebKit start na pauze direct na een wissel soms vanzelf weer */
-    el.dataset.houd = '1'; const pw = wachtOp(el, ['pause'], [], 2000); el.pause(); await pw; await slaap(150);
-    let zelf = false; if(!el.paused){ zelf = true; el.pause(); await slaap(150); }
-    const a = el.currentTime; await slaap(500); const dz = el.currentTime - a, pz = el.paused && Math.abs(dz) < 0.03;
-    D.push('pauze '+(pz ? 'ok'+(zelf ? ' (browser hervatte eerst vanzelf; de speler vangt dat op)' : '') : '✗ (paused '+el.paused+', '+dz.toFixed(3)+' s verschoven)')); if(!pz) fout = true;
-    delete el.dataset.houd; await speel(el); let hv = false; for(let i = 0; i < 20 && !hv; i++){ await slaap(100); hv = !el.paused && Math.abs(el.currentTime - a) > 0.05; } D.push('hervatten '+(hv ? 'ok' : '✗')); if(!hv) fout = true;
-    const b = await spoel(el, 0); D.push('beginhouding '+(b.ok ? 'ok' : '✗ '+b.t)); if(!b.ok) fout = true;
-    if(typeof V.eindS === 'number'){ const e = await spoel(el, V.eindS); D.push('eindhouding '+(e.ok ? 'ok' : '✗ '+e.t)); if(!e.ok) fout = true; } else { D.push('eindhouding ontbreekt ✗'); fout = true; }
-    el.style.transform = 'scaleX(-1)'; const sp = getComputedStyle(el).transform.startsWith('matrix(-1'); el.style.transform = ''; D.push('spiegelen links/rechts '+(sp ? 'ok' : '✗')); if(!sp) fout = true;
-    const res = performance.getEntriesByType('resource').filter(x => x.name.includes(V.src+'.')); const kb = res.reduce((s, x) => s + (x.encodedBodySize || 0), 0); if(kb) D.push(Math.round(kb / 1024)+' KB binnen');
-    return {s:fout ? 'mislukt' : 'geslaagd', d:D.join(' · '), oorzaak:fout ? (net ? 'netwerk of buffer (traag)' : dec ? 'browser of decoder: de video is helemaal binnen en speelt toch niet op deze snelheid' : 'afspelen in deze browser') : null};
-  } finally { /* opruimen: geen oude video, timer of luisteraar blijft actief of in het geheugen */
-    try { el.pause(); el.removeAttribute('src'); el.innerHTML = ''; el.load(); } catch(e){} el.remove(); }
+/* V4.3.2: één video-element voor alle videotests, zoals de speler. Het wordt op jouw tik op Start ontgrendeld (play() binnen de tik).
+   WebKit onthoudt per element dat de gebruiker het startte; zo meten we wat de speler in de praktijk krijgt, in plaats van een nieuw element dat geen tik heeft gehad. */
+const MV = $('#mv'); MV.muted = true; MV.defaultMuted = true; MV.playsInline = true; MV.loop = false;
+MV.addEventListener('ended', () => { MV.currentTime = 0; if(!MV.dataset.houd) speel(MV); });
+const ONT = {};   /* wat er binnen de starttik gebeurde */
+function ontgrendel(){ /* moet synchroon in een klik-handler worden aangeroepen */
+  if(!MV.currentSrc){ MV.innerHTML = '<source src="video/anklerock.mp4" type="video/mp4"><source src="video/anklerock.webm" type="video/webm">'; MV.load(); }
+  try { const p = MV.play(); ONT.video = 'bezig'; Promise.resolve(p).then(() => { ONT.video = 'ok'; MV.pause(); }, e => { ONT.video = 'geweigerd: '+e.name; }); } catch(e){ ONT.video = 'fout: '+e.name; }
+  const C = window.AudioContext || window.webkitAudioContext;
+  if(C){ try { if(!ONT.ctx) ONT.ctx = new C(); const c = ONT.ctx; c.resume().catch(() => {}); const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.06; o.frequency.value = 880; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.2); ONT.piep = 'gestart'; } catch(e){ ONT.piep = 'fout: '+e.name; } } else ONT.piep = 'geen Web Audio';
+  if('speechSynthesis' in window){ try { const v = speechSynthesis.getVoices().filter(x => /^nl/i.test(x.lang)); const u = new SpeechSynthesisUtterance('Test gestart. Ankle rocks, begin links.'); u.lang = 'nl-NL'; if(v[0]) u.voice = v[0];
+      ONT.stem = 'bezig'; ONT.stemNaam = v[0] ? v[0].name : '(standaardstem)'; u.onstart = () => { ONT.stemStart = true; }; u.onend = () => { ONT.stem = 'klaar'; }; u.onerror = e => { ONT.stem = 'fout: '+(e.error || ''); }; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e){ ONT.stem = 'fout: '+e.name; } } else ONT.stem = 'geen spraak';
+  if('wakeLock' in navigator){ try { ONT.wake = 'bezig'; navigator.wakeLock.request('screen').then(l => { ONT.wake = 'ok'; ONT.wl = l; }, e => { ONT.wake = e.name+': '+e.message; }); } catch(e){ ONT.wake = e.name; } } else ONT.wake = 'ontbreekt';
 }
+/* blokkeert de browser toch, dan vragen we jou om een tik en proberen het binnen die tik opnieuw; dat telt als browserbeperking, niet als geslaagd */
+function vraagTik(tekst){ return new Promise(res => { const b = $('#tik'); b.hidden = false; b.textContent = tekst; b.scrollIntoView({block:'center'}); const t0 = Date.now();
+  const klik = () => { b.removeEventListener('click', klik); clearTimeout(to); b.hidden = true; let p; try { p = MV.play(); } catch(e){} Promise.resolve(p).then(() => res({ok:true, ms:Date.now() - t0}), e => res({ok:false, fout:e.name})); };
+  b.addEventListener('click', klik); const to = setTimeout(() => { b.removeEventListener('click', klik); b.hidden = true; res({ok:false, fout:'geen tik binnen 45 s'}); }, 45000); }); }
+async function speelZeker(D, st){ let r = await speel(MV); if(r === 'ok' || !MV.paused) return true;
+  if(/NotAllowed/.test(r)){ st.tik = true; const t = await vraagTik('De browser blokkeert het afspelen. Tik hier om verder te gaan.'); D.push('afspelen geblokkeerd ('+r.replace('fout: ', '')+'), '+(t.ok ? 'liep na jouw tik' : 'ook na een tik niet: '+t.fout)); return t.ok; }
+  D.push('afspelen: '+r); return false; }
+async function videoTest(k){ const V = window.VID4[k]; const D = [], st = {};
+  const pw = await laadBeeld(V.src+'.jpg'), pe = await laadBeeld(V.src+'_eind.jpg');
+  if(pw !== 'ok') return {s:'mislukt', d:'beginfoto laadt niet: '+pw, oorzaak:pw === 'tijd' ? 'netwerk' : 'bestand'}; D.push('begin- en eindfoto '+(pe === 'ok' ? 'ok' : 'eindfoto ✗'));
+  MV.dataset.houd = '1'; MV.pause(); MV.playbackRate = 1; MV.innerHTML = '<source src="'+V.src+'.mp4" type="video/mp4"><source src="'+V.src+'.webm" type="video/webm">'; MV.poster = V.src+'.jpg';
+  const t0 = performance.now(); MV.load();
+  let w = await wachtOp(MV, ['loadeddata'], ['error'], 12000);
+  if(w.uit === 'fout') return {s:'mislukt', d:'video geeft een fout (MediaError '+(MV.error ? MV.error.code : '?')+')', oorzaak:'bestand of codec'};
+  let fout = pe !== 'ok', net = false, dec = false;
+  if(w.uit === 'tijd'){ D.push('geen eerste beeld binnen 12 s zonder afspelen'); }
+  else D.push('geladen in '+Math.round(performance.now() - t0)+' ms ('+(MV.currentSrc || '').split('/').pop()+')');
+  delete MV.dataset.houd;
+  if(!(await speelZeker(D, st))) return {s:'mislukt', d:D.join(' · '), oorzaak:st.tik ? 'browserbeperking: afspelen vraagt een tik, en ook die hielp niet' : 'afspelen'};
+  if(w.uit === 'tijd'){ w = await wachtOp(MV, ['playing', 'loadeddata', 'timeupdate'], ['error'], 10000); if(w.uit !== 'ok') return {s:'mislukt', d:D.join(' · ')+' · geen beeld na afspelen ('+buf(MV)+' binnen)', oorzaak:'netwerk of buffer'}; }
+  /* snelheden: elke meting begint bij het begin van de video, zodat geen meting over de lusgrens heen loopt (die test staat apart) */
+  for(const r of [1, 0.5, 0.25]){ const sp0 = await spoel(MV, 0.05); if(!sp0.ok){ D.push('terug naar begin ✗ '+sp0.t); fout = true; }
+    if(!(await speelZeker(D, st))){ fout = true; break; }
+    const m = await snelheid(MV, r); D.push(m.t + (m.ok ? '' : ' ✗')); if(!m.ok){ fout = true; net = net || m.net; dec = dec || m.dec; } }
+  MV.playbackRate = 1; await slaap(400);
+  MV.dataset.houd = '1'; const pw2 = wachtOp(MV, ['pause'], [], 2000); MV.pause(); await pw2; await slaap(150); let zelf = false; if(!MV.paused){ zelf = true; MV.pause(); await slaap(150); }
+  const a = MV.currentTime; await slaap(500); const dz = MV.currentTime - a, pz = MV.paused && Math.abs(dz) < 0.03;
+  D.push('pauze '+(pz ? 'ok'+(zelf ? ' (browser hervatte eerst vanzelf)' : '') : '✗ (paused '+MV.paused+', '+dz.toFixed(3)+' s)')); if(!pz) fout = true;
+  delete MV.dataset.houd; await speelZeker(D, st); let hv = false; for(let i = 0; i < 20 && !hv; i++){ await slaap(100); hv = !MV.paused && Math.abs(MV.currentTime - a) > 0.05; } D.push('hervatten '+(hv ? 'ok' : '✗')); if(!hv) fout = true;
+  MV.dataset.houd = '1'; const b = await spoel(MV, 0); D.push('beginhouding '+(b.ok ? 'ok' : '✗ '+b.t)); if(!b.ok) fout = true;
+  const te = performance.now(), e = await spoel(MV, V.eindS); D.push('eindhouding '+(e.ok ? 'ok in '+Math.round(performance.now() - te)+' ms' : '✗ '+e.t+' ('+buf(MV)+' binnen; de speler toont dan de eindfoto)')); if(!e.ok) fout = true;
+  MV.style.transform = 'scaleX(-1)'; const sp = getComputedStyle(MV).transform.startsWith('matrix(-1'); MV.style.transform = ''; D.push('spiegelen '+(sp ? 'ok' : '✗')); if(!sp) fout = true;
+  delete MV.dataset.houd;
+  const oorzaak = st.tik ? 'browserbeperking: deze video vroeg een extra tik (de speler vraagt daar dan ook om)' : fout ? (net ? 'netwerk of buffer (traag)' : dec ? 'browser of decoder: alles binnen, toch geen goede snelheid' : 'afspelen of spoelen in deze browser') : null;
+  return {s:fout || st.tik ? 'mislukt' : 'geslaagd', d:D.join(' · '), oorzaak};
+}
+function laadBeeld(u){ return new Promise(r => { const im = new Image(); const t = setTimeout(() => r('tijd'), 8000); im.onload = () => { clearTimeout(t); r('ok'); }; im.onerror = () => { clearTimeout(t); r('fout'); }; im.src = u; }); }
+/* de lusgrens apart: ankle rocks op ½× over het einde heen, zoals in de speler */
+async function lusTest(){ const V = window.VID4.anklerock, D = [], st = {}; MV.dataset.houd = '1'; MV.pause(); MV.innerHTML = '<source src="'+V.src+'.mp4" type="video/mp4"><source src="'+V.src+'.webm" type="video/webm">'; MV.load();
+  await wachtOp(MV, ['loadeddata'], ['error'], 12000); delete MV.dataset.houd; if(!(await speelZeker(D, st))) return {s:'mislukt', d:D.join(' · '), oorzaak:'afspelen'};
+  await slaap(300); const d = MV.duration || 2.96; const s0 = await spoel(MV, Math.max(0, d - 0.35)); if(!s0.ok) return {s:'mislukt', d:'spoelen naar vlak voor het einde mislukt: '+s0.t, oorzaak:'spoelen'};
+  MV.playbackRate = 0.5; await speelZeker(D, st); const pts = []; for(let i = 0; i < 12; i++){ await slaap(250); pts.push(MV.currentTime.toFixed(2)); }
+  MV.playbackRate = 1; const over = pts.some(x => +x < 0.6) && +pts[pts.length - 1] > +pts.find(x => +x < 0.6);
+  return {s:over && !st.tik ? 'geslaagd' : 'mislukt', d:'½× van '+(d - 0.35).toFixed(2)+' s over het einde: '+pts.join(' → ')+(D.length ? ' · '+D.join(' · ') : ''), oorzaak:over ? (st.tik ? 'browserbeperking: na de lus was een tik nodig' : null) : 'de lus komt op ½× niet terug bij het begin'}; }
 
-/* De speler zelf bij een kapotte en een trage video: geen zwart vlak, geen eindeloos wachten */
-function inKader(url, check, ms){ return new Promise(res => { const f = document.createElement('iframe'); f.src = url; $('#stage').replaceChildren(f); const t0 = Date.now();
+function inKader(url, check, ms){ return new Promise(res => { const f = document.createElement('iframe'); f.src = url; $('#stage').style.display = ''; $('#stage').replaceChildren(f); const t0 = Date.now();
   const kijk = () => { let r = null; try { r = check(f.contentWindow, f.contentDocument); } catch(e){} if(r && r.ok){ f.remove(); res({s:'geslaagd', d:r.t}); } else if(Date.now() - t0 > ms){ f.remove(); res({s:'mislukt', d:(r && r.t) || 'geen antwoord van de speler', oorzaak:'speler'}); } else setTimeout(kijk, 250); }; setTimeout(kijk, 500); }); }
 
 /* ---------- alle automatische tests, in vaste volgorde ---------- */
@@ -168,15 +199,17 @@ T.push({id:'kapot', n:'Speler bij een kapotte video: terugval, geen zwart vlak',
   return {ok:!!(sp.vidFail && sp.vidFail.anklerock) && !zw, t:'video uit, terugval op '+(d.querySelector('.f2') && d.querySelector('.f2').style.display !== 'none' ? '2D' : 'beeld zonder video')+'; instructie blijft staan'}; }, 9000)});
 T.push({id:'traag', n:'Speler bij een video die niet laadt: foto van de beginhouding met melding', f:() => inKader('speler.html?k=anklerock&s=rustigmorgen&videotraag=1&wd=1500', (w, d) => { const s = d.querySelector('.sp-src'), im = d.querySelector('.fv-still');
   return {ok:!!(s && /laadt nog/.test(s.textContent) && im && !im.hidden && im.naturalWidth), t:s ? s.textContent : ''}; }, 9000)});
-T.push({id:'piep', n:'Geluid: een korte piep', hand:'Hoorde je de piep?', f:async () => { const C = window.AudioContext || window.webkitAudioContext; if(!C) return {s:'mislukt', d:'geen Web Audio'}; const c = new C(); const rs = await Promise.race([c.resume().then(() => 'ok', e => 'fout'), slaap(3000).then(() => 'tijd')]); if(rs !== 'ok'){ try { c.close(); } catch(e){} return {s:'mislukt', d:'audio start niet ('+rs+', status '+c.state+')', oorzaak:'browser of geen geluidsuitvoer'}; } const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.06; o.frequency.value = 880; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.2); await slaap(400); return {s:'handmatig', d:'audio '+c.state+'. Dat de interface er is, bewijst niet dat je iets hoort.'}; }});
-T.push({id:'stem', n:'Gesproken aanwijzing in het Nederlands', hand:'Hoorde je "Ankle rocks, begin links" in het Nederlands?', f:async () => { if(!('speechSynthesis' in window)) return {s:'mislukt', d:'geen spraak in deze browser'};
-  let v = speechSynthesis.getVoices(); if(!v.length){ await Promise.race([new Promise(r => speechSynthesis.addEventListener('voiceschanged', r, {once:true})), slaap(2500)]); v = speechSynthesis.getVoices(); }
-  const nl = v.filter(x => /^nl/i.test(x.lang)); const u = new SpeechSynthesisUtterance('Ankle rocks. Begin links.'); u.lang = 'nl-NL'; if(nl[0]) u.voice = nl[0];
-  const gesproken = await new Promise(r => { u.onend = () => r('klaar'); u.onerror = e => r('fout: '+(e.error || '')); speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(() => r('geen einde binnen 6 s'), 6000); });
-  if(!nl.length) return {s:'mislukt', d:'geen Nederlandse stem gevonden ('+v.length+' stemmen in totaal). De tonen werken gewoon; de gesproken aanwijzing klinkt dan met een andere stem of valt weg.'};
-  return {s:'handmatig', d:nl.length+' Nederlandse stem(men): '+nl.map(x => x.name).slice(0, 3).join(', ')+'. Spraak: '+gesproken+'.'}; }});
-T.push({id:'wake', n:'Scherm blijft aan (wake lock)', hand:'Bleef het scherm tijdens een routine aan zonder dat je het aanraakte? Controleer dit in de speler (zie checklist).', f:async () => { if(!('wakeLock' in navigator)) return {s:'mislukt', d:'wake lock ontbreekt in deze browser (iOS 16.4 of nieuwer nodig). Zet automatisch vergrendelen even uit.'};
-  try { const l = await navigator.wakeLock.request('screen'); await slaap(300); const ok = !l.released; await l.release(); return {s:'handmatig', d:'lock gekregen'+(ok ? '' : ' maar meteen weer kwijt')+'. Of het scherm echt aan blijft, zie je alleen in gebruik.'}; } catch(e){ return {s:'mislukt', d:e.name+': '+e.message}; } }});
+T.push({id:'lus', n:'Ankle rocks op ½× over de lusgrens (bekeken bij jouw iPhone-fout)', f:lusTest});
+T.push({id:'piep', n:'Geluid: een korte piep (gestart in jouw tik op Start)', hand:'Hoorde je bij het starten een piep?', f:async () => { await slaap(300); const c = ONT.ctx; if(!c) return {s:'mislukt', d:ONT.piep || 'niet gestart', oorzaak:'browser'};
+  if(c.state !== 'running') return {s:'mislukt', d:'audio blijft '+c.state+' ook na starten in de tik ('+ONT.piep+')', oorzaak:'browserbeperking of stille modus/geluid uit (niet zeker)'}; return {s:'handmatig', d:'audio running, piep gestart in de tik. Of je hem hoorde, kun alleen jij zeggen.'}; }});
+T.push({id:'stem', n:'Gesproken aanwijzing in het Nederlands (gestart in jouw tik)', hand:'Hoorde je "Test gestart. Ankle rocks, begin links" in het Nederlands?', f:async () => { for(let i = 0; i < 40 && ONT.stem === 'bezig'; i++) await slaap(250);
+  const v = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(x => /^nl/i.test(x.lang)) : [];
+  if(ONT.stem === 'klaar') return {s:'handmatig', d:'uitgesproken tot het einde met '+ONT.stemNaam+' ('+v.length+' Nederlandse stemmen). Of het verstaanbaar was, kun alleen jij zeggen.'};
+  return {s:'mislukt', d:'spraak: '+(ONT.stem || 'niet gestart')+(ONT.stemStart ? ' (wel begonnen)' : ' (nooit begonnen)')+'; '+v.length+' Nederlandse stemmen', oorzaak:v.length ? 'browserbeperking of stille modus (niet zeker)' : 'geen Nederlandse stem'}; }});
+T.push({id:'wake', n:'Scherm blijft aan (wake lock, aangevraagd in jouw tik)', hand:'Bleef het scherm tijdens de praktijktest aan zonder aanraken? (zie praktijktest stap 7)', f:async () => { for(let i = 0; i < 12 && ONT.wake === 'bezig'; i++) await slaap(250);
+  if(ONT.wake === 'ok'){ const los = ONT.wl && ONT.wl.released; return {s:'handmatig', d:'lock gekregen in de tik'+(los ? ', maar alweer losgelaten' : '')+'. Of het scherm echt aan blijft, zie je alleen in gebruik.'}; }
+  return {s:'mislukt', d:'wake lock: '+(ONT.wake || 'niet gevraagd')+(ENV.kader ? '. Deze pagina draait in een kader.' : ''), oorzaak:ENV.kader ? 'waarschijnlijk het kader (Permissions-Policy), niet bewezen; opnieuw testen in de afgeschermde app zonder kader' : 'browserbeperking'}; }});
+
 T.push({id:'slot', n:'Vergrendelen en terugkomen', f:async () => { zet('slot', {s:'bezig', d:'Vergrendel nu je scherm, wacht 5 seconden en kom terug. (Of wissel even van app.) Ik wacht maximaal 60 s.'});
   const r = await new Promise(res => { let weg = null; const h = () => { if(document.visibilityState === 'hidden') weg = Date.now(); else if(weg){ document.removeEventListener('visibilitychange', h); res(Date.now() - weg); } }; document.addEventListener('visibilitychange', h); setTimeout(() => { document.removeEventListener('visibilitychange', h); res(null); }, +((location.search.match(/[?&]slotms=(\d+)/) || [])[1] || 60000)); });
   if(r == null) return {s:'niet getest', d:'niet vergrendeld binnen 60 s. Tik op Opnieuw om het nog eens te doen.'}; return {s:r >= 4000 ? 'geslaagd' : 'handmatig', d:'pagina '+(r / 1000).toFixed(1)+' s weg en weer terug, zonder fout. Of de speler daarna op pauze staat, staat in de checklist.'}; }});
@@ -192,10 +225,10 @@ function teken(){ $('#auto').innerHTML = T.map(t => { const r = S.auto[t.id] || 
 async function voer(lijst){ if(bezig) return; bezig = true; teken();
   for(let i = 0; i < lijst.length; i++){ const t = lijst[i]; $('#vg').firstChild.textContent = 'Test '+(i + 1)+' van '+lijst.length+': '+t.n; $('#vg i').style.width = (100 * i / lijst.length)+'%';
     zet(t.id, {s:'bezig'}); let r; try { const lim = t.id === 'slot' ? 75000 : 60000; r = await Promise.race([t.f(), slaap(lim).then(() => ({s:'mislukt', d:'test hing langer dan '+lim / 1000+' s en is afgebroken', oorzaak:'browser of testpagina (geen antwoord)'}))]); } catch(e){ r = {s:'mislukt', d:'testfout: '+e.name+': '+e.message, oorzaak:'testpagina'}; } zet(t.id, r); }
-  $('#stage').replaceChildren(); $('#vg i').style.width = '100%'; $('#vg').firstChild.textContent = 'Klaar: '+lijst.length+' test'+(lijst.length === 1 ? '' : 's')+' uitgevoerd.'; bezig = false; S.eind = new Date().toISOString(); bewaar(); teken(); }
-$('#go').addEventListener('click', () => { if(bezig) return; S.runId = 'R-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2, 6).toUpperCase(); S.start = new Date().toISOString(); S.eind = null; S.auto = {}; bewaar(); voer(T); });
+  $('#stage').replaceChildren(); $('#stage').style.display = 'none'; $('#vg i').style.width = '100%'; $('#vg').firstChild.textContent = 'Klaar: '+lijst.length+' test'+(lijst.length === 1 ? '' : 's')+' uitgevoerd.'; bezig = false; S.eind = new Date().toISOString(); bewaar(); teken(); }
+$('#go').addEventListener('click', () => { if(bezig) return; ontgrendel(); S.runId = 'R-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2, 6).toUpperCase(); S.start = new Date().toISOString(); S.eind = null; S.auto = {}; bewaar(); voer(T); });
 $('#auto').addEventListener('click', e => { const o = e.target.closest('[data-opnieuw]'), h = e.target.closest('[data-hb]'); if(bezig) return;
-  if(o){ if(!S.runId){ S.runId = 'R-'+Date.now().toString(36).toUpperCase(); S.start = new Date().toISOString(); } voer(T.filter(t => t.id === o.dataset.opnieuw)); }
+  if(o){ ontgrendel(); if(!S.runId){ S.runId = 'R-'+Date.now().toString(36).toUpperCase(); S.start = new Date().toISOString(); } voer(T.filter(t => t.id === o.dataset.opnieuw)); }
   if(h){ const r = S.auto[h.dataset.hb] || {}; zet(h.dataset.hb, Object.assign({}, r, {s:h.dataset.v, d:(r.d || '')+' Door jou '+(h.dataset.v === 'geslaagd' ? 'bevestigd' : 'afgekeurd')+'.'})); } });
 
 /* ---------- handmatige checklist ---------- */
@@ -236,18 +269,42 @@ $('#hand').innerHTML = HC.map(([kop, items]) => '<h3>'+esc(kop)+'</h3>'+items.ma
 function tekenHand(){ document.querySelectorAll('[data-hc]').forEach(d => { const v = S.hand[d.dataset.hc] || 'niet getest'; d.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }); }
 $('#hand').addEventListener('click', e => { const b = e.target.closest('.seg3 button'); if(!b) return; S.hand[b.closest('[data-hc]').dataset.hc] = b.dataset.v; bewaar(); tekenHand(); uit(); });
 
+/* ---------- praktijktest ---------- */
+const PK = [
+  ['p1', 'Routine 1: start zelf met de grote startknop. Het aftellen loopt en de eerste video beweegt.'],
+  ['p2', 'Open Uitleg bij een oefening met video en speel hem op 1×, ½× en ¼×. Tik ook Begin en Eind: de houding verschijnt meteen.'],
+  ['p3', 'Ga naar de volgende oefening (pijl rechts). De nieuwe video beweegt zonder dat je op het beeld hoeft te tikken. Moest je wel tikken, dan staat er "Tik op het beeld": noteer dat als mislukt.'],
+  ['p4', 'Bij een oefening met links en rechts: na links komt rechts, met het label Rechts en een gespiegeld beeld.'],
+  ['p5', 'Pauzeer en hervat met de middelste knop. In pauze staan video en timer stil.'],
+  ['p6', 'Je hoort de piepjes bij het aftellen en de gesproken aanwijzing in het Nederlands.'],
+  ['p7', 'Vergrendel tijdens de routine je scherm, wacht 10 s en ontgrendel: de routine staat op pauze en gaat pas verder als jij tikt. Zonder aanraken blijft het scherm tijdens de routine aan.'],
+  ['p8', 'Rond routine 1 helemaal af; open daarna routine 2 en breek hem halverwege af met het kruisje. Routine 1 staat als gedaan, routine 2 niet.']];
+$('#prak').innerHTML = PK.map(([id, t], i) => '<div class="hc" data-pk="'+id+'"><p><b>'+(i + 1)+'.</b> '+esc(t)+'</p><div class="seg3" role="group" aria-label="Uitslag">'+HS.map(v => '<button type="button" data-v="'+v+'">'+v+'</button>').join('')+'</div></div>').join('');
+S.prak = S.prak || {};
+function tekenPrak(){ document.querySelectorAll('[data-pk]').forEach(d => { const v = S.prak[d.dataset.pk] || 'niet getest'; d.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); });
+  let D = []; try { D = JSON.parse(sessionStorage.getItem('acc-praktijk') || '[]'); if(!Array.isArray(D)) D = [D]; } catch(e){}
+  $('#diag').textContent = D.length ? 'Wat de speler meldde:\n'+D.map(diagKort).join('\n') : 'De speler heeft nog niets gemeld. Open een routine hierboven en sluit hem weer.'; }
+function diagKort(d){ const L = d.log || [], tel = re => L.filter(x => re.test(x)).length; const r = d.einde || d.resultaat || {};
+  return '· '+d.routine+' ('+(d.tijd || '').slice(11, 19)+'): einde '+(r.status || '?')+' · video speelde bij '+tel(/video-speelt/)+' oefening(en), geblokt '+tel(/video-geblokt/)+'×, na tik '+tel(/video-na-tik/)+'×, hapert '+tel(/video-hapert/)+'×, kapot '+tel(/video-fout/)+'×'
+    +' · audio '+d.audio+' · spraak '+d.spraak+' · wake lock '+d.wakelock+(L.some(x => /wakelock:geweigerd/.test(x)) ? ' ('+L.find(x => /wakelock:geweigerd/.test(x)).split('geweigerd:')[1]+')' : '')
+    +' · pauzes: '+(L.filter(x => /pauze:/.test(x)).map(x => x.split('pauze:')[1]).join(', ') || 'geen')+(d.kader ? ' · in een kader' : ''); }
+$('#prak').addEventListener('click', e => { const b = e.target.closest('.seg3 button'); if(!b) return; S.prak[b.closest('[data-pk]').dataset.pk] = b.dataset.v; bewaar(); tekenPrak(); uit(); });
+addEventListener('pageshow', () => { tekenPrak(); uit(); });
+
 /* ---------- rapport ---------- */
 function uit(){ const tel = {}; const ar = T.map(t => { const r = S.auto[t.id] || {s:'niet getest'}; tel[r.s] = (tel[r.s] || 0) + 1; return '['+(r.s === 'handmatig' ? 'BEVESTIGEN' : r.s.toUpperCase())+'] '+t.n+(r.d ? '\n    '+r.d : '')+(r.oorzaak ? '\n    oorzaak: '+r.oorzaak : ''); });
   const ht = {}; const hr = HC.map(([kop, items]) => kop+':\n'+items.map(([id, t]) => { const v = S.hand[id] || 'niet getest'; ht[v] = (ht[v] || 0) + 1; return '  ['+v.toUpperCase()+'] '+t; }).join('\n'));
   const som = o => ['geslaagd', 'mislukt', 'handmatig', 'niet getest', 'bezig'].filter(k => o[k]).map(k => o[k]+' '+(k === 'handmatig' ? 'te bevestigen' : k)).join(', ');
   $('#out').value = ['Acceptatietest Herstel & Mobiliteit · versie '+VERSIE, 'Run: '+(S.runId || '(nog niet gestart)')+' · start '+(S.start || '-')+' · eind '+(S.eind || '-'), 'Ronde: '+ENV.ronde, 'Browser: '+ENV.browser+' · motor '+ENV.motor+(ENV.iosV ? ' · iOS '+ENV.iosV : '')+' · beginscherm: '+(ENV.standalone ? 'ja' : 'nee')+' · in een kader: '+(ENV.kader ? 'ja' : 'nee'), 'UA: '+ENV.ua, '',
-    'Automatisch: '+(som(tel) || '-'), ...ar, '', 'Zelf beoordeeld: '+(som(ht) || '-'), ...hr].join('\n'); }
+    'Automatisch: '+(som(tel) || '-'), ...ar, '', 'Praktijktest:', ...PK.map(([id, t], i) => '  ['+(S.prak[id] || 'niet getest').toUpperCase()+'] '+(i + 1)+'. '+t), ...diagRapport(), '', 'Zelf beoordeeld: '+(som(ht) || '-'), ...hr].join('\n'); }
+function diagRapport(){ let D = []; try { D = JSON.parse(sessionStorage.getItem('acc-praktijk') || '[]'); if(!Array.isArray(D)) D = [D]; } catch(e){} if(!D.length) return ['  (de speler heeft nog niets gemeld)'];
+  return ['  Wat de speler zelf meldde:', ...D.map(d => '  '+diagKort(d)+'\n    log: '+(d.log || []).slice(-60).join(' | '))]; }
 $('#copy').addEventListener('click', async () => { const t = $('#out'); try { await navigator.clipboard.writeText(t.value); $('#copy').textContent = 'Gekopieerd'; } catch(e){ t.focus(); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(x){} $('#copy').textContent = ok ? 'Gekopieerd' : 'Selecteer de tekst en kopieer zelf'; } setTimeout(() => $('#copy').textContent = 'Kopieer het volledige resultaat', 2500); });
-$('#wis').addEventListener('click', () => { if(bezig) return; S = {runId:null, start:null, eind:null, auto:{}, hand:{}}; bewaar(); tekenHand(); teken(); $('#vg').firstChild.textContent = 'Nog niet gestart.'; $('#vg i').style.width = '0'; });
+$('#wis').addEventListener('click', () => { if(bezig) return; S = {runId:null, start:null, eind:null, auto:{}, hand:{}, prak:{}}; try { sessionStorage.removeItem('acc-praktijk'); } catch(e){} bewaar(); tekenHand(); tekenPrak(); teken(); $('#vg').firstChild.textContent = 'Nog niet gestart.'; $('#vg i').style.width = '0'; });
 /* een ronde die halverwege werd onderbroken (pagina verlaten), staat niet meer op 'bezig' */
 for(const k in S.auto) if(S.auto[k].s === 'bezig') S.auto[k] = {s:'niet getest', d:'onderbroken; tik op Opnieuw'};
 window.__acc = {T, S:() => S, ENV, bezig:() => bezig};
-tekenHand(); teken();
+tekenHand(); tekenPrak(); teken();
 })();
 </script>
 </body>

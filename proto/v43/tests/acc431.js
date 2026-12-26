@@ -21,7 +21,7 @@ const STATUS = ['geslaagd', 'mislukt', 'handmatig', 'niet getest'];
     const r = await p.evaluate(() => ({id:__acc.S().runId, n:__acc.T.length, rijen:document.querySelectorAll('#auto .t').length, ids:[...document.querySelectorAll('#auto .t')].map(x => x.dataset.t), st:__acc.T.map(t => (__acc.S().auto[t.id] || {}).s), out:document.querySelector('#out').value}));
     ok_(r.id === id1 && /^R-/.test(r.id), 'run-ID veranderde tijdens de ronde'); ok_(r.rijen === r.n && new Set(r.ids).size === r.n, 'dubbele of ontbrekende rijen: '+r.rijen+'/'+r.n);
     ok_(r.st.every(s => STATUS.includes(s)), 'onbekende status: '+r.st.join(','));
-    ok_(/versie 4\.3\.1/.test(r.out) && !/4\.2\.1/.test(r.out), 'verkeerde versie in het rapport'); ok_(r.out.includes(r.id) && /start 20\d\d-.*eind 20\d\d-/.test(r.out), 'run-ID of start/eind ontbreekt');
+    ok_(r.out.includes('versie '+(await p.evaluate(() => PROTO.versie))) && !/versie 4\.2\.1/.test(r.out), 'verkeerde versie in het rapport'); ok_(r.out.includes(r.id) && /start 20\d\d-.*eind 20\d\d-/.test(r.out), 'run-ID of start/eind ontbreekt');
     for(const t of ['range', 'v-anklerock', 'v-wgs', 'v-stepdown', 'v-wallcalf', 'v-legswing', 'v-hfreach', 'v-catcow', 'v-birddog', 'kapot', 'traag']) ok_((await p.evaluate(k => __acc.S().auto[k].s, t)) === 'geslaagd', t+': '+(await p.evaluate(k => JSON.stringify(__acc.S().auto[k]), t)));
     ok_((await p.evaluate(() => __acc.S().auto.piep.s)) === 'handmatig', 'piep is zonder bevestiging geslaagd: API-beschikbaarheid is geen bewijs');
     ok_((await p.$$('#stage video, #stage iframe')).length === 0, 'video of kader blijft achter na de ronde');
@@ -69,6 +69,52 @@ const STATUS = ['geslaagd', 'mislukt', 'handmatig', 'niet getest'];
     await p.waitForSelector('.sp [data-a="stop"]'); await p.click('.sp [data-a="stop"]'); await p.waitForURL(/index\.html.*#studio/, {timeout:5000});
     await p.goto(U+'speler.html?k=anklerock&s=rustigmorgen'); await p.waitForSelector('.sp [data-a="stop"]'); await p.click('.sp [data-a="stop"]');
     await p.waitForURL(/index\.html\?s=rustigmorgen#studio/, {timeout:5000}); await p.waitForSelector('.st-head'); });
+
+  /* ---------- V4.3.2: nabootsing van iOS' eis van een tik (gebruikersactivatie). Dit is Chromium met een omwikkelde play(), geen iOS. ---------- */
+  const TIK = `window.__tik = false; addEventListener('click', () => { window.__tik = true; setTimeout(() => { window.__tik = false; }, 0); }, true);`;
+  const PER_ELEMENT = TIK + `const ok = new WeakSet(), orig = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ if(window.__tik) ok.add(this); if(!ok.has(this)) return Promise.reject(new DOMException('geblokt', 'NotAllowedError')); return orig.call(this); };`;
+  const STRENG = TIK + `const orig = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ if(!window.__tik) return Promise.reject(new DOMException('geblokt', 'NotAllowedError')); return orig.call(this); };`;
+  const startRoutine = async p => { await p.goto(U+'speler.html?r=WU_BERG2&s=bergdag&beeld=video&diag=1'); await p.waitForSelector('.sp [data-a="play"]'); await p.click('.sp [data-a="play"]');
+    await p.waitForFunction(() => __sp.ph().ph === 'work' && __sp.cd == null, null, {timeout:15000}); };
+  const naarVideo = async (p, niet) => { for(let i = 0; i < 30; i++){ const k = await p.evaluate(() => __sp.vidOn && __sp.w().k); if(k && k !== niet) return k; await p.click('.sp [data-a="skip"]'); await p.waitForTimeout(150); } throw new Error('geen volgende video'); };
+  const werk = p => p.waitForFunction(() => __sp.ph().ph === 'work' && __sp.cd == null && !__sp.paused, null, {timeout:30000}).then(() => p.waitForTimeout(400));
+  const loopt = (p, ms) => p.evaluate(ms => new Promise(r => { const f = document.querySelector('.fv'), a = f.currentTime; setTimeout(() => r(!f.paused && f.currentTime > a + 0.1), ms); }), ms || 1200);
+
+  await T('Speler (iOS-nabootsing per element): na de ene starttik spelen ook de volgende video\'s, zonder extra tik', async p => {
+    await p.addInitScript(PER_ELEMENT); await startRoutine(p); const k1 = await naarVideo(p); await werk(p);
+    ok_(await loopt(p), 'eerste video ('+k1+') beweegt niet'); const k2 = await naarVideo(p, k1); await werk(p);
+    ok_(await loopt(p), 'volgende video ('+k2+') beweegt niet'); const log = await p.evaluate(() => __sp.log.map(x => x[1]).join(' '));
+    ok_(!/video-geblokt/.test(log), 'toch geblokt: '+log.slice(-300)); ok_(/video-ontgrendeld/.test(log), 'niet ontgrendeld in de tik'); });
+
+  await T('Speler (strenge nabootsing: elke play() een tik): melding "Tik op het beeld", één tik laat hem lopen, geen terugval naar 2D', async p => {
+    await p.addInitScript(STRENG); await startRoutine(p); const k1 = await naarVideo(p); await werk(p);
+    await p.waitForFunction(() => /Tik op het beeld/.test(document.querySelector('.sp-src').textContent), null, {timeout:6000});
+    ok_(!(await p.evaluate(k => __sp.vidFail[k], k1)), 'geblokte video als kapot behandeld'); ok_(await p.evaluate(() => !document.querySelector('.fv').hidden), 'video verborgen');
+    await p.click('.sp .sp-fig', {position:{x:60, y:60}}); await p.waitForTimeout(300); ok_(await loopt(p), 'loopt niet na de tik');
+    ok_(!/Tik op het beeld/.test(await p.textContent('.sp-src')), 'melding blijft staan'); ok_(await p.evaluate(() => !__sp.paused), 'tik op het beeld pauzeerde de routine'); });
+
+  await T('Uitleg · Eind toont meteen de foto van de eindhouding, ook als spoelen niet lukt', async p => {
+    await p.goto(U+'speler.html?k=birddog&s=rustigmorgen'); await p.waitForSelector('.sp [data-a="uitleg"]'); await p.click('.sp [data-a="uitleg"]'); await p.waitForSelector('.vbox .v-still');
+    await p.evaluate(() => Object.defineProperty(document.querySelector('.vbox video'), 'currentTime', {set(){ }, get(){ return 0; }, configurable:true}));   /* spoelen lukt niet, zoals bij bird dog op je iPhone */
+    await p.click('[data-a="vpose"][data-v="end"]'); const r = await p.evaluate(() => ({src:document.querySelector('.vbox .v-still').getAttribute('src'), op:getComputedStyle(document.querySelector('.vbox video')).opacity}));
+    ok_(/birddog_eind\.jpg$/.test(r.src), 'geen eindfoto: '+r.src); await p.waitForTimeout(400); ok_((await p.evaluate(() => getComputedStyle(document.querySelector('.vbox video')).opacity)) === '0', 'video ligt over de eindfoto terwijl spoelen niet lukte');
+    await p.click('[data-a="vpose"][data-v="start"]'); ok_(/birddog\.jpg$/.test(await p.getAttribute('.vbox .v-still', 'src')), 'Begin zet de beginfoto niet terug'); });
+
+  await T('Testpagina (per element): de starttik ontgrendelt het ene video-element; geen enkele video vraagt een extra tik', async p => {
+    await p.addInitScript(PER_ELEMENT); await p.goto(U+'iphone-v43.html?slotms=1500'); await p.click('#go'); await klaar(p);
+    for(const t of ['v-anklerock', 'v-wgs', 'v-stepdown', 'v-wallcalf', 'v-legswing', 'v-hfreach', 'v-catcow', 'v-birddog', 'lus']) ok_((await p.evaluate(k => __acc.S().auto[k].s, t)) === 'geslaagd', t+': '+(await p.evaluate(k => JSON.stringify(__acc.S().auto[k]), t))); });
+
+  await T('Testpagina (streng): vraagt om een tik, gaat daarna verder, en meldt het eerlijk als browserbeperking (niet groen)', async p => {
+    await p.addInitScript(STRENG); await p.goto(U+'iphone-v43.html?slotms=1500'); await p.click('#go');
+    const tikker = setInterval(() => p.evaluate(() => { const b = document.querySelector('#tik'); return b && !b.hidden; }).then(z => z && p.click('#tik').catch(() => {})).catch(() => {}), 400);
+    try { await klaar(p); } finally { clearInterval(tikker); }
+    const r = await p.evaluate(() => __acc.S().auto['v-wgs']); ok_(r.s === 'mislukt' && /browserbeperking/.test(r.oorzaak || ''), 'niet eerlijk gemeld: '+JSON.stringify(r)); ok_(/½× 0\.5/.test(r.d), 'na de tik niet verder gemeten: '+r.d); });
+
+  await T('Praktijktest · de speler meldt zijn eigen diagnose terug in het rapport', async p => {
+    await p.goto(U+'iphone-v43.html'); await p.click('a[href*="WU_BERG2"]'); await p.waitForSelector('.sp [data-a="play"]'); await p.click('.sp [data-a="play"]'); await werk(p); await p.waitForTimeout(800);
+    await p.click('.sp [data-a="stop"]'); await p.waitForSelector('.sp [data-a="einde"]'); await p.click('.sp [data-a="einde"]'); await p.waitForSelector('.sp [data-a="weg"]'); await p.click('.sp [data-a="weg"]');
+    await p.waitForURL(/iphone-v43\.html/, {timeout:8000}); await p.waitForTimeout(300); const out = await p.inputValue('#out'), dg = await p.textContent('#diag');
+    ok_(/Warming-up|berg/i.test(dg) && /video speelde bij [1-9]/.test(dg), 'diagnose ontbreekt: '+dg.slice(0, 200)); ok_(/Praktijktest:/.test(out) && /log: /.test(out), 'niet in het rapport'); });
 
   console.log('\n'+ok+' geslaagd, '+bad+' mislukt'); await b.close(); process.exit(bad ? 1 : 0);
 })();

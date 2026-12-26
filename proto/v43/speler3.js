@@ -46,7 +46,7 @@ Audio.prototype.tick = function(){ this.tone(1320, 0.05, 0.025); };
 Audio.prototype.count = function(){ this.tone(660, 0.12, 0.05); };
 Audio.prototype.go = function(){ this.tone(990, 0.22, 0.06); };
 Audio.prototype.chime = function(){ this.tone(784, 0.25, 0.04); setTimeout(() => this.tone(1175, 0.35, 0.04), 120); };
-Audio.prototype.say = function(t){ if(!this.spraak || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 1; const v = speechSynthesis.getVoices().find(v => /^nl/i.test(v.lang)); if(v) u.voice = v; speechSynthesis.speak(u); } catch(e){} };
+Audio.prototype.say = function(t){ if(!this.spraak || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 1; this.spraakSt = 'bezig'; u.onend = () => { this.spraakSt = 'klaar'; }; u.onerror = e => { this.spraakSt = 'fout:'+(e.error || ''); }; const v = speechSynthesis.getVoices().find(v => /^nl/i.test(v.lang)); if(v) u.voice = v; speechSynthesis.speak(u); } catch(e){} };
 Audio.prototype.buzz = function(p){ if(this.tril && navigator.vibrate) try { navigator.vibrate(p || 25); } catch(e){} };
 Audio.prototype.hush = function(){ try { window.speechSynthesis && speechSynthesis.cancel(); } catch(e){} };
 
@@ -83,7 +83,19 @@ SP.pause = function(reason){ if(this.ph().ph === 'done') return; this.clockStop(
 SP.resume = function(){ if(this.sheet || this.ph().ph === 'done') return; if(!this.paused && this.cd == null) return;
   if(!this.started && this.ph().ph !== 'work'){ const pg = this.pijnRaakt(this.ph().w); if(pg){ this.openSheet('pijnvolg', {wi: this.ph().w, b: pg, eerst: true}); return; } } this.audio.init(s => this.pause(s === 'interrupted' ? 'onderbroken' : 'geluid'));
   if(!this.started){ this.started = true; this.t0 = Date.now(); }
-  this.paused = false; if(this.ph().ph === 'work'){ this.cd = now() + 3000; this.lastCd = 4; } else { this.cd = null; this.clockStart(); } this.note('hervat'); this.lock(); this.paint(); };
+  this.paused = false; if(this.ph().ph === 'work'){ this.cd = now() + 3000; this.lastCd = 4; } else { this.cd = null; this.clockStart(); } this.note('hervat'); this.ontgrendel(); this.lock(); this.paint(); };
+/* V4.3.2: iOS laat media alleen starten binnen een tik (zeker in een kader of in de energiebesparingsmodus). De speler start de video pas na het aftellen,
+   dus buiten de tik. Daarom hier, nog binnen de tik: audio hervatten met een stille buffer, spraak één keer aanzetten en de video één keer laten spelen.
+   WebKit onthoudt per media-element dat de gebruiker het heeft gestart; de speler hergebruikt dat ene element voor alle volgende oefeningen. */
+SP.ontgrendel = function(){ const A = this.audio;
+  if(A.ctx){ try { if(A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); const b = A.ctx.createBuffer(1, 1, 22050), src = A.ctx.createBufferSource(); src.buffer = b; src.connect(A.ctx.destination); src.start(0); } catch(e){} }
+  if(A.spraak && window.speechSynthesis && !this.spraakAan){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'nl-NL'; speechSynthesis.speak(u); this.spraakAan = true; } catch(e){} }
+  const fv = this.root.querySelector('.fv'); if(fv && !fv.hidden && fv.paused){ let pr; try { pr = fv.play(); } catch(e){}
+    if(pr && pr.then) pr.then(() => { if(this.vidBlock){ this.vidBlock = false; this.bron(); } this.note('video-ontgrendeld'); this.vidTick(true); }, e => { this.note('video-geweigerd:'+(e && e.name)); }); } };
+/* V4.3.2 diagnose (?diag=1, alleen prototype): wat de speler zelf heeft meegemaakt, voor de praktijktest */
+SP.diag = function(){ const A = this.audio, r = this.result(), t0 = this.log.length ? this.log[0][0] : 0; let kader = false; try { kader = window.top !== window.self; } catch(e){ kader = true; }
+  return {tijd:new Date().toISOString(), routine:this.rt.n, kader, audio:A.ctx ? A.ctx.state : 'geen', spraak:this.spraakSt || 'niet gesproken', wakelock:this.wl ? 'actief' : this.wlFail ? 'geweigerd' : 'niet actief',
+    resultaat:r, log:this.log.map(([t, e]) => '+'+((t - t0) / 1000).toFixed(1)+' s '+e)}; };
 SP.toggle = function(){ if(this.paused || this.cd != null){ if(this.cd != null){ this.pause('gebruiker'); } else this.resume(); } else this.pause('gebruiker'); };
 
 /* naar een fase */
@@ -156,7 +168,7 @@ SP.bindSystem = function(){ this.onVis = () => { if(document.visibilityState ===
   if('mediaSession' in navigator){ try { const ms = navigator.mediaSession; if(window.MediaMetadata) ms.metadata = new MediaMetadata({title: this.rt.n, artist: 'Herstel en mobiliteit'});
     const H = {play: () => this.resume(), pause: () => this.pause('gebruiker'), nexttrack: () => this.skip(), previoustrack: () => this.prev()};
     for(const k in H) ms.setActionHandler(k, H[k]); this.msOn = Object.keys(H); } catch(e){ this.msOn = null; } } };
-SP.lock = async function(){ try { if('wakeLock' in navigator && !this.wl && document.visibilityState === 'visible'){ this.wl = await navigator.wakeLock.request('screen'); this.wl.addEventListener('release', () => { this.wl = null; }); } } catch(e){ this.wlFail = true; } };
+SP.lock = async function(){ try { if('wakeLock' in navigator && !this.wl && document.visibilityState === 'visible'){ this.wl = await navigator.wakeLock.request('screen'); this.note('wakelock:aan'); this.wl.addEventListener('release', () => { this.wl = null; this.note('wakelock:los'); }); } else if(!('wakeLock' in navigator)) this.note('wakelock:ontbreekt'); } catch(e){ this.wlFail = true; this.note('wakelock:geweigerd:'+(e && e.name)); } };
 SP.release = function(){ try { this.wl && this.wl.release(); } catch(e){} this.wl = null; };
 SP.destroy = function(){ if(this.msOn){ try { this.msOn.forEach(k => navigator.mediaSession.setActionHandler(k, null)); } catch(e){} } cancelAnimationFrame(this.raf); document.removeEventListener('visibilitychange', this.onVis); window.removeEventListener('pagehide', this.onHide); document.removeEventListener('keydown', this.onKey); this.release(); this.audio.hush(); if(this.fig3 && this.fig3.dispose) this.fig3.dispose(); this.root.innerHTML = ''; };
 
@@ -169,7 +181,7 @@ SP.setFig = function(){ const w = this.w(); const host = this.root.querySelector
     if(!fv){ fv = document.createElement('video'); fv.className = 'fv'; fv.muted = true; fv.defaultMuted = true; /* V4.3.1: zelf lussen; het loop-attribuut bleef in WebKit soms hangen op de sprong naar het begin */ fv.loop = false; fv.addEventListener('ended', () => { try { fv.currentTime = 0; } catch(e){} if(this.vidOn && this.ph().ph === 'work' && this.running()){ const pr = fv.play(); if(pr && pr.catch) pr.catch(() => {}); } }); fv.playsInline = true; fv.setAttribute('playsinline', ''); fv.setAttribute('muted', ''); fv.preload = 'auto'; fv.setAttribute('aria-hidden', 'true'); if(!host.querySelector('.fv-ov')){ const ov = document.createElement('div'); ov.className = 'fv-ov'; ov.setAttribute('aria-hidden', 'true'); ov.innerHTML = '<svg class="fv-pijl"><defs><marker id="fvkop" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><path d="" marker-end="url(#fvkop)"/></svg><p class="fv-hint"></p>'; host.appendChild(ov); } const im = document.createElement('img'); im.className = 'fv-still'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); host.appendChild(im); host.appendChild(fv);
       const toon = () => { if(fv.readyState >= 2){ fv.dataset.klaar = '1'; if(this.vidTraag){ this.vidTraag = null; this.bron(); } } }; fv.addEventListener('loadeddata', toon); fv.addEventListener('seeked', toon); fv.addEventListener('playing', toon); }
     if(fv.dataset.k !== w.k+'|'+V4.src){ fv.dataset.k = w.k+'|'+V4.src; /* V4.3.1 testhaak (alleen prototype): ?videofout=1 bootst een kapotte video na, ?videotraag=1 een video die niet laadt */
-      const TQ = location.search, vsrc = /[?&]videofout=1/.test(TQ) ? 'video/__ontbreekt__' : V4.src; fv.innerHTML = /[?&]videotraag=1/.test(TQ) ? '' : '<source src="'+vsrc+'.mp4" type="video/mp4"><source src="'+vsrc+'.webm" type="video/webm">'; fv.poster = V4.src+'.jpg'; fv.dataset.klaar = ''; { const im = host.querySelector('.fv-still'); if(im) im.src = V4.src+'.jpg'; }
+      const TQ = location.search, vsrc = /[?&]videofout=1/.test(TQ) ? 'video/__ontbreekt__' : V4.src; fv.innerHTML = /[?&]videotraag=1/.test(TQ) ? '' : '<source src="'+vsrc+'.mp4" type="video/mp4"><source src="'+vsrc+'.webm" type="video/webm">'; fv.poster = V4.src+'.jpg'; fv.dataset.klaar = ''; this.vidBlock = false; this.vidPend = false; { const im = host.querySelector('.fv-still'); if(im) im.src = V4.src+'.jpg'; }
       const k = w.k; const fail = () => { if(this.vidFail[k]) return; this.vidFail[k] = true; this.note('video-fout:'+k); this.setFig(); this.paint(); };
       const last = fv.querySelector('source:last-child'); if(last) last.addEventListener('error', fail); fv.onerror = fail; fv.load();
       /* V4.3.1: nooit een zwart vlak of eindeloos wachten. Mislukt ook de foto van de beginhouding, dan meteen 2D. Is de video na 10 s nog niet klaar,
@@ -200,6 +212,7 @@ SP.bron = function(){ const k = this.keuze; const el = this.root.querySelector('
   if(k.soort === 'tekst'){ el.textContent = 'Geen beeld nodig'; el.dataset.ernst = 'ok'; el.setAttribute('role', 'note'); return; }
   const cam = k.soort === 'video' ? 'Video · '+(k.video.camKort || 'vaste camera') : k.soort === '3d' ? '3D' : k.soort === '2d' ? '2D' : 'Lichaamskaart · paars is waar je het voelt';
   /* V4.2: kort houden, het moet op 320 px op één of twee regels passen; de volledige uitleg staat in de title en de uitlegsheet */
+  if(k.soort === 'video' && this.vidBlock){ el.textContent = 'Tik op het beeld om de beweging te laten lopen'; el.dataset.ernst = 'let'; el.setAttribute('role', 'note'); return; }
   if(k.soort === 'video' && this.vidTraag && this.vidTraag === (this.w() || {}).k){ el.textContent = 'Video laadt nog · je ziet de beginhouding als foto'; el.dataset.ernst = 'let'; return; }
   el.textContent = k.reden && k.ernst === 'fout' ? k.reden : k.soort === 'kaart' ? 'Nog geen animatie · paars = waar je het voelt' : cam + (k.reden ? ' · '+k.reden.toLowerCase().replace(' voor deze oefening', '') : '') + ' · niet beoordeeld';
   /* V4.2.1: geen beeld mag als gecontroleerd overkomen; geen enkele animatie is door een fysio of trainer bekeken */
@@ -248,11 +261,12 @@ SP.hint = function(fv, V4, aan){ this.rand(fv, V4); const ov = this.root.querySe
 SP.vidTick = function(force){ const fv = this.root.querySelector('.fv'); const V4 = this.vidOn; if(!fv || !V4) return; const p = this.ph(), w = this.w();
   const loopt = p.ph === 'work' && this.running() && (!this.rm || this.rmPlay);
   if(loopt){ const rate = w.mode === 'reps' ? Math.max(0.25, Math.min(2, V4.loopS / this.repDur(w))) : 1; if(Math.abs(fv.playbackRate - rate) > 0.01) fv.playbackRate = rate;
-    if(fv.paused){ const pr = fv.play(); if(pr && pr.catch) pr.catch(() => { this.vidBlock = true; }); }
+    if(fv.paused && !this.vidBlock && !this.vidPend){ this.vidPend = true; const pr = fv.play(); const klaar = () => { this.vidPend = false; }; setTimeout(klaar, 3000); /* sommige WebKit-versies laten de belofte nooit aflopen */
+      if(pr && pr.then) pr.then(() => { klaar(); if(!this.vidSpeelt || this.vidSpeelt !== fv.dataset.k){ this.vidSpeelt = fv.dataset.k; this.note('video-speelt:'+w.k); } }, e => { klaar(); if(e && e.name === 'NotAllowedError'){ this.vidBlock = true; this.note('video-geblokt:'+w.k); this.bron(); } }); else klaar(); }
     /* V4.3.1: bewaking tegen een bevroren beeld. Sommige WebKit-versies blijven bij lage snelheid hangen op de lus-sprong naar het begin (seeking zonder seeked).
        Staat de tijd 1,2 s stil terwijl de video hoort te lopen en alles binnen is, dan zelf terug naar het begin en verder spelen. Hapert hij drie keer, dan de foto + 2D. */
     const tn = performance.now(), ct = fv.currentTime; if(!this.vw || this.vw.k !== fv.dataset.k || Math.abs(ct - this.vw.t) > 0.01){ this.vw = {k:fv.dataset.k, t:ct, sinds:tn, n:(this.vw && this.vw.k === fv.dataset.k) ? this.vw.n : 0}; }
-    else if(tn - this.vw.sinds > 1200 && fv.readyState >= 2){ this.vw.n++; this.vw.sinds = tn; this.note('video-hapert:'+w.k+':'+ct.toFixed(2));
+    else if(!this.vidBlock && !fv.paused && tn - this.vw.sinds > 1200 && fv.readyState >= 2){ this.vw.n++; this.vw.sinds = tn; this.note('video-hapert:'+w.k+':'+ct.toFixed(2));
       if(this.vw.n >= 3){ this.vidFail[w.k] = true; this.setFig(); this.paint(); return; }
       try { fv.currentTime = ct >= (fv.duration || 0) - 0.08 ? 0.001 : ct + 0.04; } catch(e){} const pr = fv.play(); if(pr && pr.catch) pr.catch(() => {}); } }
   else { this.vw = null; if(!fv.paused) fv.pause(); const doel = p.ph === 'work' && this.rm && !this.rmPlay ? V4.eindS : (p.ph === 'work' ? null : 0); if(doel != null && (force || Math.abs(fv.currentTime - doel) > 0.05)) { try { fv.currentTime = doel; } catch(e){} } }
@@ -273,7 +287,8 @@ SP.mount = function(){ const r = this.root; r.classList.add('sp'); if(r.tagName 
    + '<button class="btn pri wide sp-done" data-a="klaar" hidden>Klaar met deze set</button>'
    + '<div class="sp-ctl"><button class="ib big" data-a="prev" aria-label="Vorige">'+ic('prev')+'</button><button class="sp-play" data-a="play" aria-label="Start"></button><button class="ib big" data-a="skip" aria-label="Overslaan">'+ic('next')+'</button></div></div>'
    + '<div class="sp-scrim" hidden></div><div class="sp-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sp-sh-t"></div>';
-  r.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b) { if(e.target.classList.contains('sp-scrim')) this.closeSheet(); return; } this.act(b.dataset.a, b); });
+  r.addEventListener('click', e => { if(this.vidBlock && !e.target.closest('[data-a]') && e.target.closest('.sp-fig')){ const fv = r.querySelector('.fv'); if(fv){ const pr = fv.play(); if(pr && pr.then) pr.then(() => { this.vidBlock = false; this.note('video-na-tik'); this.bron(); this.vidTick(true); }, er => this.note('video-ook-na-tik-geweigerd:'+(er && er.name))); } return; }
+    const b = e.target.closest('[data-a]'); if(!b) { if(e.target.classList.contains('sp-scrim')) this.closeSheet(); return; } this.act(b.dataset.a, b); });
   this.laad3d(); };
 SP.laad3d = function(){ if(this.o.beeld === '3d' && !window.Fig3D && !this.l3){ this.l3 = true; import('../studio/render3d.js').then(m => { window.Fig3D = m.Fig3D; }).catch(() => { this.F3 = false; this.setFig(); this.paint(); }); } };
 SP.act = function(a, b){ const w = this.w();
@@ -299,8 +314,10 @@ SP.act = function(a, b){ const w = this.w();
   else if(a === 'opt'){ const k = b.dataset.k, v = b.dataset.v; if(k === 'tempo'){ this.o.tempo = +v; } else if(k === 'tellen'){ this.o.tellen = v; } else if(k === 'beeld'){ this.o.beeld = window.BEELD.voorkeur(v); this.laad3d(); this.setFig(); } else if(k === 'zicht'){ this.o.zicht = v; } else if(k === 'hints'){ this.o.hints = v === '1'; } else if(k === 'geluid') this.audio.on = v === '1'; else if(k === 'spraak') this.audio.spraak = v === '1'; else if(k === 'tril') this.audio.tril = v === '1'; this.paint(); }
   else if(a === 'lview' || a === 'lspeed' || a === 'lpose'){ this.learnAct(a, b.dataset.v); }
   else if(a === 'vspeed' || a === 'vpose'){ const lv = this.learnV; const V4 = window.VID4[w.k]; if(!lv || !V4) return; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if(a === 'vspeed'){ lv.playbackRate = +b.dataset.v; const pp = this.root.querySelector('[data-a=vpose][data-v=loop]'); if(lv.paused && pp && pp.getAttribute('aria-pressed') === 'true'){ const pr = lv.play(); pr && pr.catch && pr.catch(() => {}); } }
-    else if(b.dataset.v === 'loop'){ const pr = lv.play(); pr && pr.catch && pr.catch(() => {}); } else { lv.pause(); lv.currentTime = b.dataset.v === 'start' ? 0 : V4.eindS; } }
+    if(a === 'vspeed'){ lv.playbackRate = +b.dataset.v; this.note('uitleg-tempo:'+b.dataset.v); { const im = lv.parentNode.querySelector('.v-still'); if(im) im.src = V4.src+'.jpg'; } const pp = this.root.querySelector('[data-a=vpose][data-v=loop]'); if(lv.paused && pp && pp.getAttribute('aria-pressed') === 'true'){ const pr = lv.play(); pr && pr.catch && pr.catch(() => {}); } }
+    else if(b.dataset.v === 'loop'){ { const im = lv.parentNode.querySelector('.v-still'); if(im) im.src = V4.src+'.jpg'; } const pr = lv.play(); pr && pr.catch && pr.catch(() => {}); } else { /* V4.3.2: de houding staat meteen als foto in beeld; de video komt er pas weer overheen als het spoelen gelukt is. Lukt spoelen niet (iOS, nog niet geladen), dan blijft de foto staan. */
+      const eind = b.dataset.v !== 'start', im = lv.parentNode.querySelector('.v-still'); if(im) im.src = V4.src+(eind ? '_eind' : '')+'.jpg'; lv.pause(); lv.dataset.klaar = ''; this.note('uitleg-'+(eind ? 'eind' : 'begin'));
+      try { lv.currentTime = eind ? V4.eindS : 0; } catch(er){} } }
   else if(a === 'gevoel'){ this.gevoel = b.dataset.v; this.paint(); } };
 
 /* ---------- tekenen ---------- */

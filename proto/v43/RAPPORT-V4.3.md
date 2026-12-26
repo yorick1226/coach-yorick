@@ -1,6 +1,6 @@
 # Rapport V4.3, release candidate
 
-Stand 24 december 2026. Alles staat in `proto/v43`. In de productie-app, `plan.json`, de coachlogica, de Google Sheet, de synchronisatie en de repository is niets veranderd. Er is niets gecommit of gepusht.
+Stand 24 december 2026. Alles staat in `proto/v43`. In de productie-app, `plan.json`, de coachlogica, de Google Sheet, de synchronisatie en de repository is niets veranderd. **Publicatiestatus (gecorrigeerd 25 december):** op 24 december was nog niets gecommit. Daarna is het prototype na jouw akkoord gecommit op de dev-branch `claude/funny-dirac-4dp5wg` en als artifact gepubliceerd. Main en productie zijn niet gewijzigd.
 
 ## Eerst wat niet goed is of nog openstaat
 

@@ -1,6 +1,6 @@
 # Herstel & Mobiliteit V4.3.1: definitieve acceptatie
 
-25 december 2026. Alleen het prototype (`proto/v43`) is gewijzigd. Productie-app, `plan.json`, coachlogica, Sheet, sync en trainingsgegevens zijn niet aangeraakt. Er is niets gecommit, gepusht of gepubliceerd.
+25 december 2026. Alleen het prototype (`proto/v43`) is gewijzigd. Productie-app, `plan.json`, coachlogica, Sheet, sync en trainingsgegevens zijn niet aangeraakt. **Publicatiestatus (gecorrigeerd):** toen dit rapport werd geschreven, was er nog niets gecommit. Na jouw akkoord is V4.3.1 gecommit op de dev-branch `claude/funny-dirac-4dp5wg` (commit `b0123a8`) en als artifact gepubliceerd (versie 1798204360-5e00). Niets staat op main, en productie is niet gewijzigd. V4.3.2 staat in `OPLEVERING-V4.3.2.md`.
 
 ## 1 · Oorzaken
 
