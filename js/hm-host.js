@@ -7,8 +7,8 @@
    Dit bestand is de grens tussen app en module ("brug"):
    - de module krijgt alleen wat ze nodig heeft: de routines uit je plan (PLAN.routines, als kopie) en je dag als invoer
      voor de goedgekeurde regels (sessies van gisteren, vandaag en morgen, benen uit de ochtendcheck, dagen tot de A-wedstrijd);
-   - de module schrijft alleen via registreer(): een volledig afgeronde routine wordt één keer S.rt[vandaag][id], via setRt.
-     Afbreken, deels, overslaan of oefenen registreert niets.
+   - de module schrijft alleen via registreer() en pijn(): een volledig afgeronde routine wordt één keer S.rt[vandaag][id], via setRt
+     (afbreken, deels, overslaan of oefenen registreert niets); pijn uit de lichaamskaart gaat via setPains naar je ochtendcheck.
    De modulescripts worden pas geladen als je hem opent; met de schakelaar uit laadt en verandert er niets. */
 
 const HM_V = '4.68.0';
@@ -48,7 +48,19 @@ function hmRegistreer(res){
   return {ok: true, al, zin: al ? 'Stond vandaag al als gedaan; niet dubbel geregistreerd.' : 'Geregistreerd als gedaan voor vandaag.'};
 }
 
-window.HMAPP = {ctx: hmCtx, registreer: hmRegistreer, gedaan: id => rtDone(today(), id), sluit: hmSluit, versie: HM_V};
+/* v4.68 (I3b): de tweede schrijfactie. Pijn uit de lichaamskaart komt in hetzelfde veld als je ochtendcheck (S.daily[vandaag].pains),
+   via setPains (besluit 26 december: geen eigen pijnveld). Alleen plekken uit PAIN_LOCS, score 0–10; 0 haalt de plek weg.
+   Bestaande plekken van vandaag blijven staan. Komen twee kaartgebieden op dezelfde plek uit (bijv. "Anders"), dan telt de hoogste score van vandaag. */
+function hmPijn(loc, score){
+  if(!PAIN_LOCS.includes(loc)) return {ok: false, zin: 'Onbekende plek.'};
+  score = Math.round(+score); if(!(score >= 0 && score <= 10)) return {ok: false, zin: 'Score moet tussen 0 en 10 liggen.'};
+  const d = today(), p = Object.assign({}, dailyOf(d).pains || {});
+  if(score === 0) delete p[loc]; else p[loc] = score;
+  setPains(d, p);
+  return {ok: true, pains: p, zin: score === 0 ? loc+' weggehaald uit je ochtendcheck van vandaag.' : loc+' '+score+'/10 staat in je ochtendcheck van vandaag.'+(score >= 4 ? ' Vanaf 4 is je dag rood: niet belasten op die plek.' : '')};
+}
+
+window.HMAPP = {ctx: hmCtx, registreer: hmRegistreer, pijn: hmPijn, pijnNu: () => Object.assign({}, dailyOf(today()).pains || {}), gedaan: id => rtDone(today(), id), sluit: hmSluit, versie: HM_V};
 
 function hmOpen(){
   if(!S.settings.hm || !PLAN) return;

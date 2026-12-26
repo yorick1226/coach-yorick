@@ -116,7 +116,7 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 | `tools/build_ics.py` | ICS-generator |
 | `tools/strava_seal.py`, `tools/strava_pub.txt` | Hartslag verzegelen; publieke sleutel |
 | `tools/strava_build.py`, `tools/decoupling.py` | strava.json bouwen, HF-drift berekenen |
-| `js/hm-host.js` | Brug tussen app en Herstel & mobiliteit (v4.68): laadt de module pas bij openen, geeft haar je dag (`HMAPP.ctx`) en is de enige schrijfweg (`HMAPP.registreer` → `setRt`) |
+| `js/hm-host.js` | Brug tussen app en Herstel & mobiliteit (v4.68): laadt de module pas bij openen, geeft haar je dag (`HMAPP.ctx`) en is de enige schrijfweg (`HMAPP.registreer` → `setRt`, `HMAPP.pijn` → `setPains`) |
 | `js/hm/*.js`, `css/hm.css`, `media/hm/` | Herstel & mobiliteit (testversie): module, stijl (alles onder `.hm`), video's. `hm.html` en `js/hm/plan-routines.js` zijn vervallen in v4.68 |
 | `tests/run_tests.py` | Releasetest |
 | `sync/Code.gs` | Google Apps Script voor de sheet en Oura |
@@ -278,7 +278,7 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 - v4.66.5 (R6, drempels): `THR`, `thrState`, `thrConfirm` en `thrApplyRemote` in core; kaart `thrCard` in Meer. Nieuw in de opslag: `S.thr` (per drempel `{v, m, date, ts}`), via `migrate` aangevuld en als soort `thr` naar je Sheet (geen scriptwijziging nodig). Bevestigen zet ook `S.settings[k]`, zodat er één bron is; `setting(k)` en alle berekeningen blijven ongewijzigd. Een afwijkende waarde in het schema of een eerdere bevestiging staat er als andere bron bij, met een melding; de app neemt nooit zelf iets over. Nieuw veld maximale hartslag (alleen vastleggen, nog geen berekening). Waarom zo: één bevestigde waarde met bron en datum (CLAUDE.md), zonder de coachlogica te raken. CACHE v136.
 - 26 december 2026 (R3, geen app-wijziging): `strava.json` en `ics/` uit de repo gehaald en in `.gitignore` gezet, op verzoek van Yorick. Ze stonden sinds v4.63 al niet meer op de site en de app gebruikt ze niet (online gaf `strava.json` al 404). De geschiedenis blijft openbaar (besluit B). Tests: controle dat ze niet terugkomen; de ics-controle is weg. De tests leunden op de echte trainingslog; die is vervangen door `synth_strava()` in `tests/run_tests.py` (verzonnen activiteiten, door de testserver als `strava.json` geserveerd). De geplande Strava-sync (op pauze) niet meer aanzetten.
 - v4.67.0 (integratie Herstel & mobiliteit, stap I1; ontwerp en besluiten in `proto/v43/OPLEVERING-V4.3.2.md` en `INTEGRATIE-I0.md`): testversie achter `S.settings.hm` (standaard `false`, via `blank()`/`migrate` aangevuld). Schakelaar `#s_hm` en link `#hm_open` in Meer → Weergave. Nieuwe pagina `hm.html` met de module in `js/hm/` (bibliotheek, routinespeler, video's) en `css/hm.css`; video's en foto's in `media/hm/`. De module leest en schrijft niets in `yorick-coach` (de releasetest controleert dat byte voor byte) en registreert niets: koppeling met plan, ochtendcheck, pijn (`setPains`), `S.rt` en de export volgt in I3. `sw.js`: de code van `hm.html` zit in `CORE`; `media/` wordt bij eerste gebruik heel gecachet en in stukken (Range, 206) uit de cache geserveerd, zodat video ook offline werkt op iOS. Allowlist: `hm.html` en de map `media`. Inhoud van de plan-routines in de module komt nog uit het prototype (`js/hm/plan-routines.js`), niet uit `plan.json`: ook dat is I3.
-- v4.68.0 (integratie Herstel & mobiliteit, stap I3a; akkoord Yorick 26 december):
+- v4.68.0 (integratie Herstel & mobiliteit, stappen I3a en I3b; akkoord Yorick 26 december):
   - **Binnen de app in plaats van op `hm.html`.** Op een eigen pagina staat er een tweede kopie van `S` in het geheugen; een app-tabblad dat tegelijk open staat, kan dan een registratie overschrijven. Nu is er één `S`. Alles gaat via de bestaande functies.
   - **Lui laden.** Met de flag uit laadt er niets van de module: geen script, geen stijl, geen venster. `css/hm.css` is eenmalig omgezet naar regels onder `.hm`, zodat de stijl van de app nergens verandert (gecontroleerd door de berekende stijl van Vandaag en Meer te vergelijken).
   - **Eén bron.** `plan.json` kreeg 11 routines en 16 `mobex`-oefeningen; er is niets bestaands gewijzigd.
@@ -295,12 +295,29 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - Een geblokte routine heeft geen startknop (B6a).
   - **Registratie.** Alleen de uitkomst "voltooid" van de speler telt. Die wordt één keer `setRt(vandaag, id)`, dus `S.rt` plus `enqueue('routine')`. Nog eens afronden op dezelfde dag registreert niet dubbel. Afbreken, deels, overslaan en oefenen registreren niets, en de speler laat zien wat er gebeurd is.
   - **Export.** `weekText` heeft een nieuwe regel "Routines los gedaan". Dat is eigen invoer, geen API-data (R7).
-  - **Nog niet:** pijn melden vanuit de lichaamskaart (I3b, P1a, P2a, P3a) en `CPH`. `CPL` (Copenhagen plank) bestaat al; die keuze ligt bij Yorick.
-  - **Testen:** `hm_checks` in `tests/run_tests.py`, 19 controles in Chromium en WebKit, plus 2 offline in Chromium:
+  - **Pijn melden (I3b).** Het tabblad Pijn van de module schrijft via `HMAPP.pijn` → `setPains` in `S.daily[vandaag].pains`. Dat is hetzelfde veld als de ochtendcheck; de module heeft geen eigen pijnveld.
+    - Wat er aan de lichaamskaart veranderde: het kniegebied is nieuw, voor en achter (`kaart2.js`). Dij en scheen zijn daarvoor iets kleiner geworden.
+    - Hoe een kaartgebied wordt opgeslagen:
+      - kuitgebied: eerst de vraag "kuit of achillespees/hiel", dan Kuit L/R of Achilles/hiel L/R (P1a);
+      - enkel: Anders (P2a);
+      - knie: Knie L/R (P3a);
+      - scheen: Scheen L/R;
+      - voet: Voet;
+      - bil, heupbuiger en binnenkant dij: Heup/lies;
+      - onderrug: Onderrug;
+      - schouder: Schouder;
+      - de rest: Anders.
+    - Bij voet, heup/lies en schouder gaat de kant verloren; dat staat erbij in het scherm.
+    - Score 0 tot en met 10; 0 haalt de plek weg. Andere plekken van vandaag blijven staan.
+    - Meldt de speler pijn tijdens een routine, dan opent na het sluiten het tabblad Pijn.
+  - **Klikken gescheiden.** De klikafhandeling van de app negeert knoppen binnen `#hm`. Aanleiding: de app gebruikt `data-pscore` al voor de ochtendcheck, en de scoreknoppen van de module deden daardoor ook mee (de app schreef dan plekken met de naam "5"). De module gebruikt nu `data-hmscore`, en een test bewaakt dat.
+  - **Nog niet:** `CPH`. `CPL` (Copenhagen plank) bestaat al; die keuze ligt bij Yorick.
+  - **Testen:** `hm_checks` in `tests/run_tests.py`, 23 controles in Chromium en WebKit, plus 2 offline in Chromium:
     - flag uit laadt niets;
     - routines komen uit het plan, en het plan van de app blijft gelijk;
     - afbreken schrijft niets;
     - afronden geeft één registratie en één wachtrijregel, en nog eens afronden geeft er niet nog een;
+    - pijn uit de kaart komt in de ochtendcheck (P1a, P2a, P3a, weghalen, één wachtrijregel);
     - pijn blokkeert de kuitroutine;
     - de export noemt de routine;
     - de module en de video werken offline.
@@ -308,4 +325,5 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     1. Meer → Weergave → Herstel en mobiliteit (test) aan, dan Openen.
     2. Rond een korte routine af, zoals "Wissel fiets naar lopen". Op de kaart staat dan "✓ vandaag gedaan".
     3. Kopieer de zondagexport; daarin staat "Routines los gedaan".
+    4. Tabblad Pijn: tik op de kuit (achterkant), kies Kuit, kies 2. In je ochtendcheck staat dan Kuit L of R op 2. Haal hem met ✕ weer weg.
     - Gaat het mis, kijk dan in `S.rt[datum]` (back-upcode) en in de Sheet, tabblad routine.

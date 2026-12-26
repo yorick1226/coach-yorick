@@ -21,7 +21,9 @@ function applyPick(code, mode, forC){
   rerender(); setTimeout(()=>{ const el = document.getElementById('ex_'+(mode==='swap'?forC:code)); if(el) el.scrollIntoView({block:'center'}); }, 30);
 }
 document.addEventListener('click', ev => {
-  const b = ev.target.closest('button'); if(!b) return; const ds = b.dataset;
+  const b = ev.target.closest('button'); if(!b) return;
+  if(b.closest('#hm')) return;   /* v4.68: Herstel en mobiliteit heeft een eigen klikafhandeling (js/hm/hm-app.js); de app reageert daar niet op */
+  const ds = b.dataset;
   if(ds.tab && b.closest('#tabs')){ /* hoofdtabblad = startpunt: geen terugknop, stapel leeg */
     ui.stack = []; ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null;
     try { history.replaceState({coach:0}, ''); } catch(e){} window.scrollTo(0,0); render(); return; }
