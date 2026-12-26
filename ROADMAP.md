@@ -33,7 +33,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 | 1 | R3 Beveiliging en privacy afronden | hoog | laag tot middel | €0 | R2 |
 | 2 | R4 Strava en Oura aantoonbaar werkend | hoog | laag | €0 | R3 (nieuwe sleutel) |
 | 3 | R5 Trainingsgeschiedenis herstellen, privé | hoog | middel | €0 | R4 |
-| 4 | R6 Drempels: één bron per waarde | hoog | laag | €0 | R5 (voor voorstellen uit historie) |
+| ✓ | R6 Drempels: één bron per waarde (v4.66.5) | hoog | laag | €0 | R5 (voor voorstellen uit historie) |
 | ✓ | R7 Voorwaardentoets AI-verwerking (v4.66.2) | middel (risico) | laag | €0 | — |
 | 6 | R8 Strava-data-engine | hoog | middel | €0 | R4, R6 |
 | 7 | R9 Oura-herstel-engine | middel | laag tot middel | €0 | R4 |
@@ -85,7 +85,8 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Klaar als:** elke drempel heeft één bevestigde waarde met datum en methode; app en Strava gebruiken dezelfde waarden nadat Yorick ze heeft bevestigd; een conflict geeft een zichtbare melding.
 - **Tests:** eenheidstest conflictdetectie; geen automatische overname.
 - **Stand v4.66.5 (26 december 2026):** gebouwd: kaart Drempels in Meer (FTP, LTHR, drempeltempo, rustig-grens, maximale hartslag) met waarde, bron, datum, status en tegenstrijdige bronnen; bevestigen met methode (test, wedstrijd, labmeting, schatting, coach); zelf invullen onder Instellingen telt als bevestigd; bevestigingen gaan via je Sheet naar je andere toestellen. De berekeningen gebruiken dezelfde waarde als voorheen (`setting`). Niet gebouwd: Strava-zones vergelijken (de app leest die niet; zelf in Strava gelijkzetten). Voorstellen uit de geschiedenis: alleen het bestaande voorstel voor drempeltempo uit een wedstrijd; meer na R5. Bevestigd door Yorick op 26 december 2026: drempeltempo, FTP, LTHR en rustig-grens (gelijk aan het schema); maximale hartslag bewust leeg. FTP-test op de KICKR volgt (binnen voelt zwaarder dan buiten).
-- **Wens Yorick (26 december 2026), voor R8 en R12:** als drempels door training veranderen, wil hij dat zien. Uitwerking binnen de regel 'nooit automatisch': voorstellen met één tik overnemen voor FTP (beste 20 minuten, apart binnen en buiten) en LTHR (test), en een melding als de FTP of zones in Strava afwijken van de bevestigde waarde. Garmin is niet gekoppeld.
+- **Wens Yorick (26 december 2026), voor R8 en R12:** als drempels door training veranderen, wil hij dat zien. Uitwerking binnen de regel 'nooit automatisch': voorstellen met één tik overnemen voor FTP (beste 20 minuten, apart binnen en buiten) en LTHR (test), en een melding als de FTP of zones in Strava afwijken van de bevestigde waarde. Garmin is niet gekoppeld. Voorstellen moeten **opvallen** (op Coach of Vandaag, niet alleen in Meer) zodra een trend over meerdere trainingen een andere drempel laat zien, niet bij één uitschieter.
+- **Afgerond:** goedgekeurd door Yorick op 26 december 2026. De FTP-test op de KICKR volgt; daarna bevestigt hij de nieuwe waarde in Meer.
 
 ### R7 — Voorwaardentoets AI-verwerking (fase 1, poort voor R16)
 - **Doel:** zeker weten welke data naar een taalmodel mag.
