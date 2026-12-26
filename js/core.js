@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.69.0';
+const APP_VERSION = '4.70.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -131,11 +131,31 @@ async function ouraPull(force){ const url = S.settings.sheetUrl; if(!url || !S.s
    Na afvinken haalt de app je laatste activiteiten op en voegt ze samen met strava.json (avondsync, repo).
    Live-data (met leesbare hartslag) staat alleen in localStorage onder KEY+'.strava' en in je eigen Sheet, nooit in de repo. */
 const STRAVA_LIVE = KEY+'.strava';
+/* v4.69.0 (R8): velden die het Sheet-script per run en rit toevoegt (details en afgeleide waarden uit de streams; geen ruwe streams).
+   mx max HF · cad cadans (spm) · wn gewogen vermogen · re Relative Effort · kcal · wt wedstrijdtype · spl km-splits [m, sec, hf, Δhoogte]
+   be beste prestaties [naam, sec, m] · dv {hz: sec per 5 bpm, pz: sec per 25 W, ef, dec} · dec HF-drift % · det/str = opgehaald */
+const R8F = ['mx','cad','wn','re','kcal','wt','spl','be','dv','dec','det','str','race'];
+/* beste prestaties uit Strava (per activiteit) → records per afstand van de app */
+const BE_MAP = {'1k':'1 km', '1 mile':'1 mijl', '5k':'5 km', '10k':'10 km', '15k':'15 km', 'half-marathon':'21,1 km', '30k':'30 km', 'marathon':'42,2 km', '50k':'50 km'};
+function beBest(){ const by = {};
+  for(const a of (STRAVA.activities||[])) if(a.be && RUNS.includes(a.sport)) for(const [nm, sec] of a.be){ const d = BE_MAP[String(nm).toLowerCase()];
+    if(d && sec > 0 && (!by[d] || sec < by[d].sec)) by[d] = {dist:d, sec, date:a.date}; }
+  return Object.values(by); }
+/* tijd in hartslagzones, berekend met je bevestigde LTHR (vijf zones op % LTHR, indeling naar Friel; uit het hoofd, zie ONDERHOUD).
+   Zonder bevestigde LTHR of zonder streams: null ("onvoldoende gegevens"). */
+const HRZ = [[0, 0.85], [0.85, 0.90], [0.90, 0.95], [0.95, 1.00], [1.00, 9]];
+function hrZones(a){ const hz = a && a.dv && a.dv.hz; if(!hz) return null; const t = thrState('lthr'); if(t.st !== 'bevestigd') return null;
+  const z = [0,0,0,0,0]; for(const [b, sec] of Object.entries(hz)){ const mid = (Number(b) + 2.5) / t.v; const i = HRZ.findIndex(([lo, hi]) => mid >= lo && mid < hi); if(i >= 0) z[i] += sec; }
+  return {z, lthr: t.v, tot: z.reduce((p, q) => p+q, 0)}; }
+function r8Line(){ const r = S.settings.stravaR8; if(!r) return '';
+  return '<br><span data-lk="r8">Details: '+r.det+' van '+r.all+' runs en ritten; hartslag en vermogen per seconde (laatste 90 dagen): '+r.str+' van '+r.rec+'; Strava-verzoeken vandaag '+r.use+' (de motor stopt bij '+r.max+' van de 1000)</span>'; }
 function liveLoad(){ try { return JSON.parse(localStorage.getItem(STRAVA_LIVE)||'[]'); } catch(e){ return []; } }
 function mergeLive(list){ const acts = STRAVA.activities = STRAVA.activities || []; let added = 0;
   const by = {}; for(const a of acts) by[String(a.id)] = a;
   for(const l of list||[]){ if(!l || !l.id || !l.date) continue; const old = by[String(l.id)];
     if(old){ for(const k of ['hr','w','laps','el','hm','km']) if(old[k] == null && l[k] != null) old[k] = l[k];
+      for(const k of R8F) if(l[k] != null) old[k] = l[k];   /* v4.69.0 (R8): verrijkte waarden uit je Sheet gaan voor */
+      if(l.det && l.laps) old.laps = l.laps;
       if(old.live){ for(const k of ['name','sec','sport','t']) if(l[k] != null) old[k] = l[k]; } }
     else { const n = Object.assign({}, l, {live:true}); acts.push(n); by[String(l.id)] = n; added++; } }
   if(added) acts.sort((p, q) => (p.date+(p.t||'')).localeCompare(q.date+(q.t||'')));
@@ -158,7 +178,8 @@ async function histPull(force){ const st = S.settings; if(!st.sheetUrl || !st.st
   const all = Object.values(by).sort((a, b) => (a.date+(a.t||'')).localeCompare(b.date+(b.t||'')));
   try { localStorage.setItem(STRAVA_HIST, JSON.stringify(all)); } catch(e){ linkErr('hist', 'opslag op dit toestel is vol'); return null; }
   const n = mergeLive(d.acts), bf = d.bf || {}, info = {histSince: d.ts || Date.now(), stravaBf: {n: all.length, from: bf.from || '', done: !!bf.done, left: bf.lapsLeft || 0, finished: bf.finished || 0, ts: bf.ts || 0}};
-  const se = scriptErr(d.status); if(se) linkErr('hist', se, info); else linkOk('hist', info);
+  if(d.r8) info.stravaR8 = d.r8;
+  const se = scriptErr(d.status) || scriptErr(d.r8status); if(se) linkErr('hist', se, info); else linkOk('hist', info);
   if(n && typeof rerender==='function') rerender(); return {n, total: all.length}; }
 let stravaRetryT = null;
 async function stravaPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.strava || !navigator.onLine) return null;
@@ -188,7 +209,7 @@ function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, 
 function migrate(o){
   const b = blank();
   if(!o || typeof o !== 'object') return b;
-  /* v4.69 (I4, besluit B4b): het niveau per mobiliteitsgebied wordt eenmalig vastgelegd zoals het tot nu toe automatisch was
+  /* v4.70 (I4, besluit B4b): het niveau per mobiliteitsgebied wordt eenmalig vastgelegd zoals het tot nu toe automatisch was
      (1 stap per 6 sessies, max. 2), zodat er bij de overgang niets verandert. Daarna gaat het alleen omhoog als jij ja zegt.
      Let op: migrate draait vóór de hulpfuncties verderop (pad, iso, today) bestaan; daarom de datum hier zelf, en een vangnet zodat dit het laden nooit breekt. */
   if(o.mobLvl === undefined){ try { const c = {}; for(const x of Object.values(o.rt || {})) for(const k of Object.keys(x || {})){ const m = k.match(/^MOB_([A-Z]+)_[A-C]$/); if(m) c[m[1]] = (c[m[1]] || 0) + 1; }
@@ -489,6 +510,7 @@ function actLine(a){
   if(a.km && a.sec && a.sport.includes('Ride')) p.push(fmtN(a.km/(a.sec/3600))+' km/u');
   if(okHr(a.hr)) p.push('HF '+Math.round(a.hr)); if(okW(a.w)) p.push(a.w+' W'); if(a.hm) p.push(a.hm+' hm');
   if(a.dec != null) p.push('HF-drift '+fmtN(a.dec)+'%');
+  if(okHr(a.mx)) p.push('max HF '+a.mx); if(a.cad) p.push('cadans '+a.cad); if(a.re != null) p.push('Relative Effort '+a.re);
   return p.join(' · ');
 }
 /* gepland ↔ uitgevoerd voor duursessies */

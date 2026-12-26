@@ -269,7 +269,7 @@ function recordsHtml(){
   for(const [lab, km] of STD){
     const cands = [];
     for(const p of (PLAN.pr||[])) if(p.dist===lab) cands.push({sec:p.sec, src:p.src});
-    for(const p of (STRAVA.best||[])) if(p.dist===lab) cands.push({sec:p.sec, src:'Strava · '+fmtDay(p.date)+' '+p.date.slice(0,4)});
+    for(const p of (STRAVA.best||[]).concat(beBest())) if(p.dist===lab) cands.push({sec:p.sec, src:'Strava · '+fmtDay(p.date)+' '+p.date.slice(0,4)});
     for(const c of S.cardio) if(!c.del && c.race && c.km && c.sec && ['run','trail'].includes(c.sport) && Math.abs(c.km-km)/km <= 0.02) cands.push({sec:c.sec, src:'App · '+fmtDay(c.date)});
     const b = cands.sort((a,b)=>a.sec-b.sec)[0];
     h += '<tr><td>'+lab+'</td><td><b>'+(b?fmtSec(b.sec):'–')+'</b>'+(b?'<div class="small">'+fmtSec(b.sec/km)+' /km</div>':'')+'</td><td class="small">'+(b?esc(b.src):'')+'</td></tr>';

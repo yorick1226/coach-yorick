@@ -108,7 +108,7 @@ function exInfo(it){ const m = (PLAN.mobex||{})[it.k]; return m ? {n:m.n, how:m.
 function diffD(a, b){ return Math.round((parseD(a)-parseD(b))/864e5); }
 function mobHist(){ const h = {}; for(const [dt,x] of Object.entries(S.rt||{})) for(const k of Object.keys(x)){ const m = k.match(/^MOB_([A-Z]+)_[A-C]$/); if(m) (h[m[1]] = h[m[1]]||[]).push(dt); } return h; }
 function mobNext(f, d){ const F = (PLAN.mobFocus||{})[f]; const n = ((mobHist()[f])||[]).filter(t => t < d).length; return F.v[n % F.v.length]; }
-/* v4.69 (I4, besluit B4b): langer houden (+10 s per stap, max. +20 s) alleen na jouw ja, niet meer vanzelf na 6 keer.
+/* v4.70 (I4, besluit B4b): langer houden (+10 s per stap, max. +20 s) alleen na jouw ja, niet meer vanzelf na 6 keer.
    S.mobLvl[gebied] = {l: niveau 0–2, n: aantal sessies bij je laatste keuze, h: [[datum, niveau], …]}.
    Vóór de eerste datum in h geldt de oude automatische regel, zodat eerdere weken hetzelfde blijven tellen. */
 const MOB_STAP = 6;

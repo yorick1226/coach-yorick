@@ -122,6 +122,64 @@ console.log(JSON.stringify(R));
         ok(B["end"][:4] == [130, True, 0, True] and B["end"][4] == 0 and B["rows"] == 130 and B["withLaps"] == 86, f"script R5: na een paar uur compleet, geen dubbele rijen, taak verwijderd ({B['end']}, rijen {B['rows']}, met ronden {B['withLaps']})")
         ok(B["hist"] == 130 and B["histNew"] == 0 and B["ping"] == 1, f"script R5: geschiedenis voor de app, alleen wat veranderd is ({B})")
     except Exception as e: ok(False, f"script-test R5: {e} {locals().get('rr') and rr.stderr[:400]}")
+    # v4.69.0 (R8): Strava-data-engine, met synthetische activiteiten en streams (geen echte Strava-data in tests)
+    r8_test = r"""
+const fs = require('fs'); const P = {APP_KEY:'a', STRAVA_REFRESH:'r', STRAVA_ACCESS:'x', STRAVA_EXP:String(Date.now()+36e5)}; const tabs = {}; let trig = [], log = [];
+const mk = name => { const rows = []; return {rows, getLastRow: () => rows.length, appendRow: r => rows.push(r.slice()),
+  getRange: (r, c, nr, nc) => ({getValues: () => rows.slice(r-1, r-1+nr).map(x => x.slice(c-1, c-1+nc)), setValues: v => { v.forEach((x, i) => { rows[r-1+i] = x.slice(); }); }})}; };
+global.PropertiesService = {getScriptProperties: () => ({getProperty: k => P[k] ?? null, setProperty: (k, v) => { P[k] = v; }})};
+global.ContentService = {createTextOutput: t => ({t, setMimeType(){ return this; }}), MimeType:{JSON:'json'}};
+global.LockService = {getScriptLock: () => ({waitLock(){}, tryLock(){ return true; }, releaseLock(){}})};
+global.SpreadsheetApp = {getActiveSpreadsheet: () => ({getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = mk(n)), getSheets: () => []})};
+global.ScriptApp = {getProjectTriggers: () => trig, deleteTrigger: t => { trig = trig.filter(x => x !== t); }, newTrigger: h => ({timeBased: () => ({everyHours: () => ({create: () => trig.push({getHandlerFunction: () => h})})})})};
+global.Utilities = {formatDate: d => new Date(d).toISOString().slice(0, 10)};
+const day = n => new Date(Date.now() - n*864e5).toISOString().slice(0, 10);
+const act = (i, ago) => ({id: 7000 + i, start_date_local: day(ago) + 'T07:00:00Z', sport_type: i % 4 ? 'Run' : 'Ride', name: 'Test ' + i, moving_time: 3600, elapsed_time: 3600, distance: 10000});
+let list = Array.from({length: 12}, (_, i) => act(i, 5 + i*20));   // 5 tot 225 dagen geleden
+/* 60 min: hartslag 140 → 150 bij gelijk tempo 3 m/s (drift), vermogen 200 W */
+const N = 3600, stream = {time:{data:Array.from({length:N}, (_, i) => i)}, heartrate:{data:Array.from({length:N}, (_, i) => 140 + Math.round(10*i/N))},
+  velocity_smooth:{data:Array(N).fill(3)}, watts:{data:Array(N).fill(200)}, moving:{data:Array(N).fill(true)}};
+const detail = id => ({id, max_heartrate: 171.4, average_cadence: 86, device_watts: true, average_watts: 205, weighted_average_watts: 214, suffer_score: 77, calories: 700, workout_type: id === 7001 ? 1 : 0,
+  splits_metric: [{distance:1000, moving_time:300, average_heartrate:140, elevation_difference:3}, {distance:1000, moving_time:295, average_heartrate:142}],
+  best_efforts: [{name:'1K', elapsed_time:250, distance:1000}, {name:'5K', elapsed_time:1400, distance:5000}],
+  laps: [{distance:5000, elapsed_time:1500, moving_time:1500, average_heartrate:141}, {distance:5000, elapsed_time:1450, moving_time:1450, average_heartrate:149}]});
+global.UrlFetchApp = {fetch: u => { const path = u.split('/api/v3/')[1]; log.push(path);
+  const body = path.startsWith('athlete/activities') ? list : /\/streams/.test(path) ? stream : /\/laps/.test(path) ? [] : detail(Number(path.split('/')[1]));
+  return {getResponseCode: () => 200, getContentText: () => JSON.stringify(body)}; }};
+eval(fs.readFileSync(process.argv[2], 'utf8') + ';global.doPost = doPost; global.installStravaEngine = installStravaEngine; global.stravaEngine = stravaEngine; global.r8Derive_ = r8Derive_;');
+const J = r => JSON.parse(r.t), R = {}, get = q => J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:q})}}));
+/* basis in de Sheet zoals na R5: 12 activiteiten zonder details */
+P.STRAVA_FROM = day(400); const T0 = stravaTab_(); list.forEach(a => stravaPut_(T0, stravaMap_(a)));
+installStravaEngine(); R.first = [log.length, trig.length];
+for(let i = 0; i < 6; i++) stravaEngine();
+const rows = tabs.strava.rows.slice(1).map(r => JSON.parse(r[1]));
+R.det = rows.filter(o => o.det).length; R.str = rows.filter(o => o.str).length; R.dv = rows.filter(o => o.dv).length;
+R.recent = rows.filter(o => o.date >= day(90)).length; R.dvOld = rows.filter(o => o.dv && o.date < day(90)).length;
+const o = rows.find(x => x.id === '7001'); R.o = [o.mx, o.cad, o.w, o.wn, o.re, o.kcal, o.race, o.spl.length, o.be.length, o.laps.length, o.dec, o.dv.ef, Object.keys(o.dv.hz).length];
+R.raw = tabs.strava.rows.some(r => /velocity|"time"|heartrate"/.test(r[1]));
+R.calls = log.length; R.use = JSON.parse(P.STRAVA_USE).n;
+/* nieuwe activiteit via de app (na afvinken): hooguit 4 verzoeken */
+list = [act(99, 0)].concat(list); log = []; const pr = get('strava=1&days=10'); R.newCalls = log.length; R.newAct = pr.acts.find(x => x.id === '7099');
+R.newOk = !!(R.newAct && R.newAct.det && R.newAct.str && R.newAct.dv);
+const h = get('strava_hist=1&since=0'); R.r8 = h.r8; R.ping = get('ping=1').r8;
+/* dagbudget: bij 200 verzoeken doet de motor niets meer */
+P.STRAVA_USE = JSON.stringify({day: day(0), n: 200}); list = [act(98, 1)].concat(list); stravaTab_(); const T1 = stravaTab_(); stravaPut_(T1, stravaMap_(act(98, 1))); log = []; stravaEngine(); R.capped = log.length;
+R.short = r8Derive_({time:{data:[0,1,2]}}, 'Run');
+console.log(JSON.stringify(R));
+"""
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            tf = pathlib.Path(td)/"r8.js"; tf.write_text(r8_test)
+            rr = subprocess.run(["node", str(tf), str(cur/"sync"/"Code.gs")], capture_output=True, text=True, timeout=30)
+        B = json.loads(rr.stdout.strip().splitlines()[-1])
+        ok(B["first"][0] <= 6 and B["first"][1] == 1, f"script R8: eerste ronde hooguit 6 verzoeken, taak gepland ({B['first']})")
+        ok(B["det"] == 12 and B["str"] == B["recent"] and B["dv"] == B["recent"] and B["dvOld"] == 0, f"script R8: details voor alles, streams alleen laatste 90 dagen ({B})")
+        ok(B["o"][:7] == [171, 172, 205, 214, 77, 700, True] and B["o"][7:10] == [2, 2, 2] and 2.5 <= B["o"][10] <= 3.1 and B["o"][12] >= 2, f"script R8: details en afgeleide waarden (cadans ×2 bij lopen, wedstrijd uit workout_type, drift) ({B['o']})")
+        ok(not B["raw"], "script R8: geen ruwe streams in de Sheet")
+        ok(B["newCalls"] <= 4 and B["newOk"], f"script R8: nieuwe activiteit kost hooguit 4 verzoeken ({B['newCalls']})")
+        ok(B["r8"]["det"] == B["r8"]["all"] and B["r8"]["use"] > 0 and B["r8"]["max"] == 200 and B["ping"] == 1, f"script R8: voortgang en verbruik voor de app ({B['r8']})")
+        ok(B["capped"] == 0 and B["short"] is None, f"script R8: stopt bij het dagbudget; te korte streams geven niets ({B['capped']})")
+    except Exception as e: ok(False, f"script-test R8: {e} {locals().get('rr') and rr.stderr[:600]}")
     # S1 (v4.62): geen zorgcontext of gemeten hartslag in coachteksten van plan.json (openbare repo)
     def texts(o, key=""):
         if isinstance(o, dict):
@@ -395,6 +453,24 @@ def r6_tests(pg):
     ok(r["noAuto"] == [250, 250, "bevestigd"] and r["changed"].startswith("voorstel|eerder"), f"R6: ander schema verandert niets; nieuwe waarde is weer niet bevestigd ({r})")
     ok(r["rows"] == 5 and r["warn"] >= 1 and r["click"] == [170, "wedstrijd", 170, "bevestigd"], f"R6: Meer toont vijf drempels, conflicten en bevestigen met één tik ({r})")
 
+def r8_tests(pg):
+    """v4.69.0 (R8): verrijkte Strava-waarden in de app; records terug; zones alleen met bevestigde LTHR."""
+    r = pg.evaluate("""(() => { const keepA = STRAVA.activities, keepB = STRAVA.best, keepT = JSON.stringify(S.thr||{}), keepS = JSON.stringify(S.settings), out = {};
+      STRAVA.activities = [{id:'r8a', date:'2026-11-12', sport:'Run', km:10, sec:3000, name:'Testloop'}]; STRAVA.best = [];
+      mergeLive([{id:'r8a', date:'2026-11-12', sport:'Run', km:10, sec:3000, mx:181, cad:172, re:90, det:1, str:1, dec:4.2,
+        be:[['1K', 231], ['5K', 1290], ['Half-Marathon', 6100]], dv:{hz:{'140':600, '150':1200, '160':600, '170':300, '175':300}, ef:1.2}}]);
+      const a = STRAVA.activities[0]; out.merged = [a.mx, a.cad, a.re, a.dec, !!a.dv];
+      out.best = beBest().map(b => b.dist+'='+b.sec).sort().join(',');
+      out.line = actLine(a).includes('max HF 181') && actLine(a).includes('cadans 172');
+      S.thr = {}; S.settings.lthr = 173; out.noZ = hrZones(a);
+      thrConfirm('lthr', 'test', 173); const z = hrZones(a); out.z = z && z.z; out.tot = z && z.tot;
+      S.settings.stravaR8 = {det:5, all:10, str:3, rec:4, use:12, max:200}; out.r8 = r8Line();
+      STRAVA.activities = keepA; STRAVA.best = keepB; S.thr = JSON.parse(keepT); S.settings = JSON.parse(keepS); S.queue = S.queue.filter(q => q.kind !== 'thr'); save(); return out; })()""")
+    ok(r["merged"] == [181, 172, 90, 4.2, True] and r["line"], f"R8: verrijkte waarden uit de Sheet komen in de app ({r['merged']})")
+    ok(r["best"] == "1 km=231,21,1 km=6100,5 km=1290", f"R8: records per afstand uit Strava-beste prestaties ({r['best']})")
+    ok(r["noZ"] is None and r["z"] == [600, 1200, 600, 300, 300] and r["tot"] == 3000, f"R8: tijd in zones alleen met bevestigde LTHR ({r['z']})")
+    ok("5 van 10" in r["r8"] and "3 van 4" in r["r8"] and "12" in r["r8"], "R8: voortgang en verbruik in Meer")
+
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
     Waar de twee ontwerpen bewust verschillen, staat per check welk ontwerp wat verwacht."""
@@ -664,6 +740,7 @@ def features(pg, shots=True, v6=False):
     r4_tests(pg)
     r5_tests(pg)
     r6_tests(pg)
+    r8_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")
@@ -1006,7 +1083,7 @@ def features(pg, shots=True, v6=False):
     ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
-# ---------- v4.69 (I4, besluit B4b): langer houden pas na jouw ja ----------
+# ---------- v4.70 (I4, besluit B4b): langer houden pas na jouw ja ----------
 def mob_checks(b, srv, cur, prev, FIXED, label):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
     pg = ctx.new_page(); pg.clock.set_fixed_time(FIXED); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -1037,7 +1114,7 @@ def mob_checks(b, srv, cur, prev, FIXED, label):
     ok(not errs, f"{label}: geen JS-fouten {errs[:3]}")
     ctx.close()
 
-# ---------- v4.67: Herstel en mobiliteit (sinds v4.69 zonder schakelaar) ----------
+# ---------- v4.67: Herstel en mobiliteit (sinds v4.70 zonder schakelaar) ----------
 def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
     """v4.67 (I1) en v4.68 (I3a): Herstel en mobiliteit achter de schakelaar S.settings.hm, binnen de app (js/hm-host.js)."""
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block")

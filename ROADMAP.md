@@ -123,7 +123,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
     - **I3b** staat ook op main: pijn melden vanuit de lichaamskaart via `setPains` (P1a, P2a, P3a), met een nieuw kniegebied.
     - **ID1b herzien (26 december, Yorick):** copenhagen hoort bij de bestaande krachtcode `CPL` (Copenhagen plank). Er komt geen `CPH`.
     - **B7 in `plan.json` (26 december, Yorick):** `calfslow` is uit MOB_ENKEL_A en `calfdrop` uit MOB_ENKEL_C. Kuitbelasting zit nu alleen in Kuit en achillespees (KUIT_NA), ook op Vandaag.
-    - **I4 en I5** (v4.69.0) zijn op 26 december door Yorick goedgekeurd om te bouwen ("allemaal akkoord"). Ze staan op dev; main pas na een nieuw akkoord.
+    - **I4 en I5** (v4.70.0) zijn op 26 december door Yorick goedgekeurd om te bouwen ("allemaal akkoord"). Op 26 december met akkoord van Yorick op main gezet.
       - I4 (B4b): houdoefeningen worden pas 10 s langer als je daar na een routine ja op zegt, niet meer vanzelf na 6 keer.
       - I5: de schakelaar is weg; de ingang staat in Meer bij Routines en onder Weergave.
     - **Nog open:** een fysio of trainer kijkt de belastingsklassen en de indeling van de lichaamsgebieden na (B3a, B8a). Tot dan meldt de module dat het nog niet is nagekeken.
@@ -133,6 +133,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Werk:** maximale hartslag, cadans, gemiddeld vermogen (lopen en fietsen), Relative Effort, calorieën, wedstrijdtype (`workout_type`), kilometersplits, beste prestaties per activiteit (`best_efforts`), records over alle activiteiten. Per run en rit één keer de streams (tijd, hartslag, snelheid, vermogen, hoogte, helling) ophalen en daaruit afleiden: tijd in persoonlijke zones, HF-drift, aerobe efficiëntie, per-herhaling tempo en hartslag. Cache in de Sheet; nooit opnieuw ophalen wat er al is.
 - **Bewust niet:** GPS-route, segmenten, kudos, materiaal, foto's.
 - **Klaar als:** voor elke run en rit van de laatste 90 dagen staan de afgeleide waarden in de Sheet; een nieuwe activiteit kost hooguit 4 verzoeken; dagverbruik < 25% van de limiet; geen ruwe streams en geen nieuwe velden in de openbare repo.
+- **Stand v4.69.0 (26 december 2026), vooruit gebouwd met akkoord van Yorick:** R8a (de motor) staat in het script en in de app. Nieuwe activiteit: 3 verzoeken. Achterstand: elk uur 6. Het script stopt bij 200 per dag. In de tests ook: geen ruwe streams in de Sheet. Records komen terug. Nog te doen door Yorick: het script uitrollen en `installStravaEngine` uitvoeren. Daarna controleren of Meer laat zien dat details en streams binnenkomen. R8b (zones per sessie op het scherm, voorstellen voor FTP en LTHR uit de trend) volgt na akkoord. Goedkeuren pas als R4 en R5 af zijn.
 
 ### R9 — Oura-herstel-engine (fase 2)
 - **Werk:** readiness- en slaap-contributors, slaapduur en -fasen, efficiëntie, latentie, bed- en opsta-tijd (regelmaat), ademhaling, temperatuur, daytime stress, veerkracht, Rest Mode, tags. Optioneel later: dagactiviteit en stappen (alleen als context op rustdagen). Niet: VO2max en cardiovasculaire leeftijd (schattingen zonder trainingswaarde naast eigen loopdata), SpO2 (nieuwe scope, weinig waarde voor training).

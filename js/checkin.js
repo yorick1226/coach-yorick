@@ -310,6 +310,7 @@ function linkLine(src){ const L = linkInfo(src), t = today();
   if(L.stale) h += '<br><span style="color:var(--warn)">Geen Oura-gegevens van vandaag of gisteren</span>';
   if(src === 'strava' && S.settings.strava){ const b = S.settings.stravaBf, H = linkInfo('hist');
     h += '<br><span data-lk="hist">Geschiedenis'+(b && b.from ? ' vanaf '+esc(fmtDay(b.from))+' '+b.from.slice(0, 4) : '')+': '+(b ? b.n+' activiteiten, '+(b.finished ? 'compleet' : b.done ? 'ronden nog '+b.left+' activiteiten' : 'wordt elk uur aangevuld') : 'nog niet opgehaald')
+      +r8Line()
       +(H.err ? '<br><span style="color:'+(H.bad ? 'var(--bad)' : 'var(--mut)')+'" data-lkerr="'+(H.bad?1:0)+'">Geschiedenis, laatste fout ('+when(H.err.ts)+'): '+esc(H.err.m)+'</span>' : '')+'</span>'; }
   return h + '</span>'; }
 function rMeer(){
@@ -340,7 +341,7 @@ function rMeer(){
   h += '</div>';
   h += '<div class="card"><h3>Weergave</h3><div class="small">'+(v6On() ? 'Uitzetten geeft het oude ontwerp; je gegevens blijven gelijk.' : 'Het nieuwe ontwerp is standaard. Liever het oude terug? Zet het hier uit; je gegevens en alle functies blijven gelijk, en je kunt altijd weer wisselen.')+'</div>';
   h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div>'
-    /* v4.69 (I5): de schakelaar is weg, herstel en mobiliteit is gewoon onderdeel van de app (laadt pas als je het opent). */
+    /* v4.70 (I5): de schakelaar is weg, herstel en mobiliteit is gewoon onderdeel van de app (laadt pas als je het opent). */
     + '<div class="row"><button class="btn" id="hm_open">Herstel en mobiliteit openen</button></div></div>';
   h += thrCard();
   h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan. Een waarde die je hier invult, telt als door jou bevestigd.</div>';
