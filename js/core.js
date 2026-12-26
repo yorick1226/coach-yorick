@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.56.0';
+const APP_VERSION = '4.66.5';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -102,12 +102,31 @@ function sheetU(params, url, key){ url = url || S.settings.sheetUrl; key = key ?
   return url + (url.includes('?') ? '&' : '?') + (key ? 'k='+encodeURIComponent(key) + (params ? '&' : '') : '') + (params||''); }
 function newKey(){ const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join(''); }
 function isFresh(){ return !S.sets.length && !Object.keys(S.done).length && !Object.keys(S.daily).length && !S.cardio.length; }
-async function restoreFromSheet(url, key){ const r = await fetch(sheetU('all=1', url, key)); const d = await r.json(); if(d && d.error) throw new Error(d.error);
+/* v4.65: lezen uit je Sheet. Met script v4 (post:1) gaat de sleutel in de body van een POST, niet in de URL. Oudere scripts: GET met ?k=. */
+const sheetPostReq = (key, body) => ({method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({k:key||''}, body))});
+async function sheetProbe(url, key){ try { const d = await (await fetch(url, sheetPostReq(key, {get:'ping=1'}))).json(); if(d && d.v >= 4 && d.post) return d; } catch(e){} return null; }
+async function sheetGet(params, url, key){ const own = !url || url === S.settings.sheetUrl; url = url || S.settings.sheetUrl; key = key ?? S.settings.sheetKey; if(!url) throw new Error('geen Sheet ingesteld');
+  const post = own ? S.settings.sheetPost : !!(await sheetProbe(url, key));
+  if(post) return (await fetch(url, sheetPostReq(key, {get:params}))).json();
+  return (await fetch(sheetU(params, url, key))).json(); }
+async function restoreFromSheet(url, key){ const d = await sheetGet('all=1', url, key); if(d && d.error) throw new Error(d.error);
   const o = fromSheet(d); try { localStorage.setItem(KEY+'.undo', JSON.stringify(S)); } catch(_){} o.settings = Object.assign({}, S.settings, {sheetUrl:url, sheetKey:key||''}); S = o; save(); return S; }
+/* v4.66.3 (R4): per koppeling 'laatst gelukt' en 'laatste fout', in S.settings (niet in de Sheet-wachtrij). Geen stille fouten. */
+function linkOk(src, extra){ const st = S.settings; st[src+'Last'] = Date.now(); st[src+'Err'] = ''; st[src+'ErrTs'] = 0; Object.assign(st, extra||{}); save(); }
+function linkErr(src, msg, extra){ const st = S.settings; st[src+'Err'] = String(msg || 'onbekende fout').slice(0, 160); st[src+'ErrTs'] = Date.now(); Object.assign(st, extra||{}); save(); }
+/* script-status (v4.66.3 en nieuwer): fout van de geplande taak die nieuwer is dan de laatste geslaagde ronde */
+const scriptErr = s => s && s.err && (s.errTs||0) > (s.ok||0) ? s.err : '';
+function linkInfo(src, now){ const st = S.settings, t = now || Date.now(), last = st[src+'Last']||0, err = st[src+'Err'] ? {m:st[src+'Err'], ts:st[src+'ErrTs']||0} : null;
+  const o = {last, err, bad: !!err && err.ts >= last, wait: src === 'strava' && (st.stravaRetryAt||0) > t ? st.stravaRetryAt : 0};
+  if(src === 'oura'){ o.day = st.ouraDay || ''; o.stale = !!st.oura && last > 0 && !o.bad && o.day && o.day < addDays(today(), -1); }
+  return o; }
 async function ouraPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.oura || !navigator.onLine) return;
   const last = Number(sessionStorage.getItem('ouraPull')||0); if(!force && Date.now()-last < 20*60000) return; sessionStorage.setItem('ouraPull', Date.now());
-  try { const d = await (await fetch(sheetU('oura=1&days=21'))).json(); if(d && d.error){ toast('Sheet: '+d.error); return null; } S.settings.ouraLast = Date.now();
-    const n = applyOura(d.days); save(); if(n && typeof rerender==='function') rerender(); return d; } catch(e){ return null; } }
+  let d; try { d = await sheetGet('oura=1&days=21'); } catch(e){ linkErr('oura', 'je Sheet-script is niet bereikbaar'); return null; }
+  if(!d || d.error){ linkErr('oura', 'Sheet: '+(d && d.error || 'leeg antwoord')); return null; }
+  const n = applyOura(d.days), day = (d.days||[]).reduce((p, o) => o.day && (o.rd != null || o.sl != null) && o.day > p ? o.day : p, S.settings.ouraDay || '');
+  const se = scriptErr(d.status); if(se) linkErr('oura', (/^oura/i.test(se) ? '' : 'Oura: ')+se, {ouraDay: day, ouraLast: Date.now()}); else linkOk('oura', {ouraDay: day});
+  if(n && typeof rerender==='function') rerender(); return d; }
 /* ---------- Strava direct (via je Sheet-script; secret en tokens staan alleen in het script) ----------
    Na afvinken haalt de app je laatste activiteiten op en voegt ze samen met strava.json (avondsync, repo).
    Live-data (met leesbare hartslag) staat alleen in localStorage onder KEY+'.strava' en in je eigen Sheet, nooit in de repo. */
@@ -121,18 +140,39 @@ function mergeLive(list){ const acts = STRAVA.activities = STRAVA.activities || 
     else { const n = Object.assign({}, l, {live:true}); acts.push(n); by[String(l.id)] = n; added++; } }
   if(added) acts.sort((p, q) => (p.date+(p.t||'')).localeCompare(q.date+(q.t||'')));
   return added; }
-async function stravaCfg(){ const d = await (await fetch(sheetU('strava_cfg=1'))).json(); if(d && d.error) throw new Error(d.error); return d; }
+async function stravaCfg(){ const d = await sheetGet('strava_cfg=1'); if(d && d.error) throw new Error(d.error); return d; }
 async function stravaAuthUrl(){ const d = await stravaCfg(); if(!d.client_id) throw new Error('STRAVA_CLIENT_ID ontbreekt in je script');
   const st = Math.random().toString(36).slice(2); sessionStorage.setItem('stravaState', st);
   return 'https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(d.client_id)+'&response_type=code&approval_prompt=auto&scope='+encodeURIComponent('read,activity:read_all')+'&redirect_uri='+encodeURIComponent(APP_URL)+'&state='+st; }
+/* v4.66.4 (R5): trainingsgeschiedenis vanaf 1 januari 2024 uit je eigen Sheet (het script haalt hem in delen op).
+   Bewaard onder KEY+'.strava.hist' op dit toestel; nooit in de repo of op de site. Alleen rijen die sinds de vorige keer veranderd zijn. */
+const STRAVA_HIST = KEY+'.strava.hist';
+function histLoad(){ try { return JSON.parse(localStorage.getItem(STRAVA_HIST)||'[]'); } catch(e){ return []; } }
+async function histPull(force){ const st = S.settings; if(!st.sheetUrl || !st.strava || !navigator.onLine) return null;
+  if(!force && Date.now() - (st.histTry||0) < 6*36e5) return null; st.histTry = Date.now(); save();
+  if(!st.sheetHist){ const p = await sheetProbe(st.sheetUrl, st.sheetKey); st.sheetHist = !!(p && p.hist); save();
+    if(!st.sheetHist){ linkErr('hist', 'je Sheet-script kent de geschiedenis nog niet; rol het nieuwe script uit'); return null; } }
+  let d; try { d = await sheetGet('strava_hist=1&since='+(st.histSince||0)); } catch(e){ linkErr('hist', 'je Sheet-script is niet bereikbaar'); return null; }
+  if(!d || d.error || !Array.isArray(d.acts)){ linkErr('hist', d && d.error || 'onverwacht antwoord van je Sheet'); return null; }
+  const by = {}; for(const a of histLoad()) by[String(a.id)] = a; for(const a of d.acts) if(a && a.id) by[String(a.id)] = a;
+  const all = Object.values(by).sort((a, b) => (a.date+(a.t||'')).localeCompare(b.date+(b.t||'')));
+  try { localStorage.setItem(STRAVA_HIST, JSON.stringify(all)); } catch(e){ linkErr('hist', 'opslag op dit toestel is vol'); return null; }
+  const n = mergeLive(d.acts), bf = d.bf || {}, info = {histSince: d.ts || Date.now(), stravaBf: {n: all.length, from: bf.from || '', done: !!bf.done, left: bf.lapsLeft || 0, finished: bf.finished || 0, ts: bf.ts || 0}};
+  const se = scriptErr(d.status); if(se) linkErr('hist', se, info); else linkOk('hist', info);
+  if(n && typeof rerender==='function') rerender(); return {n, total: all.length}; }
+let stravaRetryT = null;
 async function stravaPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.strava || !navigator.onLine) return null;
+  const wait = (S.settings.stravaRetryAt||0) - Date.now(); if(wait > 0){ stravaRetryLater(wait); return {wait: S.settings.stravaRetryAt}; }   /* v4.66.3: na 429 niet eerder opnieuw */
   const last = Number(sessionStorage.getItem('stravaPull')||0); if(!force && Date.now()-last < 20*60000) return null; sessionStorage.setItem('stravaPull', Date.now());
-  try { const d = await (await fetch(sheetU('strava=1&days=10'))).json(); if(!d || d.error){ S.settings.stravaErr = String(d && d.error || 'onbekend').slice(0, 160); save(); return null; }
-    if(d.connected === false){ S.settings.strava = false; save(); return null; }
-    const keep = liveLoad().filter(a => a.date >= addDays(today(), -21) && !(d.acts||[]).some(x => String(x.id) === String(a.id)));
-    try { localStorage.setItem(STRAVA_LIVE, JSON.stringify(keep.concat(d.acts||[]))); } catch(e){}
-    const n = mergeLive(d.acts); S.settings.stravaLast = Date.now(); S.settings.stravaErr = ''; save();
-    if(n && !force && typeof rerender==='function') rerender(); return {n, acts:d.acts||[]}; } catch(e){ return null; } }
+  let d; try { d = await sheetGet('strava=1&days=10'); } catch(e){ linkErr('strava', 'je Sheet-script is niet bereikbaar'); return null; }
+  if(!d || d.error){ const r = Number(d && d.retry) || 0; linkErr('strava', d && d.error || 'leeg antwoord', r ? {stravaRetryAt: Date.now() + r*1000} : {}); if(r) stravaRetryLater(r*1000); return null; }
+  if(d.connected === false){ S.settings.strava = false; linkErr('strava', 'niet meer verbonden; verbind Strava opnieuw'); return null; }
+  const keep = liveLoad().filter(a => a.date >= addDays(today(), -21) && !(d.acts||[]).some(x => String(x.id) === String(a.id)));
+  try { localStorage.setItem(STRAVA_LIVE, JSON.stringify(keep.concat(d.acts||[]))); } catch(e){}
+  const n = mergeLive(d.acts); linkOk('strava', {stravaRetryAt: 0});
+  if(n && !force && typeof rerender==='function') rerender(); return {n, acts:d.acts||[]}; }
+/* één herhaling, zolang de app open is; anders probeert de app het bij het volgende openen */
+function stravaRetryLater(ms){ if(stravaRetryT) return; stravaRetryT = setTimeout(() => { stravaRetryT = null; stravaPull(true).then(r => { if(r && r.acts && typeof rerender==='function') rerender(); }); }, Math.max(1000, ms) + 2000); }
 /* na afvinken: Strava een paar keer proberen (Garmin → Strava duurt soms even) en dan de evaluatie openen */
 function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) return; const f0 = sessById(sid); if(!f0 || !SPORTMAP[f0.s.t]) return;
   if(f0.date < addDays(today(), -9)) return;
@@ -143,8 +183,8 @@ function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) re
     else { toast('Strava binnen voor '+f0.s.title); if(typeof rerender==='function') rerender(); } };
   setTimeout(step, 1500); }
 /* ---------- opslag ---------- */
-function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{},
-  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,look:''}, queue:[]}; }
+function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{}, thr:{},
+  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,sheetPost:false,look:''}, queue:[]}; }
 function migrate(o){
   const b = blank();
   if(!o || typeof o !== 'object') return b;
@@ -171,11 +211,24 @@ function enqueue(kind, id, date, data){
 
 /* ---------- data ---------- */
 let PLAN = null, STRAVA = {activities:[]};
+/* v4.65 (R2): het schema staat versleuteld in plan.sealed.json (tools/plan_seal.py, zelfde methode als de hartslag).
+   Alleen met je sleutel (Meer → Instellingen, YK1:…) opent de app het. plan.json blijft tijdelijk als openbare reserve;
+   die gebruikt de app alleen als het versleutelde schema niet open gaat. */
+let PLANSRC = {st:'', why:''};
+async function loadPlan(){ let sealed = null, why = '';
+  try { const r = await fetch('plan.sealed.json', {cache:'no-cache'}); if(r.ok) sealed = await r.json(); } catch(e){}
+  if(sealed && sealed.x){
+    if(S.settings.hrKey){ try { PLAN = await unsealHr(await hrKeyImport(S.settings.hrKey), sealed.x, 'coach-plan-v1'); PLANSRC = {st:'versleuteld', why:''}; return; }
+      catch(e){ why = 'sleutel past niet'; } }
+    else why = 'geen sleutel'; }
+  try { const r = await fetch('plan.json', {cache:'no-cache'}); if(r.ok){ PLAN = await r.json(); PLANSRC = {st: sealed ? 'reserve' : 'openbaar', why}; return; } } catch(e){}
+  PLAN = null; PLANSRC = {st:'geen', why}; }
 async function loadData(){
-  try { const r = await fetch('plan.json', {cache:'no-cache'}); PLAN = await r.json(); } catch(e){ PLAN = null; }
+  await loadPlan();
+  /* v4.63: strava.json staat niet meer op de site (privacy fase 0); online geeft dit 404 en blijft STRAVA leeg. Activiteiten komen dan alleen via je Sheet (laatste 10 dagen). */
   try { const r = await fetch('strava.json', {cache:'no-cache'}); if(r.ok) STRAVA = await r.json(); } catch(e){}
   try { await openStrava(STRAVA, S.settings.hrKey); } catch(e){ HRSTATE = {st:'fout', n:0}; }
-  try { mergeLive(liveLoad()); } catch(e){}
+  try { mergeLive(histLoad()); mergeLive(liveLoad()); } catch(e){}
 }
 /* ---------- hartslag uit strava.json ontsleutelen ----------
    De repo is openbaar: hr, dec en HF per ronde staan verzegeld in a.x (zie tools/strava_seal.py).
@@ -190,11 +243,11 @@ async function hrKeyImport(code){ code = hrKeyClean(code); const m = /^YK1:([A-Z
   if(m[1].length !== 128) throw new Error(m[1].length+' tekens na YK1:, verwacht 128');
   const r = ub64(m[1]);
   return crypto.subtle.importKey('jwk', {kty:'EC', crv:'P-256', d:b64u(r.slice(0,32)), x:b64u(r.slice(32,64)), y:b64u(r.slice(64)), ext:true}, {name:'ECDH', namedCurve:'P-256'}, false, ['deriveBits']); }
-async function unsealHr(priv, blob){ const r = ub64(blob), te = s => new TextEncoder().encode(s);
+async function unsealHr(priv, blob, info){ const r = ub64(blob), te = s => new TextEncoder().encode(s);
   const eph = await crypto.subtle.importKey('raw', r.slice(0,65), {name:'ECDH', namedCurve:'P-256'}, false, []);
   const bits = await crypto.subtle.deriveBits({name:'ECDH', public:eph}, priv, 256);
   const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
-  const k = await crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:te('coach-yorick'), info:te('coach-strava-v1')}, hk, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const k = await crypto.subtle.deriveKey({name:'HKDF', hash:'SHA-256', salt:te('coach-yorick'), info:te(info || 'coach-strava-v1')}, hk, {name:'AES-GCM', length:256}, false, ['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:r.slice(65,77)}, k, r.slice(77)))); }
 /* Zelftest bij 'verkeerde sleutel': ligt het aan de browser of aan de sleutel? HR_KAT is een openbare TESTsleutel met een
    verzegeld voorbeeld (geen echte data). Daarna: hoort het geheime deel bij het publieke deel, en hoort de sleutel bij tools/strava_pub.txt? */
@@ -280,6 +333,32 @@ function allExercises(){ const all = Object.assign({}, (PLAN&&PLAN.exercises)||{
 function defaultsFor(code){ const u = unitOf(code); return u==='kg' ? {s:3,lo:8,hi:12,rir:2,rest:90} : u==='s' ? {s:3,lo:30,hi:45,rir:0,rest:45} : u==='m' ? {s:3,lo:20,hi:40,rir:0,rest:60} : {s:3,lo:8,hi:12,rir:0,rest:60}; }
 const unitOf = c => EXN(c).u || 'kg';
 const setting = k => S.settings[k] ?? (PLAN && PLAN.athlete[k]);
+/* v4.66.5 (R6): drempels, één bron per waarde. De waarde die de app gebruikt blijft setting(k) (Instellingen, anders het schema);
+   daar verandert niets aan. Nieuw: per waarde bron, datum en status, en een melding als bronnen elkaar tegenspreken.
+   De app neemt nooit zelf een waarde over: bevestigen doe jij (S.thr[k] = {v, m, date}). */
+const THR = [
+  {k:'ftp', l:'FTP fiets', f:v => Math.round(v)+' W', tol:v => v*0.03},
+  {k:'lthr', l:'Drempelhartslag (LTHR)', f:v => Math.round(v)+' bpm', tol:() => 2},
+  {k:'tpace', l:'Drempeltempo', f:v => fmtPace(v)+'/km', tol:() => 3},
+  {k:'easyHr', l:'Rustig-grens (max gem. HF)', f:v => Math.round(v)+' bpm', tol:() => 2, def:145},
+  {k:'maxHr', l:'Maximale hartslag', f:v => Math.round(v)+' bpm', tol:() => 2}];
+const THR_M = ['test', 'wedstrijd', 'labmeting', 'schatting', 'coach'];
+function thrState(k, now){ const D = THR.find(x => x.k === k), st = S.settings[k], pl = PLAN && PLAN.athlete ? PLAN.athlete[k] : null, c = (S.thr||{})[k];
+  const src = [];
+  if(num(st)) src.push({v:Number(st), s:'Instellingen'});
+  if(num(pl)) src.push({v:Number(pl), s:'trainingsschema van de coach'+(PLAN.updated ? ' ('+PLAN.updated+')' : '')});
+  if(D.def != null) src.push({v:D.def, s:'standaard van de app'});
+  const use = src[0] || null, v = use ? use.v : null;
+  const conf = c && num(c.v) && v != null && Math.abs(c.v - v) <= D.tol(v) / 4 ? c : null;
+  const others = use ? src.slice(1).filter(x => x.s !== 'standaard van de app' && Math.abs(x.v - v) > D.tol(v)) : [];
+  if(c && num(c.v) && v != null && !conf) others.unshift({v:c.v, s:'eerder door jou bevestigd ('+c.date+')'});
+  return {k, l:D.l, f:D.f, v, from: use ? use.s : '', st: v == null ? 'ontbreekt' : conf ? 'bevestigd' : 'voorstel', conf, conflicts: others}; }
+function thrConfirm(k, m, v){ const s = thrState(k); v = num(v) ? Number(v) : s.v; if(v == null) return null;
+  const e = {v, m: m || 'zelf ingevuld', date: today(), ts: Date.now()};
+  S.thr = S.thr || {}; S.thr[k] = e; S.settings[k] = v;   /* bevestigd = ook de waarde in Instellingen, zodat er één bron is */
+  enqueue('thr', k, today(), e); save(); return e; }
+/* bevestiging van een ander toestel: die waarde gaat ook gelden (jij hebt hem daar bevestigd) */
+function thrApplyRemote(){ for(const [k, e] of Object.entries(S.thr||{})) if(e && num(e.v)) S.settings[k] = Number(e.v); }
 const work = x => !x.del && !x.wu; // werksets: niet verwijderd, geen opwarmset
 const num = v => { if(v===null || v===undefined) return null; const s = String(v).trim().replace(',', '.'); if(s==='') return null; const n = Number(s); return isNaN(n) ? null : n; };
 
@@ -348,10 +427,10 @@ function runClass(a){ if(!RUNS.includes(a.sport) || !a.sec) return null; const t
   if(a.hr) return a.hr <= easyHr() ? 'rustig' : a.hr >= 160 ? 'hard' : 'matig';
   if(!a.km) return null; const p = a.sec/a.km; return p >= tp*1.17 ? 'rustig' : p <= tp*1.05 ? 'hard' : 'matig'; }
 function easyFlag(s, a){ if(!a || !['run'].includes(s.t) || !EASY_RX.test(s.title)) return null;
-  if(a.hr && a.hr > easyHr()) return 'Te hard voor een rustige run: gem. HF '+Math.round(a.hr)+' (> '+easyHr()+')';
-  if(!a.hr && a.km && a.sec && a.sec/a.km < (Number(setting('tpace'))||263)*1.13) return 'Mogelijk te snel voor rustig: '+fmtSec(a.sec/a.km)+'/km';
+  if(okHr(a.hr) && a.hr > easyHr()) return 'Te hard voor een rustige run: gem. HF '+Math.round(a.hr)+' (> '+easyHr()+')';
+  if(!okHr(a.hr) && a.km && a.sec && a.sec/a.km < (Number(setting('tpace'))||263)*1.13) return 'Mogelijk te snel voor rustig: '+fmtSec(a.sec/a.km)+'/km';
   return null; }
-function lapClass(l, tp){ const p = l.sec/(l.m/1000); if(p <= tp*1.03) return 'hard'; if(p <= tp*1.12) return 'matig'; return (l.hr && l.hr > easyHr()) ? 'matig' : 'rustig'; }
+function lapClass(l, tp){ const p = l.sec/(l.m/1000); if(p <= tp*1.03) return 'hard'; if(p <= tp*1.12) return 'matig'; return (okHr(l.hr) && l.hr > easyHr()) ? 'matig' : 'rustig'; }
 function intensitySplit(acts){ const t = {rustig:0, matig:0, hard:0}; const tp = Number(setting('tpace'))||263;
   for(const a of acts){ if(!RUNS.includes(a.sport)) continue;
     if(a.laps && a.laps.length > 2){ for(const l of a.laps) if(l.m > 50) t[lapClass(l, tp)] += l.sec; }
@@ -402,7 +481,7 @@ function actLine(a){
   if(a.km) p.push(fmtN(a.km,2)+' km'); if(a.sec) p.push(fmtSec(a.sec));
   if(a.km && a.sec && RUNS.includes(a.sport)) p.push(fmtSec(a.sec/a.km)+'/km');
   if(a.km && a.sec && a.sport.includes('Ride')) p.push(fmtN(a.km/(a.sec/3600))+' km/u');
-  if(a.hr) p.push('HF '+Math.round(a.hr)); if(a.w) p.push(a.w+' W'); if(a.hm) p.push(a.hm+' hm');
+  if(okHr(a.hr)) p.push('HF '+Math.round(a.hr)); if(okW(a.w)) p.push(a.w+' W'); if(a.hm) p.push(a.hm+' hm');
   if(a.dec != null) p.push('HF-drift '+fmtN(a.dec)+'%');
   return p.join(' · ');
 }
@@ -413,8 +492,8 @@ function planVsDone(s, a){ if(!a || !['run','bike'].includes(s.t)) return ''; co
   else if(s.min && (a.el||a.sec)){ const mm = (a.el||a.sec)/60; rows.push(['Duur', s.min+' min', Math.round(mm)+' min', mm >= s.min*0.85 && mm <= s.min*1.2]); }
   const pp = planPace(s); const iv = /×/.test(s.title) || (s.zwo && s.zwo.some(b => b.rep));
   if(s.t==='run' && pp && !iv && a.km && a.sec){ const p = a.sec/a.km; rows.push(['Tempo', fmtPace(pp[0])+'–'+fmtPace(pp[1]), fmtPace(p)+'/km', p >= pp[0]-10 && p <= pp[1]+15]); }
-  const hm = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/); if(hm && a.hr) rows.push(['Hartslag', '≤ '+hm[1], Math.round(a.hr)+' gem.', a.hr <= Number(hm[1])+2]);
-  const wm = (s.detail||'').match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(s.t==='bike' && wm && a.w) rows.push(['Vermogen', wm[1]+'–'+wm[2]+' W', a.w+' W', a.w >= wm[1]*0.95 && a.w <= wm[2]*1.05]);
+  const hm = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/); if(hm && okHr(a.hr)) rows.push(['Hartslag', '≤ '+hm[1], Math.round(a.hr)+' gem.', a.hr <= Number(hm[1])+2]);
+  const wm = (s.detail||'').match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(s.t==='bike' && wm && okW(a.w)) rows.push(['Vermogen', wm[1]+'–'+wm[2]+' W', a.w+' W', a.w >= wm[1]*0.95 && a.w <= wm[2]*1.05]);
   if(!rows.length) return '';
   return '<div class="cmp"><span class="h"></span><span class="h">Plan</span><span class="h">Gedaan</span>'+rows.map(([l,p,d,ok]) => '<span>'+l+'</span><span>'+p+'</span><b class="'+(ok?'good':'off')+'">'+d+(ok?' ✓':'')+'</b>').join('')+'</div>'; }
 /* één coachadvies voor de week, op basis van wat er echt gebeurde */
@@ -465,7 +544,7 @@ function tick(){
 function stopTimer(){ document.body.classList.remove('timeron'); tEnd = 0; sessionStorage.removeItem('tEnd'); $('timer').classList.remove('show','end'); }
 async function keepAwake(on){ try { if(on && 'wakeLock' in navigator && !wake){ wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', ()=> wake = null); }
   else if(!on && wake){ await wake.release(); wake = null; } } catch(e){} }
-document.addEventListener('visibilitychange', ()=> { if(document.visibilityState==='visible'){ if(ui.tab==='log') keepAwake(true); ouraPull(); stravaPull(); } });
+document.addEventListener('visibilitychange', ()=> { if(document.visibilityState==='visible'){ if(ui.tab==='log') keepAwake(true); ouraPull(); stravaPull(); histPull(); } });
 
 /* ---------- zones (berekend) ---------- */
 function hrZone(hr){ const l = Number(setting('lthr')); if(!hr || !l) return null; const p = hr/l*100;
@@ -545,10 +624,10 @@ function weekStats(w){
   st.easyFlags = []; st.intv = [];
   for(const it of items){ const s = it.s; if(['rest','mobility'].includes(s.t)) continue; const dn = S.done[s.id]||{};
     if(dn.skip){ st.skipped = (st.skipped||0)+1; continue; }
-    st.sessPlan++; if(dn.d || m.by[s.id]) st.sessDone++;
+    st.sessPlan++; if(dn.d || m.by[s.id] || dn.inst) st.sessDone++;   /* v4.64: anders gedaan telt als uitgevoerd (bewust aangepast) */
     if(['run','race'].includes(s.t)) st.runPlan += altKm(s, dn.alt);
     st.minPlan += s.min||0;
-    const ef = easyFlag(s, m.by[s.id]); if(ef) st.easyFlags.push({date:it.date, s, txt:ef});
+    const ef = easyFlag(s, m.by[s.id]); if(ef) st.easyFlags.push({date:it.date, s, txt:ef, est:!okHr((m.by[s.id]||{}).hr)});   /* est: alleen tempo, geen hartslag gemeten */
     const iv = intervalEval(s, m.by[s.id]); if(iv) st.intv.push({date:it.date, s, iv});
     const d = S.done[s.id]||{}; const mins = num(d.min) || (m.by[s.id] ? m.by[s.id].sec/60 : 0); if(d.rpe && mins) st.load += d.rpe*mins; }
   for(const x of actsIn(a,b)){ st.secDone += x.sec||0; if(RUNS.includes(x.sport)){ st.runDone += x.km||0; st.vertDone += x.hm||0; } }

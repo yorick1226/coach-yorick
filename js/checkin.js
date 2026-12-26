@@ -140,6 +140,19 @@ function factsBlock(start){ const L = []; const t = today(); const end = addDays
       if(hasEx(s) && !S.sets.some(x => x.sid===s.id && !x.del)) noLog++; }
     L.push('- Datakwaliteit deze week: ochtendcheck '+oc+'/'+nd+' dagen · RPE bij '+rpe+'/'+done+' gedane sessies · krachtsessies zonder gelogde sets '+noLog+' · Strava bijgewerkt '+(STRAVA.updated ? fmtDay(STRAVA.updated) : 'onbekend')+' · hartslag '+(HRSTATE.st==='ok' ? 'leesbaar' : HRSTATE.st)); }
   return L; }
+/* v4.65 (R2): de zondagexport gaat naar je coach-chat en bevat geen gegevens uit de Strava-API (geen afstanden, tijden,
+   hartslag, ronden of namen van Strava-activiteiten). Je coach haalt die zelf op met de Strava-connector.
+   Eigen invoer blijft: afvinken, RPE, sets, zelf ingevulde cardio, ochtendcheck, Oura, pijn, routines en dagboek.
+   weekText() zelf blijft de volledige tekst voor de app; exportText() maakt de versie voor buiten de app. */
+let EXPORT_SIDS = null;
+/* v4.66.2 (R7): ook niets wat van Strava-data is afgeleid (Strava API Policy 5.3, 1 juni 2026): geen [S]-markering en geen telling
+   van niet geplande activiteiten. Wat op Strava staat, haalt de coach zelf op met de Strava-connector (de MCP mag, 3.5). */
+function exportText(start){ const keep = STRAVA.activities;
+  STRAVA.activities = []; EXPORT_SIDS = null;
+  try { const t = weekText(start).split('\n').map(l => l.startsWith('Legenda: ') ? 'Legenda: [x] afgevinkt · [A] alternatief gekozen, niet afgevinkt · [–] niet uitgevoerd · [ ] niet afgevinkt (kan wel op Strava staan)' : l);
+    t.splice(1, 0, 'Strava-gegevens staan niet in deze export, ook niet wat ervan is afgeleid. Haal activiteiten, afstand, tempo, hartslag en ronden op met de Strava-connector.');
+    return t.join('\n'); }
+  finally { STRAVA.activities = keep; } }
 function weekText(start){
   const w = weekByStart(start); const wid = weekIdOf(start); const end = addDays(start, 6); const L = []; const m = matchWeek(w);
   L.push('WEEK '+wid+' ('+fmtDay(start)+' – '+fmtDay(end)+')'+(w?' · '+w.phase+' · '+w.status:'')+' · app '+APP_VERSION);
@@ -167,7 +180,7 @@ function weekText(start){
     L.push(''); L.push(fmtDay(dd).toUpperCase()+(hasD ? '  [Oura readiness '+(y.rd??'–')+', slaap '+(y.sl??'–')+(y.hrv!=null?', HRV '+y.hrv:'')+(y.rhr!=null?', rust-HF '+y.rhr:'')+(y.legs!=null?', benen '+y.legs+'/5':'')+(y.pains?', pijn '+Object.entries(y.pains).map(([k,v])=>k+' '+v).join(', '):(y.pain!=null?', pijn '+y.pain+'/10':''))+']' : ''));
     if(nt) L.push('    Dagboek: '+nt.replace(/\s*\n+\s*/g, ' / '));
     for(const it of its){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id];
-      const mark = st.skip ? '[–]' : st.d ? '[x]' : a ? '[S]' : st.alt || st.inst ? '[A]' : '[ ]';
+      const mark = st.skip ? '[–]' : st.d ? '[x]' : (a || (EXPORT_SIDS && EXPORT_SIDS.has(s.id))) ? '[S]' : st.alt || st.inst ? '[A]' : '[ ]';
       L.push(mark+' '+s.title+(s.km?' (gepland '+fmtN(s.km)+' km)':'')+(it.date!==it.orig?' · verplaatst van '+fmtDay(it.orig):'')+(st.skip?' · niet uitgevoerd: '+st.skip:'')+(st.alt?' · ALTERNATIEF: '+st.alt:'')+(st.inst?' · ANDERS GEDAAN: '+instLine(st.inst):'')+(st.rpe?' · RPE '+st.rpe:'')+(st.min?' · '+st.min+' min':'')+(st.note?' · "'+st.note+'"':''));
       const efx = easyFlag(s, a), ivx = intervalEval(s, a); if(efx) L.push('    ⚠ '+efx); if(ivx) L.push('    Interval: '+ivx.txt);
       if(a){ L.push('    Strava: '+actLine(a)); if(a.laps) L.push('    Ronden: '+a.laps.map(l => l.m+'m '+fmtSec(l.sec)+(l.hr?'@'+l.hr:'')).join(', ')); }
@@ -214,7 +227,7 @@ function fromSheet(d){ const o = blank(); const R = k => sheetRows(d, k);
   for(const r of R('set')) o.sets.push(r.x);
   for(const r of R('cardio')) o.cardio.push(r.x);
   for(const r of R('body')) o.body.push(r.x);
-  for(const [k, dst] of [['done','done'],['checkin','checkins'],['avail','avail'],['daily','daily'],['custom','custom']]) for(const r of R(k)) o[dst][r.id] = r.x;
+  for(const [k, dst] of [['done','done'],['checkin','checkins'],['avail','avail'],['daily','daily'],['custom','custom'],['thr','thr']]) for(const r of R(k)) o[dst][r.id] = r.x;
   for(const r of R('move')) if(r.x.to) o.moves[r.id] = r.x.to;
   for(const r of R('sessmod')){ Object.assign(o.swaps, r.x.swaps||{}); if(r.x.extra && r.x.extra.length) o.extra[r.id] = r.x.extra; Object.assign(o.exskip, r.x.exskip||{}); }
   for(const r of R('mob')) o.mob.push(r.x);      /* v4.51: mobiliteitstests en routines gingen bij herstel verloren */
@@ -242,19 +255,22 @@ function mergeRemote(d){
     for(const k of OURA) if(base[k] == null && other[k] != null) base[k] = other[k];
     S.daily[r.id] = base; dayDone.add(r.id);
     if(mineWins || pend.has('daily|'+r.id)){ base.ts = Math.max(base.ts||0, other.ts||0) + 1; enqueue('daily', r.id, r.id, base); } }
-  for(const [kind, dst] of [['done','done'], ['checkin','checkins'], ['avail','avail'], ['daily','daily'], ['custom','custom'], ['routine','rt']])
+  for(const [kind, dst] of [['done','done'], ['checkin','checkins'], ['avail','avail'], ['daily','daily'], ['custom','custom'], ['routine','rt'], ['thr','thr']])
     for(const r of R(kind)){ if(pend.has(kind+'|'+r.id) || (kind === 'daily' && dayDone.has(r.id))) continue; if(take(S[dst][r.id], r.x)) S[dst][r.id] = r.x; }
   for(const r of R('move')){ if(pend.has('move|'+r.id)) continue; if(r.x.to) S.moves[r.id] = r.x.to; else delete S.moves[r.id]; }
   for(const r of R('sessmod')){ if(pend.has('sessmod|'+r.id)) continue; const sid = r.id, mine = k => k.startsWith(sid+'|');
     if(r.x.swaps){ for(const k of Object.keys(S.swaps)) if(mine(k)) delete S.swaps[k]; Object.assign(S.swaps, r.x.swaps); }
     if(r.x.exskip){ for(const k of Object.keys(S.exskip)) if(mine(k)) delete S.exskip[k]; Object.assign(S.exskip, r.x.exskip); }
     if(r.x.extra){ if(r.x.extra.length) S.extra[sid] = r.x.extra; else delete S.extra[sid]; } }
-  return snap() !== before; }
+  const thrB = JSON.stringify(S.thr||{}); S.thr = S.thr || {};
+  for(const r of R('thr')){ if(pend.has('thr|'+r.id)) continue; if(take(S.thr[r.id], r.x)) S.thr[r.id] = r.x; }
+  if(JSON.stringify(S.thr) !== thrB) thrApplyRemote();
+  return snap() !== before || JSON.stringify(S.thr) !== thrB; }
 let pullBusy = false;
 async function syncPull(force){ const st = S.settings; if(!st.sheetUrl || !navigator.onLine || pullBusy) return null;
   if(!force && Date.now() - (st.pullOk||0) < 2*60000) return null;
   pullBusy = true;
-  try { const d = await (await fetch(sheetU('all=1'))).json(); if(!d || d.error) throw new Error(d && d.error || 'leeg antwoord');
+  try { const d = await sheetGet('all=1'); if(!d || d.error) throw new Error(d && d.error || 'leeg antwoord');
     const ch = mergeRemote(d); st.pullOk = Date.now(); st.pullErr = ''; save();
     const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if(ch && !typing) rerender(); return {changed: ch}; }
@@ -271,6 +287,28 @@ function parseBackup(code){ code = code.trim(); if(code.startsWith('YC1:')) code
   for(const k of BK_SECRET) o.settings[k] = cur[k] || o.settings[k] || '';
   return o; }
 
+/* v4.66.3 (R4): status per koppeling in Meer: laatst gelukt, laatste fout, wachten na 429, Oura achter */
+/* v4.66.5 (R6): drempels met bron, datum en status; bevestigen met een methode; tegenstrijdige bronnen als melding */
+function thrCard(){ const rows = THR.map(D => thrState(D.k)), bad = rows.filter(r => r.conflicts.length).length;
+  let h = '<div class="card" id="thrcard"><h3>Drempels</h3><div class="small">Eén waarde per drempel. De app neemt nooit zelf een waarde over'+(bad ? '; <span style="color:var(--warn)">'+bad+' met tegenstrijdige bronnen</span>' : '')+'.</div>';
+  for(const r of rows){ const pill = r.st === 'bevestigd' ? '<span class="pill g">bevestigd</span>' : r.st === 'voorstel' ? '<span class="pill o">niet bevestigd</span>' : '<span class="pill">ontbreekt</span>';
+    h += '<div class="thr" data-thr="'+r.k+'" data-st="'+r.st+'" style="border-top:1px solid var(--line);padding:9px 0"><div class="v6hd"><b>'+esc(r.l)+'</b>'+pill+'</div>'
+      + '<div class="small">'+(r.v == null ? 'Geen waarde; vul hem in onder Instellingen.' : esc(r.f(r.v))+', bron: '+esc(r.from)+(r.conf ? '; bevestigd op '+esc(fmtDay(r.conf.date))+' ('+esc(r.conf.m)+')' : ''))+'</div>'
+      + r.conflicts.map(c => '<div class="small" data-thrc="1" style="color:var(--warn)">Andere bron: '+esc(r.f(c.v))+' ('+esc(c.s)+')</div>').join('');
+    if(r.v != null && r.st !== 'bevestigd') h += '<div class="small" style="margin-top:6px">Bevestig '+esc(r.f(r.v))+', gemeten met:</div><div class="chips sm">'+THR_M.map(m => '<button class="chip" data-throk="'+r.k+'" data-m="'+m+'">'+m+'</button>').join('')+'</div>';
+    h += '</div>'; }
+  return h + why('Een drempel is alleen bevestigd als jij hem bevestigt, met hoe hij is bepaald. Een andere waarde in het schema of een voorstel uit een wedstrijd verschijnt hier als andere bron, maar verandert niets totdat jij hem overneemt. Pas in Strava zelf dezelfde waarden aan; de app kan Strava niet lezen of wijzigen.') + '</div>'; }
+function linkLine(src){ const L = linkInfo(src), t = today();
+  const when = ms => { if(!ms) return 'nog nooit'; const d = new Date(ms); return (iso(d) === t ? 'vandaag ' : fmtDay(iso(d))+' ')+d.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'}); };
+  let h = '<span class="lk" data-lk="'+src+'">Laatst gelukt: '+when(L.last);
+  if(src === 'oura' && L.day) h += '; nieuwste dag '+esc(fmtDay(L.day));
+  if(L.err) h += '<br><span style="color:'+(L.bad ? 'var(--bad)' : 'var(--mut)')+'" data-lkerr="'+(L.bad?1:0)+'">Laatste fout ('+when(L.err.ts)+'): '+esc(L.err.m)+'</span>';
+  if(L.wait) h += '<br><span style="color:var(--warn)">Strava vraagt om te wachten; nieuwe poging om '+new Date(L.wait).toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'})+'</span>';
+  if(L.stale) h += '<br><span style="color:var(--warn)">Geen Oura-gegevens van vandaag of gisteren</span>';
+  if(src === 'strava' && S.settings.strava){ const b = S.settings.stravaBf, H = linkInfo('hist');
+    h += '<br><span data-lk="hist">Geschiedenis'+(b && b.from ? ' vanaf '+esc(fmtDay(b.from))+' '+b.from.slice(0, 4) : '')+': '+(b ? b.n+' activiteiten, '+(b.finished ? 'compleet' : b.done ? 'ronden nog '+b.left+' activiteiten' : 'wordt elk uur aangevuld') : 'nog niet opgehaald')
+      +(H.err ? '<br><span style="color:'+(H.bad ? 'var(--bad)' : 'var(--mut)')+'" data-lkerr="'+(H.bad?1:0)+'">Geschiedenis, laatste fout ('+when(H.err.ts)+'): '+esc(H.err.m)+'</span>' : '')+'</span>'; }
+  return h + '</span>'; }
 function rMeer(){
   $('htitle').textContent = 'Meer';
   const st = S.settings; const wk = mondayOf(today());
@@ -278,11 +316,11 @@ function rMeer(){
   let h = v6On() ? v6MeerTop() : '<div class="card"><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="check">Weekcheck-in en beschikbaarheid</button><button class="btn" style="width:100%;margin-bottom:8px;text-align:left" data-tab="log">Krachtsessie loggen</button><button class="btn" style="width:100%;text-align:left" data-manual="1">Duursessie handmatig loggen</button></div>'+'';
   { const on = !!st.oura; h += '<div class="card" id="ouracard"><h3>Oura</h3>';
     if(!st.sheetUrl) h += '<div class="mut">Oura en Strava werken via je Google Sheet-script: vul eerst onder Instellingen de web-app-URL in.</div>';
-    else h += '<div class="mut">'+(on ? 'Verbonden. Readiness, slaap, HRV en rust-HF komen elke ochtend vanzelf in je ochtendcheck'+(st.ouraLast?' (laatst opgehaald '+new Date(st.ouraLast).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'. Zelf ingevulde waarden worden nooit overschreven.' : 'Niet verbonden. Na verbinden vult de app je ochtendcheck zelf in.')+'</div><div class="row"><button class="btn '+(on?'':'pri')+'" data-oura="1">'+(on?'Opnieuw verbinden':'Verbind Oura')+'</button>'+(on?'<button class="btn" data-ourapull="1">Nu ophalen</button>':'')+'</div>';
+    else h += '<div class="mut">'+(on ? 'Verbonden. Readiness, slaap, HRV en rust-HF komen elke ochtend vanzelf in je ochtendcheck. Zelf ingevulde waarden worden nooit overschreven.<br>'+linkLine('oura') : 'Niet verbonden. Na verbinden vult de app je ochtendcheck zelf in.')+'</div><div class="row"><button class="btn '+(on?'':'pri')+'" data-oura="1">'+(on?'Opnieuw verbinden':'Verbind Oura')+'</button>'+(on?'<button class="btn" data-ourapull="1">Nu ophalen</button>':'')+'</div>';
     h += '</div>'; }
   { const on = !!st.strava; h += '<div class="card" id="stravacard"><h3>Strava direct</h3>';
     if(!st.sheetUrl) h += '<div class="mut">Zie hierboven.</div>';
-    else h += '<div class="mut">'+(on ? 'Verbonden. Na afvinken haalt de app je training direct uit Strava en opent de evaluatie'+(st.stravaLast?' (laatst opgehaald '+new Date(st.stravaLast).toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'. De avondsync blijft als controle.' : 'Niet verbonden. Nu komt Strava alleen \'s avonds binnen.')+(st.stravaErr ? '<br>Laatste fout: '+esc(st.stravaErr) : '')+'</div><div class="row"><button class="btn '+(on?'':'pri')+'" data-strava="1">'+(on?'Opnieuw verbinden':'Verbind Strava')+'</button>'+(on?'<button class="btn" data-stravapull="1">Nu ophalen</button>':'')+'</div>';
+    else h += '<div class="mut">'+(on ? 'Verbonden. Na afvinken haalt de app je training direct uit Strava en opent de evaluatie.<br>'+linkLine('strava') : 'Niet verbonden. Nu komt Strava alleen \'s avonds binnen.'+(st.stravaErr ? '<br>'+linkLine('strava') : ''))+'</div><div class="row"><button class="btn '+(on?'':'pri')+'" data-strava="1">'+(on?'Opnieuw verbinden':'Verbind Strava')+'</button>'+(on?'<button class="btn" data-stravapull="1">Nu ophalen</button>':'')+'</div>';
     h += '</div>'; }
   h += '<div class="card"><h3>Week exporteren</h3><div class="mut">Zondag: plak dit in de chat (of gebruik de knop op Check-in).</div>';
   h += '<div class="row"><select id="x_week">'+[-1,0].map(o => { const s = addDays(wk, o*7); return '<option value="'+s+'"'+(o===0?' selected':'')+'>Week '+weekIdOf(s).split('-W')[1]+' ('+fmtDay(s)+')</option>'; }).join('')+'</select></div>';
@@ -290,8 +328,8 @@ function rMeer(){
   h += '<textarea id="x_out" readonly style="margin-top:10px;min-height:120px" placeholder="Hier verschijnt de export."></textarea>';
   h += v6On() ? '<div class="small">Zonder sleutels en Sheet-URL.</div>' : '<div class="small">De back-upcode bevat geen sleutels en geen Sheet-URL. Op een nieuw toestel vul je die na herstel opnieuw in onder Instellingen.</div>';
   h += '<div class="small">Laatste back-up: '+(st.lastBackup?fmtDay(iso(new Date(st.lastBackup))):'nooit')+'</div></div>';
-  h += '<div class="card"><h3>Agenda</h3><div class="mut">Eén keer abonneren; je agenda werkt zichzelf bij (iPhone ververst periodiek, niet direct).</div>';
-  h += '<div class="row"><a class="btn pri" id="ics_sub" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+base.replace(/^https?:/,'webcal:')+'ics/all.ics">📆 Abonneer op trainingsagenda</a></div></div>';
+  /* v4.63 (privacy fase 0): de agenda stond openbaar op de site en gaat niet meer mee in de uitrol. Een privé-route volgt. */
+  h += '<div class="card" id="ics_off"><h3>Agenda</h3><div class="mut">Het agenda-abonnement staat uit, omdat je schema daarmee openbaar online stond. Had je je al geabonneerd? Dan blijven de oude afspraken staan maar komen er geen nieuwe bij; je kunt het abonnement in je agenda-app verwijderen. Een afgeschermde agenda volgt later.</div></div>';
   h += '<div class="card"><h3>Herstellen</h3><div class="mut">Plak een back-upcode (begint met YC1:).</div><textarea id="r_in" style="margin-top:8px"></textarea>';
   h += '<div class="row"><button class="btn '+(ui.restoreArmed?'bad':'warn')+'" id="r_go">'+(ui.restoreArmed?'Bevestig: alles vervangen':'Herstel back-up')+'</button></div>';
   if(st.sheetUrl) h += '<div class="row"><button class="btn" id="r_sheet">'+(ui.sheetArmed?'Bevestig: vervangen door Sheet-data':'Herstel uit Google Sheet')+'</button></div>';
@@ -299,15 +337,17 @@ function rMeer(){
   h += '</div>';
   h += '<div class="card"><h3>Weergave</h3><div class="small">'+(v6On() ? 'Uitzetten geeft het oude ontwerp; je gegevens blijven gelijk.' : 'Het nieuwe ontwerp is standaard. Liever het oude terug? Zet het hier uit; je gegevens en alle functies blijven gelijk, en je kunt altijd weer wisselen.')+'</div>';
   h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div></div>';
-  h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan.</div>';
+  h += thrCard();
+  h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan. Een waarde die je hier invult, telt als door jou bevestigd.</div>';
   h += '<div class="row"><div><label class="f">FTP (W)</label><input id="s_ftp" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.ftp:'')+'" value="'+esc(st.ftp??'')+'"></div><div><label class="f">LTHR (bpm)</label><input id="s_lthr" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.lthr:'')+'" value="'+esc(st.lthr??'')+'"></div></div>';
-  h += '<label class="f">Grens rustige run: max gem. HF</label><input id="s_easy" type="text" inputmode="numeric" placeholder="145" value="'+esc(st.easyHr??'')+'">';
+  h += '<div class="row"><div><label class="f">Grens rustige run: max gem. HF</label><input id="s_easy" type="text" inputmode="numeric" placeholder="145" value="'+esc(st.easyHr??'')+'"></div><div><label class="f">Maximale hartslag</label><input id="s_maxhr" type="text" inputmode="numeric" placeholder="onbekend" value="'+esc(st.maxHr??'')+'"></div></div>';
   h += '<label class="f">Drempeltempo (m:ss /km)</label><input id="s_tpace" type="text" inputmode="numeric" data-tm="s" autocomplete="off" placeholder="'+(PLAN?fmtSec(PLAN.athlete.tpace):'')+'" value="'+(st.tpace?fmtSec(st.tpace):'')+'">';
   h += '<label class="f">Google Sheet web-app-URL (optioneel)</label><input id="s_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(st.sheetUrl||'')+'">';
   h += '<label class="f">Geheime sleutel (zelfde als APP_KEY in je script)</label><div class="row nw"><input id="s_key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(st.sheetKey||'')+'" placeholder="nog geen sleutel"><button class="btn sm" id="s_newkey">Maak</button></div>';
   if(st.sheetUrl && !st.sheetKey) h += '<div class="banner oranje" style="margin-top:8px">Je Sheet-script is nog open voor iedereen met de URL. Maak een sleutel, zet hem als APP_KEY in je script en bewaar hier.</div>';
   { const hs = HRSTATE.st; h += '<label class="f">Sleutel hartslag (YK1:…)</label><input id="s_hrkey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nog geen sleutel" value="'+esc(st.hrKey||'')+'">';
-    h += '<div class="small" style="margin-top:4px">'+(hs==='ok' ? 'Hartslag uit Strava ontsleuteld ('+HRSTATE.n+' activiteiten).' : hs==='geen sleutel' ? 'Hartslag uit Strava staat versleuteld online. Zonder sleutel zie je geen HF, HF-drift of HF per ronde.' : hs==='ongeldig' ? 'Deze sleutel wordt niet herkend: '+esc(HRSTATE.why||'onbekende fout')+'.' : hs==='verkeerde sleutel' ? 'Ontsleutelen lukt niet: '+esc(HRSTATE.why||'onbekende oorzaak')+'. (Technisch: '+esc(HRSTATE.err||'–')+')' : '')+' Bewaar de sleutel ook in je wachtwoordkluis.</div>'; }
+    h += '<div class="small" style="margin-top:4px">'+(hs==='ok' ? 'Hartslag uit Strava ontsleuteld ('+HRSTATE.n+' activiteiten).' : hs==='geen sleutel' ? 'Hartslag uit Strava staat versleuteld online. Zonder sleutel zie je geen HF, HF-drift of HF per ronde.' : hs==='ongeldig' ? 'Deze sleutel wordt niet herkend: '+esc(HRSTATE.why||'onbekende fout')+'.' : hs==='verkeerde sleutel' ? 'Ontsleutelen lukt niet: '+esc(HRSTATE.why||'onbekende oorzaak')+'. (Technisch: '+esc(HRSTATE.err||'–')+')' : '')+' Bewaar de sleutel ook in je wachtwoordkluis.</div>';
+    const ps = PLANSRC.st; h += '<div class="small" id="plansrc" style="margin-top:4px">'+(ps==='versleuteld' ? 'Schema: versleuteld, geopend met deze sleutel.' : ps==='reserve' ? '<span style="color:var(--warn)">Schema: uit de openbare reserve ('+esc(PLANSRC.why)+'). Die reserve verdwijnt binnenkort; daarna opent de app het schema alleen met deze sleutel.</span>' : ps==='geen' ? '<span style="color:var(--bad)">Schema niet geopend'+(PLANSRC.why ? ': '+esc(PLANSRC.why) : '')+'.</span>' : '')+'</div>'; }
   h += '<div class="row"><button class="btn pri" id="s_save">Bewaar instellingen</button><button class="btn" id="s_sync">Sync nu ('+S.queue.length+')</button></div>';
   h += syncStatus();
   h += '</div>';
@@ -326,6 +366,9 @@ let syncT = null, syncBusy = false;
 function scheduleSync(ms){ clearTimeout(syncT); syncT = setTimeout(flush, typeof ms==='number' ? ms : 2000); }
 async function sheetVersion(force){ const st = S.settings;
   if(!force && st.sheetV && Date.now() - (st.sheetVts||0) < 864e5) return st.sheetV;
+  const p = await sheetProbe(st.sheetUrl, st.sheetKey);   /* v4.65: script v4 → sleutel in de body (POST) */
+  if(p){ st.sheetPost = true; st.sheetV = 2; st.sheetVts = Date.now(); save(); return 2; }
+  st.sheetPost = false;
   const d = await (await fetch(sheetU('ping=1'))).json();
   if(d && d.error) throw new Error(d.error);
   st.sheetV = d && d.v >= 2 ? 2 : 1; st.sheetVts = Date.now(); save(); return st.sheetV; }
@@ -335,9 +378,10 @@ async function flush(force){
   const url = S.settings.sheetUrl; if(!url || (!S.queue.length && !force) || !navigator.onLine || syncBusy) return;
   syncBusy = true; const batch = S.queue.slice(0, 50); const n = newKey().slice(0, 12); let ok = false;
   try {
-    await fetch(sheetU('n='+n), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(batch)});
     const v = await sheetVersion(force);
-    if(v >= 2){ const a = await (await fetch(sheetU('ack='+n))).json(); if(a && a.error) throw new Error(a.error);
+    if(S.settings.sheetPost) await fetch(url, Object.assign(sheetPostReq(S.settings.sheetKey, {n, items:batch}), {mode:'no-cors'}));
+    else await fetch(sheetU('n='+n), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(batch)});
+    if(v >= 2){ const a = await sheetGet('ack='+n); if(a && a.error) throw new Error(a.error);
       ok = !!(a && a.ok); if(!ok) throw new Error('Script heeft de laatste batch niet bevestigd'); S.settings.syncOk = Date.now(); }
     else ok = true;
     S.settings.syncErr = '';

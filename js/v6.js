@@ -130,13 +130,14 @@ function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {},
     else if(s.rt) cta.push('<button class="btn pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">Start routine</button>');
     else if(!['rest','mobility'].includes(s.t) && !done && !alt) cta.push('<button class="btn pri" data-brief="'+s.id+'">Voorbereiding</button>');
     if(done && !['rest','mobility'].includes(s.t)) cta.push('<button class="btn" data-brief="'+s.id+'">Evaluatie</button>');
-    if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>');
+    if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>'); }
+  if(!o.dim){   /* v4.66.1: ook bij een vervallen sessie in- en uitklappen (daar staat 'Terug naar origineel') */
     const open = !!ui.open[s.id]; cta.push('<button class="btn link" data-open="'+s.id+'" data-isopen="'+(open?1:0)+'" aria-expanded="'+open+'">'+(open ? 'Minder' : 'Details en opties')+'</button>'); }
   const L = s.title.length;
   return '<article class="v6spec'+(o.dim?' dim':'')+(done?' done':'')+(race?' race':'')+'" id="v6spec_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
     + '<div class="v6k">'+kick+(!o.dim && !st.skip ? '<button class="v6chk'+(done ? ' on' : '')+(done && ui.pop===s.id ? ' pop' : '')+'" data-done="'+s.id+'" aria-pressed="'+done+'" aria-label="'+(done ? 'Gedaan, tik om terug te zetten' : 'Afvinken als gedaan')+'"><span aria-hidden="true">✓</span></button>' : '')+'</div>'
     + (alt ? '<p class="v6was">was: '+esc(s.title)+'</p>' : '')
-    + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+(o.dim || st.skip ? esc(s.title) : '<button class="v6tb" data-open="'+s.id+'" data-isopen="'+(ui.open[s.id]?1:0)+'" aria-expanded="'+!!ui.open[s.id]+'">'+esc(s.title)+'</button>')+'</h3>')
+    + (alt ? '<h3 class="v6tt'+(st.alt.length > 34 ? ' s' : ' m')+'">'+esc(st.alt)+'</h3>' : '<h3 class="v6tt'+(L > 34 ? ' s' : L > 20 ? ' m' : '')+'">'+(o.dim ? esc(s.title) : '<button class="v6tb" data-open="'+s.id+'" data-isopen="'+(ui.open[s.id]?1:0)+'" aria-expanded="'+!!ui.open[s.id]+'">'+esc(s.title)+'</button>')+'</h3>')
     + (tt.length ? '<dl class="v6tg">'+tt.map(x => '<div><dd>'+esc(x[0])+'</dd><dt>'+esc(x[1])+'</dt></div>').join('')+'</dl>' : '')
     + (done && a ? '<p class="v6src2">Uit Strava</p>' : '')
     + (cta.length ? '<div class="v6cta">'+cta.join('')+'</div>' : '')
@@ -170,7 +171,7 @@ function v6Short(x){ const [v, l] = x;
 function v6Row(it, m){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a);
   if(ui.open[s.id]) return sessCard(it, m, {compact:true, open:true});
   const tg = v6Targets(s, done ? a : null).map(v6Short).slice(0, 3).join(' · ');
-  const flag = skip ? '<span class="pill o">vervallen</span>' : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : st.inst ? '<span class="pill b">anders gedaan</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '';
+  const sst = sessStatus(it, a), flag = skip ? '<span class="pill r" data-st="gemist">gemist</span>' : sst && ['gemist','gedeeltelijk'].includes(sst.k) ? statusPill(sst) : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : st.inst ? '<span class="pill b">anders gedaan</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '';
   return '<div class="v6row'+(done?' done':'')+(skip?' skip':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
     + (s.t==='rest' ? '<span class="v6rchk none"></span>' : '<button class="v6rchk'+(done?' on':'')+'" data-done="'+s.id+'" aria-label="'+(done?'Gedaan, tik om terug te zetten':'Afvinken')+': '+esc(s.title)+'">'+(done?'✓':'')+'</button>')
     + '<button class="v6rb" data-open="'+s.id+'" data-isopen="0" aria-expanded="false"><span class="v6rt">'+(TYPE_ICON[s.t]||'')+'<b>'+esc(st.alt && !done ? st.alt : s.title)+'</b></span>'
@@ -316,10 +317,10 @@ function v6Session(f){ const s = f.s, sid = s.id, st = S.done[sid] || {}, m = ma
     if(str){ const ws = logged.filter(x => work(x) && !x.wu); ev += '<div class="small">'+ws.length+' werksets gelogd'+(ws.some(x => x.rir!=null) ? ', RIR '+[...new Set(ws.filter(x => x.rir!=null).map(x => x.rir))].sort().join('/') : '')+'.</div>'; }
     ev += '<div class="kv"><span>RPE<div class="small">plan '+esc(((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe)+'</div></span><b>'+(st.rpe ?? '–')+'</b></div>';
     if(st.min && !a) ev += '<div class="kv"><span>Duur<div class="small">plan '+(s.min||'–')+' min</div></span><b>'+esc(String(st.min))+' min</b></div>';
-    body = '<div class="card" id="v6plan"><span class="eyebrow">Plan tegen uitvoering</span>'+ev+'</div>';
+    body = '<div class="card" id="v6plan"><span class="eyebrow">Plan tegen uitvoering</span>'+verdictHtml(judgeSess(f, a))+ev+'</div>';
     const auto = []; if(ef) auto.push(['m', ef]); if(iv) auto.push([iv.good ? 'p' : 'm', iv.txt]);
-    if(a && a.dec != null && ['easy','lang'].includes(k)) auto.push([a.dec < 5 ? 'p' : 'm', 'Hartslagdrift '+fmtN(a.dec)+'% (onder 5% is stabiel).']);
-    body += '<div class="card" id="v6auto"><span class="eyebrow">Automatische analyse</span>'+(auto.length ? auto.map(([c, x]) => '<div class="pm '+c+'"><i>'+(c==='p'?'+':'−')+'</i><div>'+esc(x)+'</div></div>').join('') : '<div class="small">Geen afwijkingen gevonden in de regels van de app.</div>')
+    if(a && a.dec != null && ['easy','lang'].includes(k)) auto.push(['n', 'Hartslagdrift '+fmtN(a.dec)+'% (richtlijn onder 5%; telt niet mee in het doel).']);   /* v4.64: vuistregel, geen plus of min */
+    body += '<div class="card" id="v6auto"><span class="eyebrow">Automatische analyse</span>'+(auto.length ? auto.map(([c, x]) => '<div class="pm '+c+'"><i>'+(c==='p'?'+':c==='n'?'·':'−')+'</i><div>'+esc(x)+'</div></div>').join('') : '<div class="small">Geen afwijkingen gevonden in de regels van de app.</div>')
       +(iv ? ivBars(iv) : '')+(a && a.laps ? '<details class="fold"><summary class="small">Ronden ('+a.laps.length+')</summary>'+lapsTable(a)+'</details>' : '')
       +'<div class="v6auto">Berekend uit je data en de regels van de app, geen oordeel van je coach.</div></div>';
     body += '<div class="card ok"><span class="eyebrow">Geslaagd als</span><div>'+esc(fill(s.success || K.ok, s))+'</div></div>';
@@ -356,7 +357,7 @@ function rMcheck(){ const d = ui.mday || today(), x = dailyOf(d), b = baseline(d
 const V6SRC = {meet:['Gemeten','v6s-m'], auto:['Automatisch berekend','v6s-a'], regel:['Regel in de app','v6s-r'], coach:['Coach (Claude)','v6s-c']};
 function v6Src(k, extra){ const x = V6SRC[k]; return '<span class="v6src2 '+x[1]+'">'+x[0]+(extra ? ', '+esc(extra) : '')+'</span>'; }
 function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon = mondayOf(t), w = weekByStart(mon), rw = addDays(mon, -7);   /* v4.43: deze week bovenaan, vorige week eronder */
-  let h = '<div class="v6coach" id="v6coach">'
+  let h = '<div class="v6coach" id="v6coach">' + coachDash()   /* v4.66: de week in één blik, daarna wat er al stond */
     + '<p class="v6legend">'+['meet','auto','regel','coach'].map(k => v6Src(k)).join('')+'</p>';
   if(w && (w.focus || w.note)) h += '<section class="card coach" id="v6focus"><div class="v6hd"><span class="eyebrow">Weekfocus, week '+Number(weekIdOf(mon).split('-W')[1])+'</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div>'
     + (w.focus ? '<p class="v6voice">'+esc(w.focus)+'</p>' : '') + (w.note ? '<p class="small" style="white-space:pre-line">'+esc(w.note)+'</p>' : '') + '</section>';
@@ -376,7 +377,7 @@ function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon 
   if(weekByStart(rw)) h += '<h2 class="v6sec" id="v6prev">Vorige week</h2>' + reviewHtml(rw, true);
   const past = []; for(let i = 1; i <= 3; i++){ const a = addDays(rw, -7*i); const R = weekReview(a); if(R) past.push([a, R]); }
   if(past.length) h += '<section class="card" id="v6past"><div class="v6hd"><span class="eyebrow">Eerdere rapporten</span>'+v6Src('auto')+'</div>'
-    + past.map(([a, R]) => '<button class="v6li" data-review="'+a+'"><span><b>Week '+Number(weekIdOf(a).split('-W')[1])+'</b><span class="small">'+esc(fmtDay(a))+', '+esc(R.head)+'</span></span><span class="v6sc">'+(R.partial ? '…' : R.score)+'</span></button>').join('') + '</section>';
+    + past.map(([a, R]) => '<button class="v6li" data-review="'+a+'"><span><b>Week '+Number(weekIdOf(a).split('-W')[1])+'</b><span class="small">'+esc(fmtDay(a))+', '+esc(R.head)+'</span></span><span class="v6sc">'+(R.partial ? '…' : '+'+R.plus.length+' −'+R.minus.length)+'</span></button>').join('') + '</section>';
   h += '<section class="card" id="v6ask"><span class="eyebrow">De coach vragen</span>'
     + '<div class="row"><button class="btn pri" data-tab="check">Weekcheck-in</button><button class="btn" id="x_sunday">Kopieer weektekst</button></div></section>';
   $('view').innerHTML = h + '</div>'; }
@@ -498,7 +499,42 @@ function v6MeerTop(){ const t = today(), st = S.settings, dx = dailyOf(t), mchk 
       return v6Li('data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+t+'"', on ? '✓' : '▷', r.n.replace('Mobiliteit · ', 'Mobiliteit ').replace(/ \(.*\)/, ''), r.min+' min'+(n ? ', '+n+' keer deze week' : '')+(on ? ', vandaag gedaan' : ''), '▶'); }).join('') + '</section>';
   const sv = STRAVA.updated ? esc(String(STRAVA.updated).replace('T', ' ').slice(0, 16)) : 'onbekend';
   h += '<section class="card v6menu" id="v6links"><h3>Koppelingen</h3>'
-    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⟳</span><span class="v6mt"><b>Strava</b><span class="small">'+(st.strava && st.stravaLast ? 'direct, laatst opgehaald '+esc(ag(st.stravaLast))+'; avondsync '+sv : 'bijgewerkt '+sv+' (elke avond)')+'</span></span></div>'
-    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">◉</span><span class="v6mt"><b>Oura via je Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : st.oura ? 'laatst opgehaald '+esc(ag(st.ouraLast)) : 'uit')+'</span></span></div>'
+    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⟳</span><span class="v6mt"><b>Strava</b><span class="small">'+(st.strava ? linkLine('strava') : 'niet verbonden; strava.json bijgewerkt '+sv)+'</span></span></div>'
+    + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">◉</span><span class="v6mt"><b>Oura via je Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : st.oura ? linkLine('oura') : 'uit')+'</span></span></div>'
     + '<div class="v6li v6mi"><span class="v6mic" aria-hidden="true">⇅</span><span class="v6mt"><b>Google Sheet</b><span class="small">'+(!st.sheetUrl ? 'niet ingesteld' : S.queue.length ? S.queue.length+' wijziging(en) wachten op sync' : 'alles verstuurd')+'</span></span></div></section>';
   return h; }
+
+/* v4.58 proef: bewegende figuur in de routinespeler (alleen nieuw ontwerp).
+   Per oefening twee houdingen (gewrichten in een vlak van 220×120, hoofd links, vloer y=104).
+   Herhalingen: de figuur beweegt heen en weer. Houden (sec): klaar maken = beweging voordoen, bezig = eindhouding vast.
+   Kant rechts = gespiegeld. Bij 'minder beweging' staat de eindhouding stil. Getekend, geen beelden van derden. */
+const FIG = (() => {
+  const quad = {N:[70,64], P:[140,64], E1:[70,84], W1:[70,103], E2:[76,84], W2:[76,103], K1:[140,103], F1:[176,103], K2:[146,103], F2:[182,103]};
+  const sup = {N:[60,98], P:[116,98], H:[40,94], E1:[84,103], W1:[106,102], E2:[86,103], W2:[108,102]};
+  return {
+    catcow: {per:4, A:Object.assign({}, quad, {C:[105,40], H:[52,82]}), B:Object.assign({}, quad, {N:[70,66], P:[140,66], C:[105,86], H:[50,50]}), cue:'Rond omhoog, dan rustig hol. Klein en zonder pijn.'},
+    curlup: {per:5, A:Object.assign({}, sup, {C:[88,98], K1:[150,72], F1:[172,103], K2:[156,99], F2:[198,100]}), B:Object.assign({}, sup, {N:[66,87], H:[49,79], C:[92,95], K1:[150,72], F1:[172,103], K2:[156,99], F2:[198,100]}), cue:'Alleen hoofd en schouders een paar cm. Rug blijft hol op je handen.'},
+    sideplank: {per:4, A:{H:[48,64], N:[60,78], C:[90,90], P:[120,100], E1:[60,103], W1:[88,103], E2:[84,78], W2:[112,90], K1:[152,101], F1:[188,102], K2:[152,98], F2:[188,99]},
+      B:{H:[48,64], N:[60,78], C:[90,83], P:[120,88], E1:[60,103], W1:[88,103], E2:[86,70], W2:[116,82], K1:[154,95], F1:[188,102], K2:[154,92], F2:[188,99]}, cue:'Heup omhoog tot je lijf één rechte lijn is.'},
+    birddog: {per:5, A:Object.assign({}, quad, {C:[105,62], H:[50,62]}), B:Object.assign({}, quad, {C:[105,62], H:[50,62], E1:[48,63], W1:[24,61], K2:[172,63], F2:[206,61]}), hi:['leg2'], cue:'Arm en tegenovergesteld been lang, bekken blijft stil.'},
+    bridge: {per:4, A:Object.assign({}, sup, {C:[88,98], E1:[86,103], W1:[110,103], E2:[88,103], W2:[112,103], K1:[148,70], F1:[166,103], K2:[152,72], F2:[170,103]}),
+      B:Object.assign({}, sup, {P:[115,79], C:[88,89], E1:[86,103], W1:[110,103], E2:[88,103], W2:[112,103], K1:[152,66], F1:[166,103], K2:[156,68], F2:[170,103]}), cue:'Billen aanspannen, heup omhoog tot schouder, heup en knie op één lijn.'}
+  }; })();
+function figHtml(st, phase){ if(!v6On() || !FIG[st.k]) return '';
+  return '<figure class="rpfig" id="rpfig" data-k="'+st.k+'" data-ph="'+phase+'" data-hold="'+(st.sec ? 1 : 0)+'" data-side="'+(st.side||'')+'" aria-label="'+esc(FIG[st.k].cue)+'">'
+    + '<svg viewBox="0 0 220 120" role="img" aria-hidden="true"><line class="fl" x1="6" y1="107" x2="214" y2="107"/><g class="fg"></g></svg>'
+    + '<figcaption>'+esc(FIG[st.k].cue)+'</figcaption></figure>'; }
+function figPose(A, B, t){ const o = {}; for(const k in A){ const b = B[k] || A[k]; o[k] = [A[k][0] + (b[0]-A[k][0])*t, A[k][1] + (b[1]-A[k][1])*t]; } return o; }
+function figDraw(){ const el = document.getElementById('rpfig'); if(!el){ figDraw.on = false; return; } requestAnimationFrame(figDraw);
+  const f = FIG[el.dataset.k]; if(!f) return; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hold = el.dataset.hold === '1' && el.dataset.ph === 'work';
+  const t = still || hold ? 1 : (1 - Math.cos(2*Math.PI*(performance.now()/1000)/f.per))/2;
+  const p = figPose(f.A, f.B, t); const C = p.C || [(p.N[0]+p.P[0])/2, (p.N[1]+p.P[1])/2];
+  const L = (a, b, c) => '<path class="'+c+'" d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+' L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'"/>';
+  const lc = n => (f.hi||[]).includes(n) ? 'bd' : 'far';
+  const g = el.querySelector('.fg'); if(el.dataset.side === 'rechts') g.setAttribute('transform', 'translate(220 0) scale(-1 1)'); else g.removeAttribute('transform');
+  g.innerHTML = L(p.N, p.E2, 'far')+L(p.E2, p.W2, 'far')+L(p.P, p.K2, lc('leg2'))+L(p.K2, p.F2, lc('leg2'))
+    + '<path class="bd" d="M'+p.N[0].toFixed(1)+' '+p.N[1].toFixed(1)+' Q'+C[0].toFixed(1)+' '+C[1].toFixed(1)+' '+p.P[0].toFixed(1)+' '+p.P[1].toFixed(1)+'"/>'
+    + L(p.N, p.H, 'bd')+'<circle class="hd" cx="'+p.H[0].toFixed(1)+'" cy="'+p.H[1].toFixed(1)+'" r="9"/>'
+    + L(p.P, p.K1, 'bd')+L(p.K1, p.F1, 'bd')+L(p.N, p.E1, 'bd')+L(p.E1, p.W1, 'bd'); }
+new MutationObserver(() => { if(!figDraw.on && document.getElementById('rpfig')){ figDraw.on = true; requestAnimationFrame(figDraw); } }).observe(document.documentElement, {childList:true, subtree:true});

@@ -21,7 +21,7 @@ function sessCard(it, m, opt){
   const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a);
   const open = ui.open[s.id] ?? !!opt.open;
   const meta = a ? (a.km ? fmtN(a.km)+' km' : '')+((a.el||a.sec) ? (a.km?' · ':'')+fmtSec(a.el||a.sec) : '') : planLine(s) || (hasEx(s) ? sessEx(s).length+' oefeningen' : '');
-  const flag = st.inst ? '<span class="pill b">anders gedaan</span>' : skip ? '<span class="pill o">vervallen</span>' : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : (easyFlag(s, a) ? '<span class="pill r">⚠</span>' : '');
+  const sst = sessStatus(it, a), flag = st.inst ? '<span class="pill b">anders gedaan</span>' : skip ? '<span class="pill r" data-st="gemist">gemist</span>' : sst && ['gemist','gedeeltelijk'].includes(sst.k) ? statusPill(sst) : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : (easyFlag(s, a) ? '<span class="pill r">⚠</span>' : '');
   if(opt.bodyOnly) return sessBody(it, m, opt);   /* v4.56: alleen de details onder de nieuwe kaart, zonder dubbele kop */
   let h = '<div class="card sess'+(opt.hero?' hero':'')+(opt.compact?' compact':'')+(done?' done':'')+(skip?' skip':'')+(open?' open':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><div class="st">';
   h += '<button class="chk'+(done?' on':'')+(done && ui.pop===s.id?' pop':'')+'" data-done="'+s.id+'" aria-label="Afvinken">✓</button>';
@@ -37,6 +37,7 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
   if(skip) h += '<div class="small" style="color:var(--warn)">Niet uitgevoerd: '+esc(skip)+'</div>';
   if(st.alt) h += '<div class="small" style="color:var(--blue)">Alternatief: '+esc(st.alt)+'</div>';
   if(st.inst) h += '<div class="small" style="color:var(--blue)">Anders gedaan: '+esc(instLine(st.inst))+'</div>';
+  h += verdictHtml(judgeSess(it, a));   /* v4.64: uitvoering en doel apart */
   const ef = easyFlag(s, a), iv = intervalEval(s, a);
   if(ef) h += '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">⚠ '+esc(ef)+'</div>';
   if(iv) h += '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+(iv.other?'':iv.good?'✓ ':'⚠ ')+esc(iv.txt)+'</div>'+ivBars(iv);
@@ -60,15 +61,16 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
   {
     if(s.detail) h += '<div class="det">'+esc(s.detail)+'</div>';
     if(hasEx(s)) h += '<table class="extab">'+sessEx(s).filter(e => !S.exskip[s.id+'|'+e.c]).map(e => '<tr><td>'+(e.blk ? '<b>'+esc(e.lbl)+'</b><div class="small">'+esc(EXN(cOf(s.id, e)).n)+'</div>' : esc(EXN(cOf(s.id, e)).n))+'</td><td class="r">'+e.s+'×'+e.lo+(e.hi!==e.lo?'–'+e.hi:'')+'</td><td class="r small">'+(e.rir!=null?'RIR '+e.rir:'')+(e.rest?'<br>'+fmtSec(e.rest):'')+'</td></tr>').join('')+'</table>';
-    if(!skip && s.t!=='rest'){
+    const evalTop = top && done;   /* v4.59: gedaan in het nieuwe ontwerp: RPE, duur en notitie staan bij Registreren, voeding in Nog te doen */
+    if(!skip && s.t!=='rest' && !evalTop){
       if(done) h += '<div class="small" style="margin-top:10px;display:flex;align-items:center">RPE sessie'+infoBtn('rpe')+'</div>'+infoBox('rpe')+'<div class="chips sm">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip'+(st.rpe===r?' on':'')+'" data-srpe="'+s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div>';
       h += '<div class="row nw"><input class="num" type="text" inputmode="numeric" placeholder="min" data-min="'+s.id+'" value="'+esc(st.min||'')+'">';
       h += '<input type="text" placeholder="Notitie" data-note="'+s.id+'" value="'+esc(st.note||'')+'"></div>'; }
     const btns = [];
-    if(['run','bike','swim','race'].includes(s.t) && !skip) btns.push('<button class="btn" data-cardio="'+s.id+'">'+(a?'RPE/voeding':'Log duur')+'</button>');
-    if(s.t!=='rest') btns.push('<button class="btn'+(ui.menu[s.id]?' warn':'')+'" data-menu="'+s.id+'">Lukt niet ▾</button>');
+    if(['run','bike','swim','race'].includes(s.t) && !skip && !evalTop) btns.push('<button class="btn" data-cardio="'+s.id+'">'+(a?'RPE':'Log duur')+'</button>');
+    if(s.t!=='rest' && !evalTop) btns.push('<button class="btn'+(ui.menu[s.id]?' warn':'')+'" data-menu="'+s.id+'">Lukt niet ▾</button>');
     if(btns.length) h += '<div class="row">'+btns.join('')+'</div>';
-    if(ui.menu[s.id]){
+    if(ui.menu[s.id] && !evalTop){
       const w = sessById(s.id).w; const alts = altOptions(s);
       if(alts.length) h += '<div class="small" style="margin-top:10px">Alternatief doen</div><div class="chips sm">'+alts.map((t,i) => '<button class="chip'+(st.alt===t?' on':'')+'" style="font-size:14px;text-align:left;flex:1 1 100%" data-alt="'+s.id+'" data-i="'+i+'">'+esc(t)+'</button>').join('')+'</div>';
       h += '<div class="small" style="margin-top:10px">Verplaats naar</div><div class="chips sm">'+[0,1,2,3,4,5,6].map(i => { const dd = addDays(w.start,i); return '<button class="chip'+(dd===it.date?' on':'')+'" data-move="'+s.id+'" data-to="'+dd+'">'+DAYS[i]+'</button>'; }).join('')+'</div>';
@@ -94,7 +96,7 @@ function render(){
   $('back').style.display = ui.stack.length ? '' : 'none';
   $('back').textContent = nav ? '←' : '← Terug';
   $('prev').style.display = $('next').style.display = (!nav && ui.stack.length) ? 'none' : '';
-  if(!PLAN && ui.tab!=='meer'){ $('view').innerHTML = '<div class="card">Plan kon niet geladen worden. Controleer je verbinding en herlaad.</div>'; return; }
+  if(!PLAN && ui.tab!=='meer'){ $('view').innerHTML = '<div class="card">'+(PLANSRC.why ? 'Je schema staat versleuteld en ging niet open ('+esc(PLANSRC.why)+'). Vul je sleutel (YK1:…) in onder Meer → Instellingen.' : 'Plan kon niet geladen worden. Controleer je verbinding en herlaad.')+'</div>'; return; }
   try { ({vandaag:rToday, week:rWeek, log:rLog, duur:rDuur, inzicht:rInsight, check:rCheck, meer:rMeer, brief:rBrief, review:rReview, mcheck:rMcheck, coach:rCoachTab, seizoen:rSeasonTab})[ui.tab](); }
   catch(e){ console.error(e); $('view').innerHTML = '<div class="card" id="renderfout"><b>Dit scherm kon niet laden.</b><div class="small" style="margin:6px 0">Je gegevens zijn niet aangetast. Stuur een screenshot van deze melding naar je coach.</div><pre style="white-space:pre-wrap;font-size:12px;color:var(--mut)">'+esc(APP_VERSION+' · '+ui.tab+'\n'+(e && e.message || e)+'\n'+String(e && e.stack || '').split('\n').slice(0,6).join('\n'))+'</pre></div>'; }
 }
@@ -134,7 +136,7 @@ function rtDef(id, d){ d = d || today();
   if(!lvl) return r; return Object.assign({}, r, {lvl, items: r.items.map(it => it.sec ? Object.assign({}, it, {sec: it.sec + 10*lvl}) : it)}); }
 function rtSteps(r){ const st = [];
   for(const it of r.items){ const ei = exInfo(it); const sets = it.sets||1, sides = it.side ? ['links','rechts'] : [null]; const n = sets*sides.length; let k = 0;
-    for(let a=0;a<sets;a++) for(const sd of sides){ k++; st.push({n:ei.n, how:ei.how, q:ei.q, cue:it.cue||'', sec:it.sec||0, reps:it.reps||'', side:sd, set: sets>1 ? 'set '+(a+1)+'/'+sets : '', rest: (it.rest && k<n) ? it.rest : 0}); } }
+    for(let a=0;a<sets;a++) for(const sd of sides){ k++; st.push({k:it.k, n:ei.n, how:ei.how, q:ei.q, cue:it.cue||'', sec:it.sec||0, reps:it.reps||'', side:sd, set: sets>1 ? 'set '+(a+1)+'/'+sets : '', rest: (it.rest && k<n) ? it.rest : 0}); } }
   return st; }
 function rtList(r){ return '<ol class="small" style="margin:6px 0 0 18px;padding:0">'+r.items.map(it => { const ei = exInfo(it); return '<li style="margin:4px 0">'+esc(ei.n)+' · '+esc(it.sec ? (it.sets?it.sets+' × ':'')+it.sec+' s' : (it.sets?it.sets+' × ':'')+(it.reps||''))+(it.side?' per kant':'')+' <a href="'+VID(ei.q)+'" target="_blank" rel="noopener">▶ video</a></li>'; }).join('')+'</ol>'; }
 function rtDone(date, key){ return !!((S.rt[date]||{})[key]); }
@@ -164,6 +166,11 @@ function dayKind(list){ const w = it => (wuFor(it.s)||[])[0] || '';
   return {q: list.some(i => ['WU_RUNQ','WU_PLYO','WU_RACE'].includes(w(i))), lower: list.some(i => w(i)==='WU_LOWER' || i.s.t==='hyrox' || sessEx(i.s).some(e => ['SQ','RDL','LP','BSS','HSQ','FSQ','SMS'].includes(cOf(i.s.id, e)))),
     long: list.some(i => ['WU_LONG','WU_RACE'].includes(w(i))), easy: list.some(i => ['WU_RUNE','WU_BIKE'].includes(w(i))), upper: list.some(i => w(i)==='WU_UPPER'), n: list.filter(i => !['rest','mobility'].includes(i.s.t)).length}; }
 function weekCount(d, key){ const mon = mondayOf(d); let n = 0; for(let i=0;i<7;i++) if((S.rt[addDays(mon,i)]||{})[key]) n++; return n; }
+/* v4.57: in het nieuwe ontwerp alleen de rugroutine, en alleen als je onderrugpijn ≥ 4 invult (of hem al deed vandaag) */
+function v6RugCard(d){ const id = chooseRug(d), on = rtDone(d, id); if(backPain(d) < 4 && !on) return '';
+  const r = rtDef(id, d);
+  return '<div class="card" id="rtcard"><b>Rug &amp; core</b><div class="small">'+(backPain(d) >= 4 ? 'Onderrug '+backPain(d)+'/8: side plank op je knieën, geen hamstringstretch. ' : '')+esc(r.n)+', ~'+(r.min||7)+' min. Medisch advies gaat voor.</div>'
+    + '<div class="row"><button class="btn sm'+(on?'':' pri')+'" data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+d+'">'+(on?'✓ Gedaan, opnieuw':'Start routine')+'</button></div></div>'; }
 function routinesCard(d, items){
   const bp = backPain(d); const act = items.filter(i => !isSkipped(i.s.id)); const K = dayKind(act); const tips = PLAN.recoveryTips || {};
   const cm = chooseMob(d); const late = K.q || K.lower; const Y = dayItems(addDays(d,-1)); const KY = dayKind(Y); const ad = advice(d); const x = dailyOf(d);
@@ -203,6 +210,7 @@ function rpEnter(i, afterRest){ const p = ui.rp; p.i = i; const st = p.steps[i];
   p.paused = false; rpRender(); }
 function rpTick(){ const p = ui.rp; if(!p || p.paused || !p.end) return; const left = p.end - Date.now();
   if(left <= 0){ const st = p.steps[p.i];
+    if(navigator.vibrate) navigator.vibrate(150);   /* v4.58: ook voelbaar als de telefoon op de mat ligt */
     if(p.phase==='prep'){ beep(); p.phase = 'work'; p.end = Date.now() + st.sec*1000; }
     else if(p.phase==='work'){ beep(); if(st.rest){ p.phase = 'rest'; p.end = Date.now() + st.rest*1000; } else return rpEnter(p.i+1, false); }
     else if(p.phase==='rest'){ const nx = p.steps[p.i+1]; return rpEnter(p.i+1, !!(nx && nx.sec)); } }
@@ -222,6 +230,7 @@ function rpRender(){ const p = ui.rp; if(!p) return; const st = p.steps[p.i]; co
   $('rp').innerHTML = '<div class="rpt"><span>'+esc(p.r.n)+' · '+(p.i+1)+'/'+p.steps.length+'</span><button class="btn sm" data-rp="stop">✕ Stop</button></div>'
     +'<div class="rpbar"><i style="width:'+Math.round(p.i/p.steps.length*100)+'%"></i></div>'
     +'<div class="rpn">'+esc(st.n)+'</div><div class="rps">'+[st.side, st.set].filter(Boolean).join(' · ')+'</div>'
+    +(typeof figHtml === 'function' ? figHtml(st, p.phase) : '')
     +'<div class="rpcue">'+(st.how.length ? '<ol style="margin:0 0 6px 18px;padding:0">'+st.how.map(x => '<li>'+esc(x)+'</li>').join('')+'</ol>' : '')+(st.cue && !st.how.includes(st.cue) ? '<div class="small">'+esc(st.cue)+'</div>' : '')+'<a class="btn sm" style="margin-top:8px;display:inline-flex;align-items:center" href="'+VID(st.q)+'" target="_blank" rel="noopener">▶ Bekijk video</a>'+(p.i===0 && p.r.note ? '<div class="small" style="margin-top:8px;color:var(--warn)">'+esc(p.r.note)+'</div>' : '')+'</div>'
     + big + '<div class="rpph">'+ph+'</div>'
     +'<div class="rpnext">'+(nx ? 'Hierna: '+esc(nx.n)+[nx.side, nx.set].filter(Boolean).map(z=>' · '+z).join('') : 'Laatste oefening')+'</div>'
@@ -265,7 +274,7 @@ function rToday(){
   if(chips.length) h += '<div class="hchips">'+chips.join('')+'</div>';
   const w = weekByStart(mondayOf(d)); const m = matchWeek(w);
   const items = weekItems(w).filter(i => i.date===d);
-  const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = v6 ? ((dx.rd!=null || dx.sl!=null) ? dailyCard(d, isT, true) : diaryCard(d)) : '';
+  const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = '';   /* v4.61: dagboek alleen in de ochtendcheck, benen als to-do onder Nog te doen */
   if(v6){ h += v6Status(d, items, m); }   /* v4.49: training direct onder de status, dagboek eronder */
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
@@ -277,16 +286,17 @@ function rToday(){
   if(v6 && !wide) h += chk;
   if(v6 && nr) h += '<div class="hchips">'+nr+'</div>';
   const cut = h.length; const td0 = h.length;   /* v4.48: in het nieuwe ontwerp gebundeld onder Nog te doen */
+  if(v6 && isT && dx.legs == null) h += '<div class="card" id="legsask"><b>Hoe voelen je benen?</b> <span class="small">1 zwaar, 5 fris</span><div class="chips v6legs">'+[1,2,3,4,5].map(v => '<button class="chip" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div><button class="btn link" data-mcheck="'+d+'">Pijn of dagboek?</button></div>';
   if(isT){ for(const it of rpeTodo(d)){ const a = matchWeek(weekByStart(mondayOf(it.date))).by[it.s.id];
       h += '<div class="card" id="rpeask_'+it.s.id+'"><div class="small">'+(it.date===d?'Vandaag':'Gisteren')+' · uit Strava: '+(a.km?fmtN(a.km)+' km · ':'')+fmtSec(a.el||a.sec)+'</div><b>Hoe zwaar was '+esc(it.s.title)+'?</b> <span class="small">RPE 1–10</span>'+infoBtn('rpe')+infoBox('rpe')+'<div class="chips xs" style="margin-top:6px">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-srpe="'+it.s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div><button class="btn link" data-norpe="'+it.s.id+'">Overslaan</button></div>'; }
-    for(const it of fuelTodo()) h += '<div class="card"><b>Voeding loggen</b> <span class="small">'+esc(it.s.title)+' · '+fmtDay(it.date)+'</span><div class="small">Hoeveel g KH/uur en hoe ging je maag?</div><div class="row"><button class="btn sm" data-cardio="'+it.s.id+'">Log voeding</button></div></div>'; }
+  }   /* v4.60: voedingsherinnering weg */
   let todo = ''; if(v6){ todo = h.slice(td0); h = h.slice(0, td0); }
   if(isT && isFresh()) h += '<div class="card" id="freshcard"><b>Nieuwe installatie?</b><div class="small">Zet al je gegevens terug uit je Google Sheet. Back-upcode plakken kan ook: Meer → Herstellen.</div><input id="fr_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" style="margin-top:8px"><input id="fr_key" type="text" autocomplete="off" autocapitalize="off" placeholder="geheime sleutel" style="margin-top:6px"><div class="row"><button class="btn pri" id="fr_go">Alles terugzetten</button></div></div>';
   if(!v6) h += dailyCard(d, isT);
   { const dow = (parseD(d).getDay()+6)%7; const wid = weekIdOf(mondayOf(d)); const ci = S.checkins[wid] || {};
     if(isT && dow >= 5 && !ci.cijfer && w){ const hb = h.length; h += '<div class="card" id="checkcard" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Weekcheck-in</b><div class="small">1 minuut · cijfer, benen, richting en beschikbaarheid volgende week</div></div><button class="btn sm pri" data-tab="check">Start</button></div>'; if(v6){ todo += h.slice(hb); h = h.slice(0, hb); } } }
-  if(todo){ const n = (todo.match(/<div class="card"/g)||[]).length; h += '<section class="v6todo" id="v6todo" aria-labelledby="v6todoh"><div class="secttl" id="v6todoh">Nog te doen <span class="v6cnt">'+n+'</span></div>'+todo+'</section>'; }
-  h += routinesCard(d, items);
+  if(todo){ const n = (todo.match(/<div class="card[" ]/g)||[]).length; h += '<section class="v6todo" id="v6todo" aria-labelledby="v6todoh"><div class="secttl" id="v6todoh">Nog te doen <span class="v6cnt">'+n+'</span></div>'+todo+'</section>'; }
+  h += v6 ? v6RugCard(d) : routinesCard(d, items);   /* v4.57: herstel en mobiliteit uit Vandaag; alleen rug bij pijn */
   const tm = addDays(d,1); const items2 = weekItems(weekByStart(mondayOf(tm))).filter(i => i.date===tm);
   if(items2.length) h += '<div class="secttl">'+(isT?'Morgen':fmtDay(tm))+'</div><div class="list" id="tomorrow">'+items2.map(i => '<div class="li">'+(TYPE_ICON[i.s.t]||'')+' <span>'+esc(i.s.title)+'</span><span class="r">'+esc(planLine(i.s))+'</span></div>').join('')+'</div>';
   if(!isT) h += '<div class="row"><button class="btn" data-strip="'+t+'" data-mode="day">↩ Terug naar vandaag</button></div>';
@@ -487,15 +497,13 @@ function rDuur(){
   let sv = {}, isRace = false, longS = false;
   if(p.sid){ const f = sessById(p.sid); if(f){ h += '<div class="mut">Hoort bij: '+fmtDay(f.date)+' · '+esc(f.s.title)+'</div>'; isRace = f.s.t==='race'; longS = (f.s.min||0) > 75 || (f.s.km||0) >= 15; }
     const m = f ? matchWeek(f.w) : null; const a = m && m.by[p.sid];
-    if(a){ sv = {km:a.km, sec:a.el||a.sec, hr:a.hr, w:a.w, hm:a.hm}; h += '<div class="banner info" style="margin-top:8px">Overgenomen uit Strava. Vul alleen RPE, voeding of correcties aan. Afstand en tijd tellen niet dubbel.</div>'; } }
+    if(a){ sv = {km:a.km, sec:a.el||a.sec, hr:a.hr, w:a.w, hm:a.hm}; h += '<div class="banner info" style="margin-top:8px">Overgenomen uit Strava. Vul alleen RPE of correcties aan. Afstand en tijd tellen niet dubbel.</div>'; } }
   h += '<label class="f">Datum</label><input type="date" id="c_date" value="'+(p.date||today())+'">';
   h += '<label class="f">Sport</label><select id="c_sport">'+[['run','Hardlopen'],['trail','Trail'],['bike','Fiets'],['swim','Zwemmen'],['other','Anders']].map(o => '<option value="'+o[0]+'"'+(o[0]===sp?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
   h += '<div class="row"><div><label class="f">Afstand (km)</label><input id="c_km" type="text" inputmode="decimal" placeholder="10,0" value="'+(sv.km?fmtN(sv.km,2):'')+'"></div><div><label class="f">Tijd · alleen cijfers</label><input id="c_time" type="text" inputmode="numeric" data-tm="h" placeholder="5230 → 52:30" autocomplete="off" value="'+(sv.sec?fmtSec(sv.sec):'')+'"><div class="small" id="c_time_h">Typ alleen cijfers</div></div></div>';
   h += '<div class="row nw"><div><label class="f">Gem. HF</label><input id="c_hr" type="text" inputmode="numeric" placeholder="bpm" value="'+(sv.hr||'')+'"></div><div id="c_wbox"'+(sp==='bike'?'':' style="display:none"')+'><label class="f">Gem. watt</label><input id="c_w" type="text" inputmode="numeric" placeholder="W" value="'+(sv.w||'')+'"></div><div><label class="f">Hoogtemeters</label><input id="c_hm" type="text" inputmode="numeric" placeholder="m" value="'+(sv.hm||'')+'"></div></div>';
   h += '<label class="f">RPE</label><div class="chips" id="c_rpe">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-rpe="'+r+'">'+r+'</button>').join('')+'</div>';
-  h += '<details class="card" style="background:var(--card2);margin-top:12px"'+(longS?' open':'')+'><summary><b>Voeding</b> <span class="small">(sessies > 75 min)</span></summary>';
-  h += '<div class="row nw"><div><label class="f">KH g/uur</label><input id="c_kh" type="text" inputmode="numeric" placeholder="bv. 70"></div><div><label class="f">Wat</label><input id="c_wat" type="text" placeholder="2× Gel 100, 500 ml 320"></div></div>';
-  h += '<label class="f">Maag (1 slecht – 5 perfect)</label><div class="chips sm">'+[1,2,3,4,5].map(v=>'<button class="chip" data-maag="'+v+'">'+v+'</button>').join('')+'</div></details>';
+  /* v4.60: geen voedingsinvoer meer (Yorick logt voeding niet); advies blijft in voorbereiding en coach. Oude kh/maag-gegevens blijven bewaard. */
   h += '<label class="f">Notitie</label><input id="c_note" type="text" placeholder="Gevoel, terrein, splits…">';
   h += '<label class="f" style="display:flex;gap:10px;align-items:center"><input id="c_race" type="checkbox" style="width:28px;min-height:28px"'+(isRace?' checked':'')+'> Wedstrijd/test (telt mee voor records)</label>';
   h += '<div class="calc" id="c_calc"><span class="mut">Vul afstand en tijd in voor berekening.</span></div>';
@@ -508,6 +516,6 @@ function rDuur(){
 }
 function cardioForm(){ const sec = tmParse($('c_time').value, 'h');
   return {date:$('c_date').value, sport:$('c_sport').value, km:num($('c_km').value), sec: isNaN(sec)?null:sec, hr:num($('c_hr').value), w:num($('c_w').value), hm:num($('c_hm').value),
-    rpe:ui.rpe||null, kh:num($('c_kh').value), maag:ui.maag||null, wat:$('c_wat').value.trim(), note:$('c_note').value.trim(), race:$('c_race').checked}; }
+    rpe:ui.rpe||null, kh:null, maag:null, wat:'', note:$('c_note').value.trim(), race:$('c_race').checked}; }
 function updCalc(){ const o = calcCardio(cardioForm());
   $('c_calc').innerHTML = o.length ? '<div class="small">Berekend door de app:</div>'+o.join('<br>') : '<span class="mut">Vul afstand en tijd in voor berekening.</span>'; }

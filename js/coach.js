@@ -104,24 +104,29 @@ function briefHtml(f, noHead){
   h += '<details class="card fold" id="bifs"'+(hit?' open':'')+'><summary><span class="eyebrow">Als het anders loopt</span><span class="small">'+(hit ? 'geldt vandaag' : rules.length+' regels')+'</span></summary><div class="ifs">'+rules.map(([x,y,c]) => '<div class="if'+c+'"><span>'+esc(x)+'</span><b>'+esc(y)+'</b></div>').join('')+'</div></details>';
   if(pv) h += '<div class="card" id="bprev"><span class="eyebrow">Vorige keer: '+esc(pv.it.s.title)+'</span><span class="meta-l">'+fullDay(pv.it.date)+'</span>'+(pv.a ? '<div class="small" style="margin-top:4px">'+actLine(pv.a)+'</div>' : '<div class="small">Afgevinkt, geen Strava-data.</div>')+(pvIv ? '<div class="banner '+ivCls(pvIv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(pvIv.txt)+'</div>'+ivBars(pvIv) : '')+((S.done[pv.it.s.id]||{}).rpe ? '<div class="small">RPE '+S.done[pv.it.s.id].rpe+'</div>' : '')+'</div>';
   h += '<div class="card ok" id="bok"><span class="eyebrow">Geslaagd als</span><div>'+esc(fill(s.success || K.ok, s))+'</div></div>';
-  if(a){ const iv = intervalEval(s, a), ef = easyFlag(s, a); h += '<div class="card"><span class="eyebrow">Uitgevoerd</span><div class="small">'+actLine(a)+'</div>'+(iv ? '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(iv.txt)+'</div>'+ivBars(iv) : '')+(ef ? '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(ef)+'</div>' : '')+planVsDone(s, a)+'</div>'; }
+  if(a){ const iv = intervalEval(s, a), ef = easyFlag(s, a); h += '<div class="card"><span class="eyebrow">Uitgevoerd</span><div class="small">'+actLine(a)+'</div>'+verdictHtml(judgeSess(f, a))+(iv ? '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(iv.txt)+'</div>'+ivBars(iv) : '')+(ef ? '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+esc(ef)+'</div>' : '')+planVsDone(s, a)+'</div>'; }
   return h; }
 
 /* ---------- weekevaluatie ---------- */
 function weekReview(a){ const w = weekByStart(a); if(!w || !w.days.length) return null;
-  const b = addDays(a,6), t = today(), st = weekStats(w), m = matchWeek(w), items = weekItems(w); const plus = [], minus = [], act = [];
+  const b = addDays(a,6), t = today(), st = weekStats(w), m = matchWeek(w), items = weekItems(w); const plus = [], minus = [], act = [], note = [];
   const partial = t <= b; const runs = items.filter(i => ['run','race'].includes(i.s.t) && !isSkipped(i.s.id)).map(i => ({i, a:m.by[i.s.id], k:sessKind(i.s)}));
   for(const r of runs){ if(!r.a) continue; const T = r.i.s.title;
     if(r.k==='race') plus.push(['Wedstrijd', esc(T.split(' – ')[0])+': '+actLine(r.a)]);
-    if(r.k==='lang' && r.a.dec != null){ if(r.a.dec < 5) plus.push(['Lange duur', fmtN(r.a.km)+' km in '+fmtSec(r.a.sec/r.a.km)+'/km bij HF '+Math.round(r.a.hr||0)+', drift '+fmtN(r.a.dec)+'%. Je aerobe basis staat.']);
-      else { minus.push(['Lange duur', 'hartslag liep '+fmtN(r.a.dec)+'% op ('+fmtN(r.a.km)+' km).']); act.push('Lange duur nog niet verlengen tot de drift onder 5% zit; eerste half uur trager en eerder eten.'); } }
+    /* v4.64: hartslagdrift is een vuistregel (richtlijn < 5%), geen prestatie: hij staat onder Valt op en telt niet als plus of min. Het advies blijft. */
+    if(r.k==='lang' && r.a.dec != null){ note.push(['Lange duur', fmtN(r.a.km)+' km, hartslagdrift '+fmtN(r.a.dec)+'% (richtlijn onder 5%).']);
+      if(r.a.dec >= 5) act.push('Lange duur nog niet verlengen tot de drift onder 5% zit; eerste half uur trager en eerder eten.'); }
     if(['drempel','interval'].includes(r.k)){ const iv = intervalEval(r.i.s, r.a); if(!iv || iv.other) continue; /* andere training gedaan: geen plus of min */
       const nx = Number((T.match(/(\d+)\s*×/)||[])[1]), got = Number(iv.txt.split(' ')[0]); if(nx && got < nx) continue; /* ronden niet goed te herkennen: geen oordeel */
       if(iv.good) plus.push([KIND[r.k].l, esc(T)+': '+iv.txt+'.']);
       else { minus.push([KIND[r.k].l, esc(T)+': '+iv.txt+'.']); act.push(/te snel/.test(iv.txt) ? 'Volgende kwaliteitssessie: eerste blok op de trage kant van de range.' : 'Doeltempo was te ambitieus voor de dag; volgende keer de range iets trager of herhalingen korter.'); } } }
   const easyRuns = runs.filter(r => r.a && ['easy','lang','herstel'].includes(r.k));
-  if(st.easyFlags.length){ minus.push(['Rustig', st.easyFlags.length+'× te hard: '+st.easyFlags.map(f => fmtDay(f.date).split(' ')[0]).join(', ')+' (HF > '+easyHr()+').']); act.push('Rustige runs op hartslag lopen, niet op tempo. Langzamer op rustige dagen = beter op harde dagen.'); }
-  else if(easyRuns.length >= 2) plus.push(['Rustig', 'rustige runs écht rustig (HF ≤ '+easyHr()+').']);
+  /* v4.64: 'te hard' alleen met gemeten hartslag; alleen een snel tempo is een aanwijzing, geen conclusie. 'Echt rustig' alleen als elke rustige run hartslag heeft. */
+  const efM = st.easyFlags.filter(f => !f.est), efE = st.easyFlags.filter(f => f.est);
+  if(efM.length){ minus.push(['Rustig', efM.length+'× te hard: '+efM.map(f => fmtDay(f.date).split(' ')[0]).join(', ')+' (HF > '+easyHr()+').']); act.push('Rustige runs op hartslag lopen, niet op tempo. Langzamer op rustige dagen = beter op harde dagen.'); }
+  else if(easyRuns.length >= 2 && !efE.length && easyRuns.every(r => okHr(r.a.hr))) plus.push(['Rustig', 'rustige runs écht rustig (gem. HF ≤ '+easyHr()+').']);
+  if(efE.length) note.push(['Rustig', efE.length+'× sneller dan je rustige tempo zonder gemeten hartslag: '+efE.map(f => fmtDay(f.date).split(' ')[0]).join(', ')+'. Geen oordeel.']);
+  const noHr = easyRuns.filter(r => !okHr(r.a.hr)).length; if(noHr && !efE.length) note.push(['Rustig', noHr+(noHr === 1 ? ' rustige run' : ' rustige runs')+' zonder hartslag: daarover geen oordeel.']);
   const sp = st.split; if(sp.tot > 2*3600){ const r = Math.round(sp.t.rustig/sp.tot*100); if(r < 70){ minus.push(['Verdeling', r+'% van je looptijd rustig (richting 75–80%).']); act.push('Meer van je looptijd echt rustig: rustige runs op hartslag (≤ '+easyHr()+'), kwaliteit blijft kwaliteit.'); } else if(r >= 75 && !st.easyFlags.length) plus.push(['Verdeling', r+'% van je looptijd rustig.']); }
   const cr = st.sessPlan ? st.sessDone/st.sessPlan : 0;
   if(!partial){ if(cr >= 0.9) plus.push(['Consistentie', st.sessDone+'/'+st.sessPlan+' sessies gedaan.']); else if(cr < 0.7) minus.push(['Consistentie', st.sessDone+'/'+st.sessPlan+' sessies gedaan'+(st.skipped ? ', '+st.skipped+' bewust vervallen' : '')+'.']);
@@ -132,23 +137,25 @@ function weekReview(a){ const w = weekByStart(a); if(!w || !w.days.length) retur
   const rd = []; for(let i=0;i<7;i++){ const y = dailyOf(addDays(a,i)); rd.push({d:addDays(a,i), rd:y.rd, sl:y.sl}); }
   const rv = rd.filter(x => x.rd!=null); const base = baseline(a, 'rd');
   const low = rv.filter(x => x.rd < 65); if(low.length >= 2){ minus.push(['Herstel', low.length+' dagen readiness onder 65.']); act.push('Slaap en eten voorop; kwaliteit alleen als de warming-up goed voelt.'); }
-  let score = 7 + Math.min(2, plus.length*0.5) - Math.min(3, minus.length*0.75) + (!partial && cr >= 0.9 ? 0.5 : 0); score = Math.max(3, Math.min(10, Math.round(score)));
-  const head = partial ? 'Week loopt nog' : score >= 9 ? 'Sterke week' : score >= 7 ? (minus.length ? 'Goede week, '+(minus.length===1 ? 'één aandachtspunt' : minus.length+' aandachtspunten') : 'Goede week') : score >= 5 ? 'Wisselende week' : 'Lastige week';
+  /* v4.64: geen app-cijfer meer. Een cijfer uit het aantal regels suggereerde een precisie die er niet is; de kop telt alleen wat er staat. */
+  const nP = plus.length, nM = minus.length, ap = n => n === 1 ? 'één aandachtspunt' : n+' aandachtspunten';
+  const head = partial ? 'Week loopt nog' : !nP && !nM ? 'Te weinig gegevens voor een oordeel' : !nM ? 'Geen aandachtspunten' : !nP ? ap(nM) : nP+(nP === 1 ? ' punt' : ' punten')+' goed, '+ap(nM);
   const ci = (S.checkins[weekIdOf(a)]||{}).a || {};
-  return {w, st, plus, minus, act:[...new Set(act)], score, head, partial, rd, base, ci, m}; }
+  return {w, st, plus, minus, note, act:[...new Set(act)], head, partial, rd, base, ci, m}; }
 /* looptijd rustig/matig/hard als één balk, met een streep bij het doel (75% rustig) */
 function splitBar(r, m, hd){ const seg = (c, v, l) => v ? '<i class="'+c+'" style="width:'+v+'%" title="'+l+' '+v+'%"></i>' : '';
   return '<div class="split" role="img" aria-label="Rustig '+r+'%, matig '+m+'%, hard '+hd+'%; doel minstens 75% rustig"><div class="sb">'+seg('r', r, 'rustig')+seg('m', m, 'matig')+seg('h', hd, 'hard')+'<span class="goal" style="left:75%"></span></div>'
     +'<div class="sl"><span class="r">rustig '+r+'%</span><span class="m">matig '+m+'%</span><span class="h">hard '+hd+'%</span><span class="g">doel 75%</span></div></div>'; }
 function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; const {w, st} = R; const b = addDays(a,6);
   let h = '<div class="card review" id="review'+(compact?'c':'')+'"><span class="meta-l">Week '+weekIdOf(a).split('-W')[1]+', '+fmtDay(a)+' t/m '+fmtDay(b)+'</span>';
-  h += '<div class="rvhd"><b>'+R.head+'</b><div class="grade app" title="Berekend door de app uit je weekregels"><b>'+(R.partial ? '…' : R.score)+'</b><span>app</span></div>'+(R.ci.cijfer ? '<div class="grade you"><b>'+R.ci.cijfer+'</b><span>jij</span></div>' : '')+'</div>';
+  h += '<div class="rvhd"><b>'+R.head+'</b>'+(R.ci.cijfer ? '<div class="grade you"><b>'+R.ci.cijfer+'</b><span>jij</span></div>' : '')+'</div>';
   if(v6On()){ const sp0 = st.split, wd0 = weekDone(a);
     h += '<dl class="v6wbar v6rstat">'
       + '<div class="v6m"><dt>Sessies</dt><dd class="n">'+st.sessDone+'<span class="u">van '+st.sessPlan+'</span></dd></div>'
       + '<div class="v6m"><dt>Lopen</dt><dd class="n">'+fmtN(wd0.km)+' km<span class="u">plan '+fmtN(st.runPlan)+'</span></dd></div>'
       + '<div class="v6m"><dt>Rustig</dt><dd class="n">'+(sp0.tot ? Math.round(sp0.t.rustig/sp0.tot*100)+'%' : '–')+'<span class="u">doel 75%</span></dd></div></dl>'; }
   h += R.plus.map(([l,x]) => '<div class="pm p"><i>+</i><div><b>'+l+'</b> '+x+'</div></div>').join('') + R.minus.map(([l,x]) => '<div class="pm m"><i>−</i><div><b>'+l+'</b> '+x+'</div></div>').join('');
+  if(R.note.length) h += '<div class="rvnote"><span class="small">Valt op, zonder oordeel</span>'+R.note.map(([l,x]) => '<div class="pm n"><i>·</i><div><b>'+l+'</b> '+x+'</div></div>').join('')+'</div>';
   if(!R.plus.length && !R.minus.length) h += '<div class="small">Nog te weinig data voor een oordeel.</div>';
   h += '<div class="v6auto">Automatisch berekend uit je weekregels, geen beoordeling door je coach.</div>';
   if(R.act.length) h += '<div class="pm a"><i>→</i><div>'+R.act.slice(0, compact ? 1 : 3).map(esc).join('<br>')+'</div></div>';
