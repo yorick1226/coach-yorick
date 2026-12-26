@@ -108,5 +108,5 @@ document.addEventListener('click', e => { if(e.target.closest('#hm_dicht')){ win
   else if(b.dataset.ex) play(BEELD.losRt(b.dataset.ex));
   else if(b.dataset.dicht) dicht(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && !window.__sp && root() && !root().hidden) dicht(); });
-window.__hm = {versie: '3', R, st, render, dicht, status: id => status(id, ctx()), plekVan};
+window.__hm = {versie: '3', R, st, render, dicht, status: id => status(id, ctx()), plekVan, open: id => { if(R[id]) rtSheet(id); }};
 })();

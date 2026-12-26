@@ -1083,6 +1083,37 @@ def features(pg, shots=True, v6=False):
     ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
+# ---------- v4.72: herstel en mobiliteit op Vandaag, en de rustige hint in de speler ----------
+def vandaag_hm_checks(b, srv, cur, FIXED, label):
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    pg = ctx.new_page(); pg.clock.set_fixed_time(FIXED); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    srv.dir = cur; pg.goto(srv.url); pg.wait_for_selector("#tabs")
+    # een dag met een loop (lopen heeft altijd warming-up en cooldown) zoeken in de week van FIXED
+    d = pg.evaluate("(() => { for(let i = 0; i < 7; i++){ const d = addDays(today(), i); if(dayItems(d).some(x => x.s.t === 'run')) return d; } return null; })()")
+    pg.clock.set_fixed_time(d + "T09:00:00"); pg.reload(); pg.wait_for_selector("#tabs")
+    pg.wait_for_function("(() => { const e = document.getElementById('v6hmday_b'); return e && !/Even kijken/.test(e.textContent); })()", timeout=15000)
+    ok(pg.locator(".v6wu .rtchip").count() == 2, f"{label}: bij een loop op Vandaag staan warming-up en cooldown")
+    ok("ochtendcheck" in pg.inner_text("#v6hmday").lower() and pg.evaluate("document.querySelectorAll('script[src*=\"js/hm/\"]').length") > 0, f"{label}: Herstel vandaag zonder ochtendcheck vraagt eerst de check; de module laadde stil")
+    pg.evaluate("setPains(today(), {'Kuit L': 5}); rerender()"); pg.wait_for_timeout(300)
+    ok("geen extra routine" in pg.inner_text("#v6hmday"), f"{label}: bij pijn 5 stelt Herstel vandaag niets extra voor")
+    pg.evaluate("setPains(today(), {}); S.daily[today()].legs = 4; save(); rerender()"); pg.wait_for_timeout(300)
+    k = pg.evaluate("document.querySelector('.v6wu .rtchip').dataset.rtkey")
+    pg.click(".v6wu .rtchip"); pg.wait_for_selector("#rp.show"); pg.evaluate("rpFinish()"); pg.wait_for_timeout(200)
+    ok(pg.evaluate(f"rtDone(today(), '{k}')") and "@" in k, f"{label}: de warming-up registreert bij de sessie ({k})")
+    # de dag na een lange duurloop: Na de duurloop, opent de routinekaart van de module
+    d2 = pg.evaluate("(() => { for(let i = 0; i < 21; i++){ const d = addDays(today(), i); if(dayItems(d).some(x => x.s.t === 'run' && ((x.s.km||0) >= 18 || (x.s.min||0) >= 90))) return addDays(d, 1); } return null; })()")
+    if d2:
+        pg.clock.set_fixed_time(d2 + "T09:00:00"); pg.reload(); pg.wait_for_selector("#tabs"); pg.evaluate("S.daily[today()] = Object.assign(S.daily[today()] || {}, {legs: 4}); save(); rerender()")
+        pg.wait_for_function("(() => { const e = document.getElementById('v6hmday_b'); return e && !/Even kijken/.test(e.textContent); })()", timeout=15000)
+        txt = pg.inner_text("#v6hmday")
+        if pg.locator('#v6hmday [data-hmrt="NA_DUUR"]').count():
+            pg.click('#v6hmday [data-hmrt="NA_DUUR"]'); pg.wait_for_selector("#hm .v3sheet", timeout=15000)
+            ok(True, f"{label}: de dag na een lange duurloop: Na de duurloop, en de knop opent de routinekaart")
+            pg.evaluate("__hm.dicht(); hmSluit()")
+        else: ok("Na de duurloop" in txt or "past" in txt, f"{label}: de dag na een lange duurloop geeft een advies ({txt[:80]!r})")
+    ok(not errs, f"{label}: geen JS-fouten {errs[:3]}")
+    ctx.close()
+
 # ---------- v4.70 (I4, besluit B4b): langer houden pas na jouw ja ----------
 def mob_checks(b, srv, cur, prev, FIXED, label):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
@@ -1122,8 +1153,9 @@ def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
     srv.dir = prev; pg.goto(srv.url); pg.wait_for_selector("#tabs"); fill_prev(pg)
     srv.dir = cur; pg.goto(srv.url + "?snel=40"); pg.wait_for_selector("#tabs"); pg.wait_for_timeout(300)
     # v4.69 (I5): geen schakelaar meer; de module laadt pas als je hem opent
-    ok(pg.evaluate("document.querySelectorAll('script[src*=\"js/hm/\"]').length === 0 && !document.getElementById('hm') && !document.getElementById('hmcss')"),
-       f"{label}: na de upgrade is niets van de module geladen tot je hem opent")
+    # v4.72: op Vandaag laadt de module stil (voor 'Herstel vandaag'); geen venster en geen video's tot je hem opent
+    ok(not pg.evaluate("!!document.getElementById('hm')") and pg.evaluate("document.querySelectorAll('video').length === 0 && !performance.getEntriesByType('resource').some(r => /media\\/hm\\//.test(r.name))"),
+       f"{label}: na de upgrade geen venster en geen video's van de module tot je hem opent")
     tab(pg, "meer"); pg.wait_for_selector("#hm_open")
     ok(pg.locator("#s_hm").count() == 0 and (pg.locator("#v6hm").count() == 1 or not pg.evaluate("v6On()")), f"{label}: geen schakelaar meer, wel de ingang in Meer (Weergave en bij Routines)")
     raw = pg.evaluate("localStorage.getItem('yorick-coach')"); keys = pg.evaluate("Object.keys(localStorage).sort()")
@@ -1232,6 +1264,8 @@ def browser_tests(cur, prev):
         hm_checks(b, srv, cur, prev, FIXED, "H&M Chromium", shots=True, offline=True)
         print("Mobiliteit langer houden (Chromium)")
         mob_checks(b, srv, cur, prev, FIXED, "I4 Chromium")
+        print("Herstel op Vandaag (Chromium)")
+        vandaag_hm_checks(b, srv, cur, FIXED, "Vandaag-HM Chromium")
         print("Offline (service worker)")
         ctx2 = b.new_context(viewport={"width": 390, "height": 844}); pg2 = ctx2.new_page()
         pg2.goto(srv.url); pg2.wait_for_selector("#tabs"); pg2.evaluate("navigator.serviceWorker.ready"); pg2.reload(); pg2.wait_for_selector(".card")
@@ -1491,6 +1525,7 @@ def browser_tests(cur, prev):
             ok(not werrs, f"geen JS-fouten in WebKit {werrs[:3]}")
             hm_checks(wb, srv, cur, prev, FIXED, "H&M WebKit")
             mob_checks(wb, srv, cur, prev, FIXED, "I4 WebKit")
+            vandaag_hm_checks(wb, srv, cur, FIXED, "Vandaag-HM WebKit")
             wb.close()
         except Exception as e:
             ok(False, f"WebKit-run: {str(e)[:300]}")

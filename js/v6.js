@@ -141,7 +141,12 @@ function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {},
     + (tt.length ? '<dl class="v6tg">'+tt.map(x => '<div><dd>'+esc(x[0])+'</dd><dt>'+esc(x[1])+'</dt></div>').join('')+'</dl>' : '')
     + (done && a ? '<p class="v6src2">Uit Strava</p>' : '')
     + (cta.length ? '<div class="v6cta">'+cta.join('')+'</div>' : '')
+    + v6Wu(it, o, st)
     + '</article>'; }
+/* v4.72 (Yorick, 26 dec): warming-up en cooldown bij de sessie, ook in het nieuwe ontwerp. Zelfde keuze als het oude ontwerp (wuFor),
+   zelfde registratie (sleutel id@sessie). Niet bij een vervallen of gedimde sessie. */
+function v6Wu(it, o, st){ if(o.dim || st.skip) return ''; const wc = wuFor(it.s); if(!wc) return '';
+  return '<div class="rtchips v6wu">'+rtChip(wc[0], wc[0]+'@'+it.s.id, it.date, 'Warming-up')+(wc[1] ? rtChip(wc[1], wc[1]+'@'+it.s.id, it.date, 'Cooldown') : '')+'</div>'; }
 function v6Decide(d, ad){ if(!ad || ad.lvl === 'groen' || ui.v6kept[d]) return '';
   if(Object.entries(S.done).some(([sid, v]) => v.auto && sid.startsWith(d))) return '';
   const pl = adaptPlan(d, ad.lvl); if(!pl.length) return '';   /* v4.46: het advies staat dan al in de status bovenaan */

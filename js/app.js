@@ -53,6 +53,7 @@ document.addEventListener('click', ev => {
   if(ds.rtchk){ setRt(ds.rtdate, ds.rtchk, !rtDone(ds.rtdate, ds.rtchk)); rerender(); return; }
   if(ds.rp){ ({stop: rpClose, prev: rpPrev, next: rpNext, pause: rpPause})[ds.rp](); return; }
   if(ds.hmopen){ hmOpen(); return; }
+  if(ds.hmrt){ hmOpenRt(ds.hmrt); return; }
   if(ds.mobja || ds.mobnee){ const l = mobKeuze(ds.mobja || ds.mobnee, !!ds.mobja); toast(ds.mobja ? 'Houdoefeningen nu +'+10*l+' s' : 'Blijft zoals het is'); rpClose(); rerender(); return; }
   if(ds.backswap){ const sid = ds.backswap; const s0 = sessById(sid).s; for(const [a,b] of [['RDL','HT'],['SQ','LP']]) for(const e of sessEx(s0)) if(cOf(sid, e)===a) S.swaps[sid+'|'+e.c] = b;
     enqueue('sessmod', sid, sessById(sid).date, {swaps:Object.fromEntries(Object.entries(S.swaps).filter(([k])=>k.startsWith(sid+'|'))), extra:S.extra[sid]||[], exskip:Object.fromEntries(Object.entries(S.exskip).filter(([k])=>k.startsWith(sid+'|')))}); toast('Gewisseld naar rugvriendelijke varianten'); rerender(); return; }
