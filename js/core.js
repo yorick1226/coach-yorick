@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.71.0';
+const APP_VERSION = '4.71.1';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -148,7 +148,10 @@ function hrZones(a){ const hz = a && a.dv && a.dv.hz; if(!hz) return null; const
   const z = [0,0,0,0,0]; for(const [b, sec] of Object.entries(hz)){ const mid = (Number(b) + 2.5) / t.v; const i = HRZ.findIndex(([lo, hi]) => mid >= lo && mid < hi); if(i >= 0) z[i] += sec; }
   return {z, lthr: t.v, tot: z.reduce((p, q) => p+q, 0)}; }
 /* v4.71.0 (R8b): tijd in zones als balk; alleen met streams én bevestigde LTHR, anders een eerlijke regel */
-function zonesHtml(a){ if(!a || !a.dv || !a.dv.hz) return '';
+function zonesHtml(a){ if(!a || !(RUNS.includes(a.sport) || /Ride/.test(a.sport||''))) return '';
+  /* v4.71.1: niet meer stil. Zeg waarom er geen balk is. */
+  if(!a.dv || !a.dv.hz){ const why = !a.det && !a.str ? 'nog niet opgehaald door je Sheet-script' : !a.str ? (diffD(today(), a.date) > 90 ? 'alleen voor de laatste 90 dagen' : 'hartslag per seconde nog niet opgehaald') : 'geen hartslag per seconde bij deze activiteit';
+    return '<div class="small" data-zones="none">Tijd in zones: '+why+'.</div>'; }
   const z = hrZones(a); if(!z) return '<div class="small" data-zones="0">Tijd in zones: onvoldoende gegevens (bevestig je LTHR in Meer).</div>';
   if(z.tot < 300) return '';
   const pct = z.z.map(x => Math.round(x / z.tot * 100)), col = ['var(--moss)', 'var(--glac)', 'var(--pur)', 'var(--trail)', 'var(--bad)'];

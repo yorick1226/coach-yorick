@@ -492,6 +492,7 @@ def r8b_tests(pg):
       STRAVA.activities = [run(2, 178), run(20, 180), run(30, 170), ride(3, 260), ride(10, 255)];
       const l = thrTrend('lthr'); out.lthr = [l.st, l.v]; out.props = thrProposals().map(p => p.k+'='+p.v).join(',');
       out.zon = zonesHtml(STRAVA.activities[0]).includes('Z3');
+      out.why = [zonesHtml({sport:'Run', date:t}), zonesHtml({sport:'Run', date:t, det:1}), zonesHtml({sport:'Run', date:t, det:1, str:1}), zonesHtml({sport:'WeightTraining', date:t})].map(x => (x.match(/zones: ([^.]+)/)||[])[1] || x);
       S.thr.lthr = null; S.thr = {ftp:S.thr.ftp}; out.zoff = zonesHtml(STRAVA.activities[0]).includes('onvoldoende');
       thrConfirm('lthr', 'test', 173);
       out.auto = [setting('ftp'), setting('lthr')];
@@ -506,6 +507,7 @@ def r8b_tests(pg):
     ok(r["ftp"] == ["voorstel", 242, 3, 181] and r["lthr"] == ["voorstel", 178], f"R8b: voorstel = de op één na beste, binnen apart ({r['ftp']}, {r['lthr']})")
     ok(r["props"] == "ftp=242,lthr=178" and r["auto"] == [230, 173], f"R8b: voorstellen nemen niets automatisch over ({r['props']}, {r['auto']})")
     ok(r["zon"] and r["zoff"], "R8b: zones per training alleen met bevestigde LTHR")
+    ok(r["why"] == ["nog niet opgehaald door je Sheet-script", "hartslag per seconde nog niet opgehaald", "geen hartslag per seconde bij deze activiteit", ""], f"v4.71.1: zonder balk staat erbij waarom ({r['why']})")
     ok(r["card"] == 2 and r["skip"] == [1, 230] and r["take"] == [178, "trend uit trainingen", "bevestigd", 0], f"R8b: voorstel valt op in Coach; overnemen of niet nu ({r})")
 
 def features(pg, shots=True, v6=False):

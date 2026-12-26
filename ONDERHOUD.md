@@ -369,3 +369,4 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - **LTHR:** de beste 20 minuten gemiddelde hartslag uit runs in 8 weken, met minstens 2 runs meer dan 2 slagen boven je LTHR. Ook hier is het voorstel de op één na beste.
     - **Alleen omhoog.** Een gewone training is geen maximale inspanning, dus een lagere waarde bewijst niets. Omlaag gaat alleen via een test die je zelf bevestigt.
   - **Niet gebouwd:** de vergelijking met de FTP en zones in Strava. Daarvoor is de toestemming `profile:read_all` nodig, en de app vraagt nu `read,activity:read_all`. Extra toestemming vragen is een aparte keuze. CACHE v143.
+- v4.71.1 (fix R8b): de zonebalk ontbrak zonder uitleg; dat was een stille fout. `zonesHtml` zegt nu bij elke run en rit waarom er geen balk staat: nog niet opgehaald, hartslag per seconde nog niet opgehaald, of geen hartslag per seconde bij deze activiteit. De balk staat nu ook op de kaart 'Uitgevoerd' (`coach.js`). CACHE v144.
