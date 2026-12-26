@@ -336,7 +336,9 @@ function rMeer(){
   if(localStorage.getItem(KEY+'.undo')) h += '<div class="row"><button class="btn" id="r_undo">↶ Laatste herstel ongedaan maken</button></div>';
   h += '</div>';
   h += '<div class="card"><h3>Weergave</h3><div class="small">'+(v6On() ? 'Uitzetten geeft het oude ontwerp; je gegevens blijven gelijk.' : 'Het nieuwe ontwerp is standaard. Liever het oude terug? Zet het hier uit; je gegevens en alle functies blijven gelijk, en je kunt altijd weer wisselen.')+'</div>';
-  h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div></div>';
+  h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div>'
+    /* v4.67 (integratie Herstel & mobiliteit, stap I1): testversie achter een schakelaar, standaard uit. Leest en schrijft niets in je gegevens. */
+    + '<div class="row"><button class="btn" id="s_hm" aria-pressed="'+!!st.hm+'">Herstel en mobiliteit (test): '+(st.hm?'aan':'uit')+'</button>'+(st.hm?'<button class="btn pri" id="hm_open">Openen</button>':'')+'</div></div>';
   h += thrCard();
   h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan. Een waarde die je hier invult, telt als door jou bevestigd.</div>';
   h += '<div class="row"><div><label class="f">FTP (W)</label><input id="s_ftp" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.ftp:'')+'" value="'+esc(st.ftp??'')+'"></div><div><label class="f">LTHR (bpm)</label><input id="s_lthr" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.lthr:'')+'" value="'+esc(st.lthr??'')+'"></div></div>';

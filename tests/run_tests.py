@@ -1006,6 +1006,44 @@ def features(pg, shots=True, v6=False):
     ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
+# ---------- v4.67: Herstel en mobiliteit (testversie achter S.settings.hm) ----------
+def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block")
+    pg = ctx.new_page(); pg.clock.set_fixed_time(FIXED); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    srv.dir = prev; pg.goto(srv.url); pg.wait_for_selector("#tabs"); fill_prev(pg)
+    srv.dir = cur; pg.reload(); pg.wait_for_selector("#tabs"); pg.wait_for_timeout(300)
+    ok(pg.evaluate("S.settings.hm === false") and store(pg).get("settings", {}).get("hm") in (None, False), f"{label}: na de upgrade staat herstel en mobiliteit uit (migrate vult hm: false aan)")
+    tab(pg, "meer"); pg.wait_for_selector("#s_hm")
+    ok("uit" in pg.inner_text("#s_hm") and pg.locator("#hm_open").count() == 0, f"{label}: flag uit, geen ingang naar de module")
+    pg.click("#s_hm"); pg.wait_for_selector("#hm_open")
+    ok(store(pg)["settings"]["hm"] is True, f"{label}: schakelaar zet de flag aan")
+    raw = pg.evaluate("localStorage.getItem('yorick-coach')"); keys = pg.evaluate("Object.keys(localStorage).sort()")
+    pg.click("#hm_open"); pg.wait_for_selector("[data-rt]")
+    ok(pg.locator("[data-rt]").count() >= 30, f"{label}: module toont de routines")
+    if shots: pg.screenshot(path=str(OUT/"hm_lijst.png"))
+    pg.click('[data-rt="WU_BERG2"]'); pg.wait_for_selector("[data-start]"); pg.click("[data-start]")
+    pg.wait_for_selector('.sp [data-a="play"]'); pg.click('.sp [data-a="play"]'); pg.wait_for_timeout(4500)
+    ok(pg.evaluate("!!window.__sp && __sp.w().k === 'anklerock'"), f"{label}: speler start de eerste oefening")
+    if shots: pg.screenshot(path=str(OUT/"hm_speler.png"))
+    pg.click('.sp [data-a="stop"]'); pg.click('.sp [data-a="einde"]'); pg.wait_for_selector('.sp [data-a="weg"]'); pg.click('.sp [data-a="weg"]'); pg.wait_for_timeout(300)
+    ok(pg.locator(".sp").count() == 0 and pg.locator("[data-rt]").count() > 0, f"{label}: afbreken brengt je terug naar de lijst")
+    ok(pg.evaluate("localStorage.getItem('yorick-coach')") == raw and pg.evaluate("Object.keys(localStorage).sort()") == keys, f"{label}: de module schrijft niets in je gegevens (opslag byte voor byte gelijk, geen nieuwe sleutels)")
+    pg.click("#back"); pg.wait_for_selector("#tabs"); tab(pg, "meer"); pg.wait_for_selector("#s_hm"); pg.click("#s_hm"); pg.wait_for_timeout(150)
+    ok(store(pg)["settings"]["hm"] is False and pg.locator("#hm_open").count() == 0, f"{label}: uitzetten haalt de ingang weg")
+    ok(not errs, f"{label}: geen JS-fouten in app en module {errs[:3]}")
+    ctx.close()
+    if offline:
+        c2 = b.new_context(viewport={"width": 390, "height": 844}); p2 = c2.new_page()
+        p2.goto(srv.url); p2.wait_for_selector("#tabs"); p2.evaluate("navigator.serviceWorker.ready"); p2.reload(); p2.wait_for_selector("#tabs")
+        p2.goto(srv.url + "hm.html"); p2.wait_for_selector("[data-rt]"); p2.click('[data-tab2="ex"]'); p2.click('[data-ex="birddog"]'); p2.wait_for_selector(".sp")
+        p2.click('.sp [data-a="uitleg"]'); p2.wait_for_selector(".vbox video"); p2.wait_for_timeout(1500)
+        c2.set_offline(True); p2.goto(srv.url + "hm.html"); p2.wait_for_selector("[data-rt]", timeout=8000)
+        ok(True, f"{label}: module laadt offline uit de cache")
+        p2.click('[data-tab2="ex"]'); p2.click('[data-ex="birddog"]'); p2.wait_for_selector(".sp"); p2.click('.sp [data-a="uitleg"]'); p2.wait_for_selector(".vbox video")
+        p2.wait_for_function("(() => { const v = document.querySelector('.vbox video'); return v && v.readyState >= 2; })()", timeout=8000)
+        ok(p2.evaluate("document.querySelector('.vbox video').videoWidth") > 0, f"{label}: video speelt offline uit de cache (via de service worker, in stukken)")
+        c2.close()
+
 def browser_tests(cur, prev):
     from playwright.sync_api import sync_playwright
     import datetime as dt
@@ -1033,6 +1071,8 @@ def browser_tests(cur, prev):
         check_upgrade(po, before); features(po, shots=False, v6=False)
         ok(not oerrs, f"geen JS-fouten in het oude ontwerp {oerrs[:3]}")
         ctxo.close()
+        print("Herstel en mobiliteit, testversie (Chromium)")
+        hm_checks(b, srv, cur, prev, FIXED, "H&M Chromium", shots=True, offline=True)
         print("Offline (service worker)")
         ctx2 = b.new_context(viewport={"width": 390, "height": 844}); pg2 = ctx2.new_page()
         pg2.goto(srv.url); pg2.wait_for_selector("#tabs"); pg2.evaluate("navigator.serviceWorker.ready"); pg2.reload(); pg2.wait_for_selector(".card")
@@ -1290,6 +1330,7 @@ def browser_tests(cur, prev):
             srv.dir = cur; wp.reload(); wp.wait_for_selector("#tabs"); wp.wait_for_timeout(300)
             check_upgrade(wp, before); features(wp, shots=False, v6=True)   # iPhone: Safari-engine met het standaardontwerp
             ok(not werrs, f"geen JS-fouten in WebKit {werrs[:3]}")
+            hm_checks(wb, srv, cur, prev, FIXED, "H&M WebKit")
             wb.close()
         except Exception as e:
             ok(False, f"WebKit-run: {str(e)[:300]}")

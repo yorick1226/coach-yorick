@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.66.5';
+const APP_VERSION = '4.67.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -184,7 +184,7 @@ function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) re
   setTimeout(step, 1500); }
 /* ---------- opslag ---------- */
 function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{}, thr:{},
-  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,sheetPost:false,look:''}, queue:[]}; }
+  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,sheetPost:false,look:'',hm:false}, queue:[]}; }
 function migrate(o){
   const b = blank();
   if(!o || typeof o !== 'object') return b;
