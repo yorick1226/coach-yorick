@@ -30,11 +30,8 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
         ok(r.returncode == 0, f"node --check {os.path.basename(p)} {r.stderr.strip()[:200]}")
     try: plan = json.loads((cur/"plan.json").read_text()); ok(True, "plan.json is geldige JSON")
     except Exception as e: ok(False, f"plan.json: {e}"); return
-    try:
-        st = json.loads((cur/"strava.json").read_text()); ok(isinstance(st.get("activities"), list), "strava.json geldig")
-        leak = [a["id"] for a in st["activities"] if a.get("hr") is not None or a.get("dec") is not None or any("hr" in l for l in a.get("laps") or [])]
-        ok(not leak, f"strava.json bevat geen leesbare hartslag (openbare repo; draai tools/strava_seal.py) {leak[:3]}")
-    except Exception as e: ok(False, f"strava.json: {e}")
+    # R3 (26 december 2026): trainingslog en agenda staan niet meer in de openbare repo
+    ok(not (cur/"strava.json").exists() and not (cur/"ics").exists(), "geen strava.json of ics/ in de openbare repo (R3)")
     # Fase 0 (v4.63): alleen de app-schil gaat naar Pages. Bouw de uitrol en controleer dat er niets persoonlijks in zit.
     try:
         sys.path.insert(0, str(cur/"tools")); import importlib; bs = importlib.import_module("build_site"); importlib.reload(bs)
@@ -164,18 +161,52 @@ console.log(JSON.stringify(R));
     cache = lambda d: re.search(r"const CACHE = '([^']+)'", (d/"sw.js").read_text()).group(1)
     appfiles = lambda d: {str(p.relative_to(d)): p.read_bytes() for p in list(d.glob("*.html")) + list(d.glob("js/*.js")) + list(d.glob("css/*.css")) + [d/"plan.json", d/"manifest.webmanifest"] if p.exists()}
     if cur != prev and appfiles(cur) != appfiles(prev): ok(cache(cur) != cache(prev), f"cachenummer opgehoogd ({cache(prev)} → {cache(cur)})")
-    for f in ["manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "ONDERHOUD.md", "ics/all.ics", "splash-1179x2556.png", "splash-1290x2796.png", "splash-1170x2532.png", "splash-1125x2436.png"]:
+    for f in ["manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "ONDERHOUD.md", "splash-1179x2556.png", "splash-1290x2796.png", "splash-1170x2532.png", "splash-1125x2436.png"]:
         ok((cur/f).exists(), f"{f} aanwezig")
-    for w in plan["weeks"]:
-        if w["days"]: ok((cur/"ics"/f"{w['id']}.ics").exists(), f"ics/{w['id']}.ics aanwezig")
 
 # ---------- server met wisselbare map ----------
+def synth_strava():
+    """R3 (26 december 2026): synthetische trainingslog voor de tests. Verzonnen getallen en namen, geen echte data.
+    - basis jan t/m okt: di 8 km, zo 10 km; sprongen op 7 mrt, 31 mei, 2 jul en 31 okt
+    - rond 40 km in W44 en W45 (vóór het plan), W46 en W47 t/m vandaag (17 nov) volgens plan, daarna lange duur en drempel 18 dec"""
+    import datetime as dt
+    acts = []; n = [0]
+    def act(date, km, pace, name="Testloop", sport="Run", laps=None, race=None, hm=40, sec=None):
+        n[0] += 1; a = {"id": f"syn{n[0]}", "date": date, "t": "08:00", "name": name, "sport": sport, "km": km, "sec": sec or round(km*pace), "hm": hm}
+        if laps: a["laps"] = laps; a["sec"] = sum(l["sec"] for l in laps)
+        if race: a["race"] = 1
+        acts.append(a)
+    d = dt.date(2026, 1, 1)
+    while d <= dt.date(2026, 10, 25):
+        if d.weekday() == 1: act(d.isoformat(), 8, 330)
+        if d.weekday() == 6: act(d.isoformat(), 10, 335)
+        d += dt.timedelta(days=1)
+    act("2026-03-07", 15, 300, "Testwedstrijd heuvel", race=1, hm=420); act("2026-05-31", 21.1, 305, "Testwedstrijd halve", race=1)
+    act("2026-07-02", 12, 310, "Testloop lang"); act("2026-06-12", 5, 300, "Testwedstrijd 5 km", race=1)
+    for date, km in (("2026-10-27", 8), ("2026-10-29", 9), ("2026-10-31", 14), ("2026-11-01", 10), ("2026-11-03", 8), ("2026-11-07", 7), ("2026-11-08", 16)): act(date, km, 330)
+    act("2026-11-05", 9, 345, "Benen loslopen")
+    laps = [{"m": 1000, "sec": 340}, {"m": 1000, "sec": 335}] + [x for _ in range(5) for x in ({"m": 1000, "sec": 278}, {"m": 400, "sec": 156})] + [{"m": 1010, "sec": 345}]
+    act("2026-11-10", 10.01, 0, "Testloop intervallen", laps=laps)
+    act("2026-11-12", 7.5, 320); act("2026-11-14", 4.5, 340); act("2026-11-15", 15, 285, "Testwedstrijd 15 km", race=1)
+    act("2026-11-16", 2.7, 345); act("2026-11-17", 0, 0, "Testkracht", sport="WeightTraining", hm=0, sec=3600)
+    act("2026-11-21", 21, 335, "Testloop lange duur"); act("2026-11-28", 23.5, 360, "Testwedstrijd trail", race=1, hm=600)
+    act("2026-12-05", 18, 335); act("2026-12-12", 21, 335, "Testloop lange duur")
+    drempel = [{"m": 1000, "sec": 345}, {"m": 1000, "sec": 340}] + [x for _ in range(3) for x in ({"m": 1000, "sec": 277}, {"m": 1000, "sec": 279}, {"m": 400, "sec": 150})] + [{"m": 1000, "sec": 350}, {"m": 1000, "sec": 355}]
+    act("2026-12-18", 11, 0, "Testloop drempel", laps=drempel)
+    best = [{"dist": "1 km", "sec": 205, "date": "2026-06-12"}, {"dist": "5 km", "sec": 1275, "date": "2026-06-12"}]
+    return {"updated": "2026-12-23", "source": "synthetisch", "activities": acts, "best": best}
+SYNTH_STRAVA = json.dumps(synth_strava())
+
 class Srv:
     def __init__(self):
         self.dir = None; srv = self
         class H(SimpleHTTPRequestHandler):
             def __init__(s, *a, **k): super().__init__(*a, directory=str(srv.dir), **k)
             def log_message(s, *a): pass
+            def do_GET(s):
+                if s.path.split("?")[0] == "/strava.json" and not (srv.dir/"strava.json").exists():
+                    body = SYNTH_STRAVA.encode(); s.send_response(200); s.send_header("Content-Type", "application/json"); s.send_header("Content-Length", str(len(body))); s.end_headers(); s.wfile.write(body); return
+                return super().do_GET()
             def end_headers(s): s.send_header("Cache-Control", "no-store"); super().end_headers()
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
         self.port = self.httpd.server_address[1]
@@ -600,7 +631,7 @@ def features(pg, shots=True, v6=False):
     fcw = pg.evaluate("(() => { const d = document.createElement('div'); d.innerHTML = seasonHtml(); const m = d.querySelector('#formcheck'); return m ? m.textContent : ''; })()")
     ok(fc is None or (not fc[0] and "optimistische bovengrens" in (fcw if v6 else fc[1])), f"Riegel-marathon zonder kleur, als optimistische bovengrens ({fc and fc[1][:40]})")
     if v6: tab(pg, "inzicht"); instab(pg, "lopen")
-    ok("3:25" in ins and "Wedstrijden" in ins and "Cauberg" in ins, "records en wedstrijden uit Strava")
+    ok("3:25" in ins and "Wedstrijden" in ins and "Testwedstrijd" in ins, "records en wedstrijden uit Strava (synthetische testdata)")
     pg.click('[data-range="52"]'); ok("rustig / matig / hard" in pg.inner_text("#view"), "bereik 1 jaar + intensiteitsverdeling")
     ok("Back squat" in pg.inner_text("#recstr"), "krachtrecord zichtbaar")
     ok(pg.locator("#drift").count() == 1, "duurvermogen/HF-drift kaart")
@@ -685,7 +716,7 @@ def features(pg, shots=True, v6=False):
     # v4.16 (fase 5): signalen (§5a)
     ok("Signalen (§5a) deze week:" in pf, "FEITEN bevat de signalen")
     sp = pg.evaluate("['2026-03-07','2026-05-31','2026-07-02','2026-10-31'].map(d => loadSignals({start: mondayOf(d), days:[{date:d, s:[]}]}).filter(x => x.k==='sprong' && x.txt.includes(fmtDay(d))).length)")
-    ok(sp == [1, 1, 1, 1], f"sessiesprong gevonden bij GRIT, Utrecht, PDA en Cauberg ({sp})")
+    ok(sp == [1, 1, 1, 1], f"sessiesprong gevonden bij 7 mrt, 31 mei, 2 jul en 31 okt (synthetische testdata) ({sp})")
     ok(not [x for x in pg.evaluate("loadSignals({start:'2026-12-07', days:[{date:'2026-12-12', s:[]}]})") if x["k"] == "sprong"], "geen sprong bij een gewone lange loop (12 dec)")
     gp = pg.evaluate("loadSignals({start:'2027-01-04', vert:0, days:[{date:'2027-01-09', s:[{id:'2027-01-09-zz', t:'run', km:40, title:'Lange duur'}]}]}).filter(x => x.k==='sprong' && x.txt.startsWith('Gepland')).length")
     ok(gp == 1, f"geplande lange loop geeft vooraf een signaal ({gp})")
