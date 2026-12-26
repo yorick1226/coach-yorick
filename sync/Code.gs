@@ -60,7 +60,7 @@ function doGet(e) {
 }
 
 function route_(q) {
-  if (q.ping) return json_({ v: 4, post: 1, strava: 1, hist: 1, ok: true });
+  if (q.ping) return json_({ v: 4, post: 1, strava: 1, hist: 1, r8: 1, ok: true });
   if (q.ack) return json_({ v: 2, ok: acks_().some(a => a[0] === String(q.ack)) });
   if (q.oura_code) return json_(ouraConnect_(q.oura_code));
   if (q.strava_cfg) return json_({ client_id: props_().getProperty('STRAVA_CLIENT_ID') || '', connected: !!props_().getProperty('STRAVA_REFRESH') });
@@ -202,10 +202,16 @@ function stravaAccess_() {
   const rt = P.getProperty('STRAVA_REFRESH'); if (!rt) throw new Error('Strava nog niet verbonden');
   return stravaToken_({ grant_type: 'refresh_token', refresh_token: rt });
 }
+/* R8: verzoeken per dag tellen (Strava: 1000 per dag voor lezen). De motor stopt bij R8_DAY_MAX, zodat er ruimte blijft. */
+const R8_DAY_MAX = 200;
+function use_() { const d = iso_(new Date()); let u = {}; try { u = JSON.parse(props_().getProperty('STRAVA_USE') || '{}'); } catch (err) {}
+  return u.day === d ? u : { day: d, n: 0 }; }
+function useAdd_() { const u = use_(); u.n++; props_().setProperty('STRAVA_USE', JSON.stringify(u)); return u.n; }
 function stravaGet_(path) {
+  useAdd_();
   const r = UrlFetchApp.fetch(STRAVA_API + '/api/v3/' + path, { headers: { Authorization: 'Bearer ' + stravaAccess_() }, muteHttpExceptions: true });
   if (r.getResponseCode() === 429) { const e = new Error('Strava: te veel verzoeken (429), de app probeert het over 15 minuten opnieuw'); e.retry = 900; throw e; }
-  if (r.getResponseCode() !== 200) throw new Error('Strava ' + r.getResponseCode());
+  if (r.getResponseCode() !== 200) { const e = new Error('Strava ' + r.getResponseCode()); e.code = r.getResponseCode(); throw e; }
   return JSON.parse(r.getContentText());
 }
 const STRAVA_LAPS = ['Run', 'TrailRun', 'VirtualRun', 'Ride', 'VirtualRide', 'GravelRide'];
@@ -259,7 +265,7 @@ function stravaBackfill() {
     if (!bf.done) {
       const after = Math.floor(new Date(bf.from + 'T00:00:00Z').getTime() / 1000);
       const list = stravaGet_('athlete/activities?per_page=' + BF_PAGE + '&page=' + (bf.page || 1) + '&after=' + after);
-      list.forEach(a => { const o = stravaMap_(a), old = T.have[o.id]; if (old && old.o.laps) o.laps = old.o.laps; if (old && old.o.nolaps) o.nolaps = 1; stravaPut_(T, o); });
+      list.forEach(a => { const o = stravaMap_(a), old = T.have[o.id]; if (old && old.o.laps) o.laps = old.o.laps; if (old && old.o.nolaps) o.nolaps = 1; if (old) r8Keep_(old.o, o); stravaPut_(T, o); });
       bf.n = (bf.n || 0) + list.length; if (list.length < BF_PAGE) bf.done = true; else bf.page = (bf.page || 1) + 1;
     }
     let laps = 0, left = 0;
@@ -276,7 +282,7 @@ function stravaBackfill() {
 /* geschiedenis voor de app: alleen rijen die sinds 'since' (ms) zijn veranderd */
 function stravaHist_(since) { const T = stravaTab_(), from = bfFrom_();
   const acts = Object.keys(T.have).map(id => T.have[id]).filter(r => r.ts > (since || 0) && r.o.date >= from).map(r => r.o);
-  return { acts: acts, bf: bf_(), status: status_('STRAVA_BF'), ts: Date.now() }; }
+  return { acts: acts, bf: bf_(), r8: r8Stat_(T), status: status_('STRAVA_BF'), r8status: status_('STRAVA_R8'), ts: Date.now() }; }
 
 function stravaPull_(days) {
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
@@ -285,11 +291,14 @@ function stravaPull_(days) {
     const after = Math.floor(Date.now() / 1000 - Math.min(days || 10, 30) * 86400);
     const list = stravaGet_('athlete/activities?per_page=60&after=' + after);
     const T = stravaTab_();
-    let lapCalls = 0;
+    let lapCalls = 0, r8Calls = 0;
     const acts = list.map(a => {
       const o = stravaMap_(a), old = T.have[o.id];
       if (old && (old.o.laps || old.o.nolaps)) { if (old.o.laps) o.laps = old.o.laps; else o.nolaps = 1; }
-      else if (STRAVA_LAPS.indexOf(o.sport) >= 0 && lapCalls < 8) {
+      if (old) r8Keep_(old.o, o);
+      /* R8: nieuwe activiteit meteen verrijken (details bevatten ook de ronden); anders zoals voorheen alleen de ronden */
+      if (r8Want_(o) && r8Calls < 2 && use_().n < R8_DAY_MAX) { r8Calls++; try { r8Enrich_(o); } catch (err) { if (err.retry) r8Calls = lapCalls = 99; } }
+      if (!o.laps && !o.nolaps && STRAVA_LAPS.indexOf(o.sport) >= 0 && lapCalls < 8) {
         lapCalls++;
         try { stravaLaps_(o); } catch (err) { if (err.retry) lapCalls = 99; }   // 429: ronden de volgende keer
       }
@@ -298,5 +307,79 @@ function stravaPull_(days) {
     });
     return { connected: true, acts: acts, ts: Date.now(), status: setStatus_('STRAVA') };
   } catch (err) { const o = { connected: true, error: String(err.message || err), acts: [], status: setStatus_('STRAVA', err) }; if (err.retry) o.retry = err.retry; return o; }
+  finally { lock.releaseLock(); }
+}
+
+/* ================= R8 (v4.69.0): Strava-data-engine =================
+ * Per run en rit: één keer de details (max HF, cadans, vermogen, Relative Effort, calorieën, wedstrijdtype, kilometersplits,
+ * beste prestaties, ronden) en voor de laatste 90 dagen één keer de streams (tijd, hartslag, snelheid, vermogen, bewegen).
+ * Uit de streams rekent het script alleen afgeleide waarden; de ruwe streams worden nergens bewaard.
+ * Nieuwe activiteit: lijst (gedeeld) + details + streams = hooguit 3 verzoeken. Achterstand: elk uur hooguit R8_HOUR verzoeken.
+ * Eénmalig vanuit de editor: installStravaEngine. Stand in STRAVA_R8_STATUS; verbruik vandaag in STRAVA_USE. */
+const R8_HOUR = 6, R8_DAYS = 90;
+const R8_FIELDS = ['mx', 'cad', 'wn', 're', 'kcal', 'wt', 'spl', 'be', 'dv', 'dec', 'det', 'str', 'race'];
+function r8Keep_(from, to) { R8_FIELDS.forEach(k => { if (from[k] != null && to[k] == null) to[k] = from[k]; }); if (from.laps && !to.laps) to.laps = from.laps; }
+function r8Recent_(o) { return o.date >= iso_(new Date(Date.now() - R8_DAYS * 864e5)); }
+function r8Want_(o) { return STRAVA_LAPS.indexOf(o.sport) >= 0 && (!o.det || (!o.str && r8Recent_(o))); }
+function r8Enrich_(o) { if (!o.det) r8Detail_(o); if (!o.str && r8Recent_(o)) r8Streams_(o); }
+function r8Detail_(o) { const a = stravaGet_('activities/' + o.id), run = /Run/.test(o.sport);
+  if (a.max_heartrate) o.mx = Math.round(a.max_heartrate);
+  if (a.average_cadence) o.cad = Math.round(a.average_cadence * (run ? 2 : 1));   // Strava geeft bij lopen de cadans per been
+  if (a.device_watts && a.weighted_average_watts) o.wn = Math.round(a.weighted_average_watts);
+  if (a.device_watts && a.average_watts) o.w = Math.round(a.average_watts);
+  if (a.suffer_score != null) o.re = Math.round(a.suffer_score);
+  if (a.calories) o.kcal = Math.round(a.calories);
+  if (a.workout_type != null) o.wt = a.workout_type;
+  if ((run && a.workout_type === 1) || (!run && a.workout_type === 11)) o.race = true;
+  if (a.splits_metric && a.splits_metric.length > 1) o.spl = a.splits_metric.map(x => [Math.round(x.distance), x.moving_time, x.average_heartrate ? Math.round(x.average_heartrate) : null, Math.round(x.elevation_difference || 0)]);
+  if (a.best_efforts && a.best_efforts.length) o.be = a.best_efforts.map(b => [b.name, b.elapsed_time, Math.round(b.distance)]);
+  if (!o.laps && a.laps) { if (a.laps.length > 1) { o.laps = a.laps.map(l => { const x = { m: Math.round(l.distance), sec: l.elapsed_time, mv: l.moving_time }; if (l.average_heartrate) x.hr = Math.round(l.average_heartrate); return x; }); delete o.nolaps; } else o.nolaps = 1; }
+  o.det = 1; }
+function r8Streams_(o) { let s;
+  try { s = stravaGet_('activities/' + o.id + '/streams?keys=time,heartrate,velocity_smooth,watts,moving&key_by_type=true'); }
+  catch (err) { if (err.code === 404) { o.str = 1; return; } throw err; }
+  const d = r8Derive_(s, o.sport); if (d) { o.dv = d; if (d.dec != null) o.dec = d.dec; } o.str = 1; }
+/* Afgeleide waarden uit de streams (puur rekenwerk, zelfde invoer = zelfde uitkomst):
+ *  hz  seconden per hartslagvak van 5 bpm (de app rekent daarmee de tijd in jouw zones, met je bevestigde LTHR)
+ *  pz  seconden per vermogensvak van 25 W
+ *  ef  aerobe efficiëntie: lopen = meter per minuut per hartslag, fietsen = watt per hartslag (gemiddeld, alleen bewegend)
+ *  dec hartslagdrift in %: efficiëntie eerste helft tegen tweede helft (Pa:Hr-ontkoppeling), na 10 minuten inlopen,
+ *      alleen bij ≥ 30 minuten. Methode zoals TrainingPeaks die beschrijft (uit het hoofd; zie ONDERHOUD). */
+function r8Derive_(s, sport) { s = s || {}; const T = (s.time || {}).data, H = (s.heartrate || {}).data, V = (s.velocity_smooth || {}).data, W = (s.watts || {}).data, M = (s.moving || {}).data;
+  if (!T || T.length < 60) return null;
+  const run = /Run/.test(sport), hz = {}, pz = {}, seg = [];
+  for (let i = 1; i < T.length; i++) { const dt = Math.min(T[i] - T[i - 1], 10); if (dt <= 0 || (M && !M[i])) continue;
+    const h = H ? H[i] : null, w = W ? W[i] : null;
+    if (h) { const b = Math.floor(h / 5) * 5; hz[b] = (hz[b] || 0) + dt; }
+    if (w != null) { const b = Math.floor(w / 25) * 25; pz[b] = (pz[b] || 0) + dt; }
+    seg.push({ dt: dt, h: h, x: run ? (V ? V[i] : null) : w }); }
+  const out = {}; if (Object.keys(hz).length) out.hz = hz; if (Object.keys(pz).length) out.pz = pz;
+  const tot = seg.reduce((p, x) => p + x.dt, 0), skip = tot >= 2400 ? 600 : 0;
+  let acc = 0; const use = seg.filter(x => (acc += x.dt) > skip), half = (tot - skip) / 2;
+  const ef = arr => { let hs = 0, xs = 0, ts = 0; arr.forEach(x => { if (x.h && x.x != null) { hs += x.h * x.dt; xs += x.x * x.dt; ts += x.dt; } }); return ts >= 300 ? (xs / ts) / (hs / ts) : null; };
+  acc = 0; const a1 = [], a2 = []; use.forEach(x => ((acc += x.dt) <= half ? a1 : a2).push(x));
+  const e = ef(use), e1 = ef(a1), e2 = ef(a2);
+  if (e) out.ef = Math.round(e * (run ? 60 : 1) * 1000) / 1000;
+  if (e1 && e2 && tot >= 1800) out.dec = Math.round((e1 - e2) / e1 * 1000) / 10;
+  return out; }
+function r8Stat_(T) { const all = Object.keys(T.have).map(id => T.have[id].o).filter(o => STRAVA_LAPS.indexOf(o.sport) >= 0 && o.date >= bfFrom_());
+  const rec = all.filter(r8Recent_);
+  return { det: all.filter(o => o.det).length, all: all.length, str: rec.filter(o => o.str).length, rec: rec.length, use: use_().n, max: R8_DAY_MAX }; }
+function installStravaEngine() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'stravaEngine').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('stravaEngine').timeBased().everyHours(1).create();
+  stravaEngine();
+}
+/* elk uur: de nieuwste activiteiten eerst, hooguit R8_HOUR verzoeken en nooit boven R8_DAY_MAX per dag. Blijft staan voor nieuwe activiteiten. */
+function stravaEngine() {
+  if (!props_().getProperty('STRAVA_REFRESH')) return;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try { const T = stravaTab_(), from = bfFrom_(); let calls = 0;
+    const todo = Object.keys(T.have).map(id => T.have[id].o).filter(o => o.date >= from && r8Want_(o)).sort((a, b) => (b.date + (b.t || '')).localeCompare(a.date + (a.t || '')));
+    for (const o of todo) { const need = (o.det ? 0 : 1) + (!o.str && r8Recent_(o) ? 1 : 0);
+      if (calls + need > R8_HOUR || use_().n + need > R8_DAY_MAX) break;
+      calls += need; r8Enrich_(o); stravaPut_(T, o); }
+    setStatus_('STRAVA_R8');
+  } catch (err) { setStatus_('STRAVA_R8', err); }
   finally { lock.releaseLock(); }
 }
