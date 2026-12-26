@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.66.3';
+const APP_VERSION = '4.66.4';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -144,6 +144,22 @@ async function stravaCfg(){ const d = await sheetGet('strava_cfg=1'); if(d && d.
 async function stravaAuthUrl(){ const d = await stravaCfg(); if(!d.client_id) throw new Error('STRAVA_CLIENT_ID ontbreekt in je script');
   const st = Math.random().toString(36).slice(2); sessionStorage.setItem('stravaState', st);
   return 'https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(d.client_id)+'&response_type=code&approval_prompt=auto&scope='+encodeURIComponent('read,activity:read_all')+'&redirect_uri='+encodeURIComponent(APP_URL)+'&state='+st; }
+/* v4.66.4 (R5): trainingsgeschiedenis vanaf 1 januari 2024 uit je eigen Sheet (het script haalt hem in delen op).
+   Bewaard onder KEY+'.strava.hist' op dit toestel; nooit in de repo of op de site. Alleen rijen die sinds de vorige keer veranderd zijn. */
+const STRAVA_HIST = KEY+'.strava.hist';
+function histLoad(){ try { return JSON.parse(localStorage.getItem(STRAVA_HIST)||'[]'); } catch(e){ return []; } }
+async function histPull(force){ const st = S.settings; if(!st.sheetUrl || !st.strava || !navigator.onLine) return null;
+  if(!force && Date.now() - (st.histTry||0) < 6*36e5) return null; st.histTry = Date.now(); save();
+  if(!st.sheetHist){ const p = await sheetProbe(st.sheetUrl, st.sheetKey); st.sheetHist = !!(p && p.hist); save();
+    if(!st.sheetHist){ linkErr('hist', 'je Sheet-script kent de geschiedenis nog niet; rol het nieuwe script uit'); return null; } }
+  let d; try { d = await sheetGet('strava_hist=1&since='+(st.histSince||0)); } catch(e){ linkErr('hist', 'je Sheet-script is niet bereikbaar'); return null; }
+  if(!d || d.error || !Array.isArray(d.acts)){ linkErr('hist', d && d.error || 'onverwacht antwoord van je Sheet'); return null; }
+  const by = {}; for(const a of histLoad()) by[String(a.id)] = a; for(const a of d.acts) if(a && a.id) by[String(a.id)] = a;
+  const all = Object.values(by).sort((a, b) => (a.date+(a.t||'')).localeCompare(b.date+(b.t||'')));
+  try { localStorage.setItem(STRAVA_HIST, JSON.stringify(all)); } catch(e){ linkErr('hist', 'opslag op dit toestel is vol'); return null; }
+  const n = mergeLive(d.acts), bf = d.bf || {}, info = {histSince: d.ts || Date.now(), stravaBf: {n: all.length, from: bf.from || '', done: !!bf.done, left: bf.lapsLeft || 0, finished: bf.finished || 0, ts: bf.ts || 0}};
+  const se = scriptErr(d.status); if(se) linkErr('hist', se, info); else linkOk('hist', info);
+  if(n && typeof rerender==='function') rerender(); return {n, total: all.length}; }
 let stravaRetryT = null;
 async function stravaPull(force){ const url = S.settings.sheetUrl; if(!url || !S.settings.strava || !navigator.onLine) return null;
   const wait = (S.settings.stravaRetryAt||0) - Date.now(); if(wait > 0){ stravaRetryLater(wait); return {wait: S.settings.stravaRetryAt}; }   /* v4.66.3: na 429 niet eerder opnieuw */
@@ -212,7 +228,7 @@ async function loadData(){
   /* v4.63: strava.json staat niet meer op de site (privacy fase 0); online geeft dit 404 en blijft STRAVA leeg. Activiteiten komen dan alleen via je Sheet (laatste 10 dagen). */
   try { const r = await fetch('strava.json', {cache:'no-cache'}); if(r.ok) STRAVA = await r.json(); } catch(e){}
   try { await openStrava(STRAVA, S.settings.hrKey); } catch(e){ HRSTATE = {st:'fout', n:0}; }
-  try { mergeLive(liveLoad()); } catch(e){}
+  try { mergeLive(histLoad()); mergeLive(liveLoad()); } catch(e){}
 }
 /* ---------- hartslag uit strava.json ontsleutelen ----------
    De repo is openbaar: hr, dec en HF per ronde staan verzegeld in a.x (zie tools/strava_seal.py).
@@ -502,7 +518,7 @@ function tick(){
 function stopTimer(){ document.body.classList.remove('timeron'); tEnd = 0; sessionStorage.removeItem('tEnd'); $('timer').classList.remove('show','end'); }
 async function keepAwake(on){ try { if(on && 'wakeLock' in navigator && !wake){ wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', ()=> wake = null); }
   else if(!on && wake){ await wake.release(); wake = null; } } catch(e){} }
-document.addEventListener('visibilitychange', ()=> { if(document.visibilityState==='visible'){ if(ui.tab==='log') keepAwake(true); ouraPull(); stravaPull(); } });
+document.addEventListener('visibilitychange', ()=> { if(document.visibilityState==='visible'){ if(ui.tab==='log') keepAwake(true); ouraPull(); stravaPull(); histPull(); } });
 
 /* ---------- zones (berekend) ---------- */
 function hrZone(hr){ const l = Number(setting('lthr')); if(!hr || !l) return null; const p = hr/l*100;

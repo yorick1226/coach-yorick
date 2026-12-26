@@ -292,6 +292,9 @@ function linkLine(src){ const L = linkInfo(src), t = today();
   if(L.err) h += '<br><span style="color:'+(L.bad ? 'var(--bad)' : 'var(--mut)')+'" data-lkerr="'+(L.bad?1:0)+'">Laatste fout ('+when(L.err.ts)+'): '+esc(L.err.m)+'</span>';
   if(L.wait) h += '<br><span style="color:var(--warn)">Strava vraagt om te wachten; nieuwe poging om '+new Date(L.wait).toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'})+'</span>';
   if(L.stale) h += '<br><span style="color:var(--warn)">Geen Oura-gegevens van vandaag of gisteren</span>';
+  if(src === 'strava' && S.settings.strava){ const b = S.settings.stravaBf, H = linkInfo('hist');
+    h += '<br><span data-lk="hist">Geschiedenis'+(b && b.from ? ' vanaf '+esc(fmtDay(b.from))+' '+b.from.slice(0, 4) : '')+': '+(b ? b.n+' activiteiten, '+(b.finished ? 'compleet' : b.done ? 'ronden nog '+b.left+' activiteiten' : 'wordt elk uur aangevuld') : 'nog niet opgehaald')
+      +(H.err ? '<br><span style="color:'+(H.bad ? 'var(--bad)' : 'var(--mut)')+'" data-lkerr="'+(H.bad?1:0)+'">Geschiedenis, laatste fout ('+when(H.err.ts)+'): '+esc(H.err.m)+'</span>' : '')+'</span>'; }
   return h + '</span>'; }
 function rMeer(){
   $('htitle').textContent = 'Meer';

@@ -72,7 +72,10 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 ### R5 — Trainingsgeschiedenis herstellen, privé (fase 1)
 - **Doel:** maanden- en jaargeschiedenis terug, zonder openbaar bestand.
 - **Werk:** het Sheet-script haalt in delen (geplande trigger, binnen de rate limits) alle activiteiten vanaf een afgesproken startdatum op naar tabblad `strava`, ronden in kleine porties; eenmalig de bestaande `strava.json` (met verzegelde hartslag) inlezen; de app haalt geschiedenis via POST met sleutel. Vervangt de eerder genoemde FIT-import; die blijft alleen een optie voor data die Strava niet heeft.
-- **Besluit nodig:** startdatum (voorstel: 1 januari 2024).
+- **Besluit Yorick (25 december 2026):** startdatum 1 januari 2024 (scripteigenschap `STRAVA_FROM`, standaard die datum).
+- **Stand v4.66.4 (26 december 2026):** gebouwd: `stravaBackfill` (elk uur 1 pagina van 100 activiteiten en ronden van hooguit 20; hooguit 21 verzoeken per uur, ruim onder 100 per 15 minuten en 1000 per dag), route `strava_hist` (alleen wat sinds de vorige keer veranderd is), app bewaart de geschiedenis onder `yorick-coach.strava.hist` op het toestel en toont de stand in Meer. Wedstrijdherkenning nu ook in het script (zelfde regel als `strava.json`). Getest met synthetische data.
+- **Afwijking van het werkplan:** de bestaande `strava.json` lees ik niet in. Alles daarin komt ook uit de Strava-API, en de hartslag erin is verzegeld met de sleutel die alleen op je toestel staat. De beste prestaties (`best`) zaten wel alleen in `strava.json`; die komen terug met R8 (`best_efforts`). Tot dan kunnen records minder compleet zijn.
+- **Nog te doen door Yorick:** nieuw script uitrollen, éénmalig `installStravaBackfill` uitvoeren in de editor. Daarna, als de geschiedenis compleet is: telling per maand vergelijken met de Strava-connector en CTL controleren. Pas dan is R5 af.
 - **Klaar als:** aantal activiteiten per maand in de Sheet = aantal volgens de Strava-connector; records, loopefficiëntie en fitheid (CTL) zijn weer gevuld; CTL wijkt hooguit 5% af van een controleberekening; niets hiervan staat online (CI-check).
 - **Tests:** telling per maand; releasetest met een synthetische testset in `tests/` (niet geanonimiseerd: Strava §5.3 verbiedt ook geanonimiseerde data in een AI-context, zie R7).
 

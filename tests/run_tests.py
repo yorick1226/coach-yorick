@@ -91,6 +91,40 @@ console.log(JSON.stringify(R));
         ok("401" in (R["oura"].get("err") or "") and R["oura"].get("errTs"), f"script R4: Oura-fout (verkeerd secret) komt mee als status, niet meer stil ({R['oura']})")
         ok(R["strava"].get("retry") == 900 and "429" in R["strava"].get("error", "") and R["strava"].get("status", {}).get("err"), f"script R4: Strava 429 geeft wachttijd en status ({R['strava']})")
     except Exception as e: ok(False, f"script-test: {e} {locals().get('rr') and rr.stderr[:300]}")
+    # v4.66.4 (R5): geschiedenis in delen, met synthetische activiteiten (geen echte Strava-data in tests, zie R7)
+    bf_test = r"""
+const fs = require('fs'); const P = {APP_KEY:'a', STRAVA_REFRESH:'r', STRAVA_ACCESS:'x', STRAVA_EXP:String(Date.now()+36e5)}; const tabs = {}; let trig = [], calls = 0;
+const mk = name => { const rows = []; return {rows, getLastRow: () => rows.length, appendRow: r => rows.push(r.slice()),
+  getRange: (r, c, nr, nc) => ({getValues: () => rows.slice(r-1, r-1+nr).map(x => x.slice(c-1, c-1+nc)), setValues: v => { v.forEach((x, i) => { rows[r-1+i] = x.slice(); }); }})}; };
+global.PropertiesService = {getScriptProperties: () => ({getProperty: k => P[k] ?? null, setProperty: (k, v) => { P[k] = v; }})};
+global.ContentService = {createTextOutput: t => ({t, setMimeType(){ return this; }}), MimeType:{JSON:'json'}};
+global.LockService = {getScriptLock: () => ({waitLock(){}, tryLock(){ return true; }, releaseLock(){}})};
+global.SpreadsheetApp = {getActiveSpreadsheet: () => ({getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = mk(n)), getSheets: () => []})};
+global.ScriptApp = {getProjectTriggers: () => trig, deleteTrigger: t => { trig = trig.filter(x => x !== t); }, newTrigger: h => ({timeBased: () => ({everyHours: () => ({create: () => trig.push({getHandlerFunction: () => h})})})})};
+global.Utilities = {formatDate: d => new Date(d).toISOString().slice(0, 10)};
+const act = i => ({id: 9000 + i, start_date_local: '2024-0' + (1 + i % 9) + '-1' + (i % 9) + 'T07:00:00Z', sport_type: i % 3 ? 'Run' : 'WeightTraining', name: 'Test ' + i, moving_time: 1800, elapsed_time: 1800, distance: i % 3 ? 5000 : 0});
+global.UrlFetchApp = {fetch: u => { calls++; const m = u.match(/[?&]page=(\d+)/);
+  const body = u.includes('/laps') ? [{distance:1000, elapsed_time:300, moving_time:300}, {distance:1000, elapsed_time:290, moving_time:290}] : m && m[1] === '1' ? Array.from({length:100}, (_, i) => act(i)) : m && m[1] === '2' ? Array.from({length:30}, (_, i) => act(100 + i)) : [];
+  return {getResponseCode: () => 200, getContentText: () => JSON.stringify(body)}; }};
+eval(fs.readFileSync(process.argv[2], 'utf8') + ';global.doPost = doPost; global.installStravaBackfill = installStravaBackfill; global.stravaBackfill = stravaBackfill;');
+const J = r => JSON.parse(r.t), R = {};
+installStravaBackfill(); const b1 = JSON.parse(P.STRAVA_BF); R.first = [b1.n, b1.page, b1.done, b1.lapsLeft, trig.length, calls];
+for(let i = 0; i < 6; i++) stravaBackfill(); const b2 = JSON.parse(P.STRAVA_BF); R.end = [b2.n, b2.done, b2.lapsLeft, !!b2.finished, trig.length, b2.total];
+R.rows = tabs.strava.rows.length - 1; R.withLaps = tabs.strava.rows.slice(1).filter(r => JSON.parse(r[1]).laps).length;
+R.hist = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:'strava_hist=1&since=0'})}})).acts.length;
+R.histNew = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:'strava_hist=1&since=' + (Date.now() + 1000)})}})).acts.length;
+R.ping = J(doPost({parameter:{}, postData:{contents: JSON.stringify({k:'a', get:'ping=1'})}})).hist;
+console.log(JSON.stringify(R));
+"""
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            tf = pathlib.Path(td)/"bf.js"; tf.write_text(bf_test)
+            rr = subprocess.run(["node", str(tf), str(cur/"sync"/"Code.gs")], capture_output=True, text=True, timeout=30)
+        B = json.loads(rr.stdout.strip().splitlines()[-1])
+        ok(B["first"][:4] == [100, 2, False, 66 - 20] and B["first"][4] == 1 and B["first"][5] <= 21, f"script R5: eerste ronde 1 pagina en hooguit 20 ronden, taak gepland ({B['first']})")
+        ok(B["end"][:4] == [130, True, 0, True] and B["end"][4] == 0 and B["rows"] == 130 and B["withLaps"] == 86, f"script R5: na een paar uur compleet, geen dubbele rijen, taak verwijderd ({B['end']}, rijen {B['rows']}, met ronden {B['withLaps']})")
+        ok(B["hist"] == 130 and B["histNew"] == 0 and B["ping"] == 1, f"script R5: geschiedenis voor de app, alleen wat veranderd is ({B})")
+    except Exception as e: ok(False, f"script-test R5: {e} {locals().get('rr') and rr.stderr[:400]}")
     # S1 (v4.62): geen zorgcontext of gemeten hartslag in coachteksten van plan.json (openbare repo)
     def texts(o, key=""):
         if isinstance(o, dict):
@@ -291,6 +325,24 @@ def r4_tests(pg):
     ok("401" in r["oura"] and r["ouraBad"] and "niet bereikbaar" in r["net"], f"R4: Oura-fout van het script en een onbereikbaar script worden niet stil ingeslikt ({r})")
     ok(r["okClear"] and r["stale"], f"R4: geslaagde ronde wist de fout; oude Oura-dag geeft een melding ({r})")
     ok(r["shown"] and r["strShown"], f"R4: Meer toont laatste fout en wachttijd per koppeling ({r})")
+
+def r5_tests(pg):
+    """v4.66.4 (R5): geschiedenis uit het script, lokaal bewaard, samengevoegd; synthetische data."""
+    r = pg.evaluate("""(async () => { const keepS = JSON.stringify(S.settings), keepG = sheetGet, keepP = sheetProbe, keepA = STRAVA.activities.slice(), keepH = localStorage.getItem(STRAVA_HIST), out = {};
+      Object.assign(S.settings, {sheetUrl:'https://example.invalid/exec', strava:true, sheetHist:false, histSince:0, histTry:0, histErr:''});
+      sheetProbe = async () => ({v:4, post:1}); await histPull(true); out.old = S.settings.histErr;
+      sheetProbe = async () => ({v:4, post:1, hist:1}); let asked = [];
+      const syn = [1, 2, 3].map(i => ({id:'t'+i, date:'2024-02-0'+i, t:'07:00', sport:'Run', name:'synthetisch '+i, sec:1800, km:5}));
+      sheetGet = async q => { asked.push(q); return {acts: q.includes('since=0') ? syn : [{id:'t4', date:'2024-02-04', sport:'Run', sec:1200, km:3}], bf:{from:'2024-01-01', done:true, lapsLeft:2, n:4}, status:{ok:1}, ts:12345}; };
+      S.settings.histTry = 0; await histPull(true); S.settings.histTry = 0; await histPull(true);
+      out.asked = asked; out.stored = histLoad().map(a => a.id).join(','); out.merged = ['t1','t4'].every(id => STRAVA.activities.some(a => a.id === id));
+      out.bf = S.settings.stravaBf; out.err = S.settings.histErr;
+      go(() => { ui.tab = 'meer'; }); await new Promise(r => setTimeout(r, 120)); out.meer = (document.querySelector('[data-lk="hist"]')||{}).textContent || '';
+      sheetGet = keepG; sheetProbe = keepP; STRAVA.activities = keepA; if(keepH == null) localStorage.removeItem(STRAVA_HIST); else localStorage.setItem(STRAVA_HIST, keepH);
+      S.settings = JSON.parse(keepS); save(); go(() => { ui.tab = 'vandaag'; }); return out; })()""")
+    ok("nieuwe script" in r["old"], f"R5: oud script → duidelijke melding, geen hele Sheet ophalen ({r['old']})")
+    ok(r["asked"] == ["strava_hist=1&since=0", "strava_hist=1&since=12345"] and r["stored"] == "t1,t2,t3,t4" and r["merged"] and not r["err"], f"R5: eerst alles, daarna alleen nieuw; lokaal bewaard en samengevoegd ({r})")
+    ok("Geschiedenis vanaf" in r["meer"] and "4 activiteiten" in r["meer"] and "ronden nog 2" in r["meer"], f"R5: Meer toont de stand van de geschiedenis ({r['meer']})")
 
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
@@ -559,6 +611,7 @@ def features(pg, shots=True, v6=False):
     ok(pg.locator("details#bifs[open]").count() == 1, "als-dan-kaart klapt open als een regel vandaag geldt")
     if v6: dash_tests(pg)
     r4_tests(pg)
+    r5_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")
