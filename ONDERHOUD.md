@@ -311,7 +311,7 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - Score 0 tot en met 10; 0 haalt de plek weg. Andere plekken van vandaag blijven staan.
     - Meldt de speler pijn tijdens een routine, dan opent na het sluiten het tabblad Pijn.
   - **Klikken gescheiden.** De klikafhandeling van de app negeert knoppen binnen `#hm`. Aanleiding: de app gebruikt `data-pscore` al voor de ochtendcheck, en de scoreknoppen van de module deden daardoor ook mee (de app schreef dan plekken met de naam "5"). De module gebruikt nu `data-hmscore`, en een test bewaakt dat.
-  - **Nog niet:** `CPH`. `CPL` (Copenhagen plank) bestaat al; die keuze ligt bij Yorick.
+  - **Copenhagen:** Yorick koos op 26 december de bestaande `CPL` (Copenhagen plank). Er komt geen nieuwe code `CPH`; dit herziet ID1b.
   - **Testen:** `hm_checks` in `tests/run_tests.py`, 23 controles in Chromium en WebKit, plus 2 offline in Chromium:
     - flag uit laadt niets;
     - routines komen uit het plan, en het plan van de app blijft gelijk;

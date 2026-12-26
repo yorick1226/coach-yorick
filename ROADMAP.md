@@ -114,15 +114,16 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
     - De integratie verloopt in stappen I0–I5 (`proto/v43/OPLEVERING-V4.3.2.md`).
     - I0 is afgerond: pijnkoppeling en id's, besluiten in `proto/v43/INTEGRATIE-I0.md`.
     - I1 staat live (v4.67.0, main `6e9a603`): testversie achter `S.settings.hm`, standaard uit. Het schrijft niets in de opslag en registreert niets.
-    - I2 (Yorick test op zijn iPhone) is nog niet gedaan.
-    - I3 is op 26 december goedgekeurd en gesplitst in I3a en I3b. **I3a** staat op de dev-branch, niet op main (v4.68.0):
+    - I2: Yorick heeft de testversie op zijn iPhone getest en op 26 december akkoord gegeven voor main.
+    - I3 is op 26 december goedgekeurd en gesplitst in I3a en I3b. **I3a** staat op main (v4.68.0):
       - de module draait binnen de app en de routines komen uit `plan.json` (11 nieuw, 16 nieuwe `mobex`);
       - de goedgekeurde regels krijgen je echte dag als invoer;
       - een afgeronde routine telt één keer als gedaan (`S.rt`, Sheet);
       - de zondagexport noemt los gedane routines.
-      I3a gaat pas naar main na I2 en een apart akkoord.
-    - **I3b** staat ook op de dev-branch: pijn melden vanuit de lichaamskaart via `setPains` (P1a, P2a, P3a), met een nieuw kniegebied. Ook dit gaat pas naar main na I2 en een apart akkoord.
-    - **Open punt bij ID1b:** `CPL` (Copenhagen plank) bestaat al in `exercises`. De nieuwe code `CPH` uit I0 zou daar een dubbele van zijn. Daarom is `CPH` niet toegevoegd; Yorick beslist.
+    - **I3b** staat ook op main: pijn melden vanuit de lichaamskaart via `setPains` (P1a, P2a, P3a), met een nieuw kniegebied.
+    - **ID1b herzien (26 december, Yorick):** copenhagen hoort bij de bestaande krachtcode `CPL` (Copenhagen plank). Er komt geen `CPH`.
+    - **Open:** besluit B7 geldt alleen in de module. Moet het ook in `plan.json`? Dan verdwijnt `calfslow` uit MOB_ENKEL_A, ook op Vandaag.
+    - **Volgende stappen:** I4 (B4b mobLevel) en I5 (de flag weghalen), elk met een apart akkoord.
     - Dit traject staat los van de volgorde R3–R18. Yorick heeft het expliciet gevraagd, dus het gaat voor op die volgorde (`CLAUDE.md`, bij tegenstrijdigheid).
 
 ### R8 — Strava-data-engine (fase 2)
