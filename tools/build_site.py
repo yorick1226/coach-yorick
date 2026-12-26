@@ -10,11 +10,11 @@ import pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Losse bestanden en hele mappen die online mogen. Nieuw bestand voor de app? Hier toevoegen (zie ONDERHOUD.md).
-FILES = ["index.html", "sw.js", "manifest.webmanifest", "plan.json", "plan.sealed.json", "privacy.html", "logo.svg",
+FILES = ["index.html", "hm.html", "sw.js", "manifest.webmanifest", "plan.json", "plan.sealed.json", "privacy.html", "logo.svg",
          "icon-192.png", "icon-512.png", "apple-touch-icon.png",
          "splash-1125x2436.png", "splash-1170x2532.png", "splash-1179x2556.png", "splash-1290x2796.png",
          "tools/strava_pub.txt"]   # publieke sleutel; de app vergelijkt je hartslagsleutel ermee
-DIRS = ["css", "js", "fonts", "img"]
+DIRS = ["css", "js", "fonts", "img", "media"]
 # Wat nooit online mag, ook niet als iemand het later aan de allowlist toevoegt.
 FORBID = re.compile(r"(^|/)(strava[^/]*\.json|.*\.ics|.*\.fit|.*\.gs|.*\.md|.*\.py|export[^/]*)$|^(ics|sync|tests|tools(?!/strava_pub\.txt$))(/|$)", re.I)
 

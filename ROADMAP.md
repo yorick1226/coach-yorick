@@ -110,6 +110,12 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Methoden** worden per berekening in `ONDERHOUD.md` vastgelegd met bron. Genoemde bronnen hieronder zijn uit het hoofd en worden bij de bouw nagelezen; staat de bron niet vast, dan staat dat erbij.
 - **Bestaand behouden:** R1 (`judge.js`), signalen, ijkmomenten, logger, dubbele progressie, routines. Uitbreiden, niet herbouwen.
 - **Afstemming met lopende Claude Code-trajecten:** de branch met herstel- en mobiliteitsprototypes (`proto/`) raakt de schermen van R9, R15 en R16. Die schermen pas bouwen nadat die branch is samengevoegd of afgesloten. Rekenkern (R10–R14) kan eerder, zonder schermen.
+  - **Stand 26 december 2026 (in opdracht van Yorick):**
+    - De integratie verloopt in stappen I0–I5 (`proto/v43/OPLEVERING-V4.3.2.md`).
+    - I0 is afgerond: pijnkoppeling en id's, besluiten in `proto/v43/INTEGRATIE-I0.md`.
+    - I1 is gebouwd op de dev-branch en nog niet op main: v4.67.0, testversie achter `S.settings.hm`, standaard uit. Het schrijft niets in de opslag en registreert niets.
+    - I3 (koppeling met plan, ochtendcheck, pijn en historie) raakt R9 en R15 en komt pas na een apart akkoord van Yorick.
+    - Dit traject staat los van de volgorde R3–R18. Yorick heeft het expliciet gevraagd, dus het gaat voor op die volgorde (`CLAUDE.md`, bij tegenstrijdigheid).
 
 ### R8 — Strava-data-engine (fase 2)
 - **Werk:** maximale hartslag, cadans, gemiddeld vermogen (lopen en fietsen), Relative Effort, calorieën, wedstrijdtype (`workout_type`), kilometersplits, beste prestaties per activiteit (`best_efforts`), records over alle activiteiten. Per run en rit één keer de streams (tijd, hartslag, snelheid, vermogen, hoogte, helling) ophalen en daaruit afleiden: tijd in persoonlijke zones, HF-drift, aerobe efficiëntie, per-herhaling tempo en hartslag. Cache in de Sheet; nooit opnieuw ophalen wat er al is.
