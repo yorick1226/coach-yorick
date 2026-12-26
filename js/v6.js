@@ -495,7 +495,7 @@ function v6MeerTop(){ const t = today(), st = S.settings, dx = dailyOf(t), mchk 
     + v6Li('data-mcheck="'+t+'"', '☼', 'Ochtendcheck', mchk ? 'vandaag ingevuld, tik om te wijzigen' : 'nog niet ingevuld vandaag')
     + v6Li('data-tab="check"', '▦', 'Weekcheck-in', 'zondag, voor de coach, met je beschikbaarheid')+'</section>';
   const ids = dailyList(t).concat(['REC_ROLL', 'REC_DOWN']).filter((x, i, a) => a.indexOf(x) === i && rtDef(x, t));
-  if(ids.length) h += '<section class="card v6menu" id="v6rts"><h3>Routines</h3>' + ids.map(id => { const r = rtDef(id, t), on = rtDone(t, id), n = weekCount(t, id);
+  if(ids.length) h += '<section class="card v6menu" id="v6rts"><h3>Routines</h3>' + v6Li('data-hmopen="1" id="v6hm"', '✚', 'Herstel en mobiliteit', 'alle routines met uitleg, video en lichaamskaart', '▶') + ids.map(id => { const r = rtDef(id, t), on = rtDone(t, id), n = weekCount(t, id);
       return v6Li('data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+t+'"', on ? '✓' : '▷', r.n.replace('Mobiliteit · ', 'Mobiliteit ').replace(/ \(.*\)/, ''), r.min+' min'+(n ? ', '+n+' keer deze week' : '')+(on ? ', vandaag gedaan' : ''), '▶'); }).join('') + '</section>';
   const sv = STRAVA.updated ? esc(String(STRAVA.updated).replace('T', ' ').slice(0, 16)) : 'onbekend';
   h += '<section class="card v6menu" id="v6links"><h3>Koppelingen</h3>'

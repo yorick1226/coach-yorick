@@ -39,7 +39,7 @@ function lijstEx(){ const met = k => BEELD.kies ? BEELD.kies(k, 'video') : null;
 
 function render(){
   const c = ctx();
-  let h = '<div class="hm-test" role="note"><b>Testversie</b> Gekoppeld aan je plan en ochtendcheck. Een routine die je helemaal afrondt, telt als gedaan voor vandaag. Pijn die je hier meldt, komt in je ochtendcheck.'
+  let h = '<div class="hm-test" role="note">Gekoppeld aan je plan en ochtendcheck. Een routine die je helemaal afrondt, telt als gedaan voor vandaag. Pijn die je hier meldt, komt in je ochtendcheck. <b>Nog niet nagekeken</b> De uitleg, animaties en belastingsklassen zijn nog niet door een fysio of trainer gecontroleerd.'
     + (c.vandaag.length || c.pijnVandaag || c.totA != null ? '<span class="hm-dag">Vandaag: '+esc([c.vandaag.filter(x => x.t !== 'rest').map(x => x.title || x.t).join(' en ') || 'rustdag', c.pijnVandaag ? 'pijn '+c.pijnVandaag.naam : '', c.totA != null ? c.totA+' dagen tot '+(c.aNaam || 'je A-wedstrijd') : ''].filter(Boolean).join(' · '))+'</span>' : '')+'</div>';
   h += '<div class="st-tabs" role="tablist">'+[['rt','Routines'],['ex','Oefeningen'],['pijn','Pijn']].map(([k, n]) => '<button role="tab" aria-selected="'+(st.tab === k)+'" data-tab2="'+k+'">'+n+'</button>').join('')+'</div>';
   h += st.tab === 'rt' ? lijstRt() : st.tab === 'pijn' ? lijstPijn() : lijstEx();

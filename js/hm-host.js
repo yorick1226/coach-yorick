@@ -11,7 +11,7 @@
      (afbreken, deels, overslaan of oefenen registreert niets); pijn uit de lichaamskaart gaat via setPains naar je ochtendcheck.
    De modulescripts worden pas geladen als je hem opent; met de schakelaar uit laadt en verandert er niets. */
 
-const HM_V = '4.68.0';
+const HM_V = '4.69.0';
 const HM_JS = ['rig','render2d','oefeningen','bibliotheek','render2c','kaart2','feiten','video4','video43','routines42','voorwaarden421',
   'voortgang421','inhoud42','fiches42','progressie42','beeld4','speler3','besluiten43','data3','hm-app'];
 let hmLaden = null;
@@ -63,7 +63,7 @@ function hmPijn(loc, score){
 window.HMAPP = {ctx: hmCtx, registreer: hmRegistreer, pijn: hmPijn, pijnNu: () => Object.assign({}, dailyOf(today()).pains || {}), gedaan: id => rtDone(today(), id), sluit: hmSluit, versie: HM_V};
 
 function hmOpen(){
-  if(!S.settings.hm || !PLAN) return;
+  if(!PLAN) return;   // v4.69 (I5): geen schakelaar meer
   let el = document.getElementById('hm');
   if(!el){ el = document.createElement('div'); el.id = 'hm'; el.className = 'hm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Herstel en mobiliteit');
     el.innerHTML = '<header class="hm-kop"><div class="hrow"><button class="btn sm" id="hm_dicht" aria-label="Terug naar de app">← App</button><h1>Herstel en mobiliteit</h1><span style="width:52px"></span></div></header><main id="hm-view"><p class="mut" style="text-align:center;padding-top:20vh">Laden…</p></main>';

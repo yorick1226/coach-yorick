@@ -116,7 +116,7 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 | `tools/build_ics.py` | ICS-generator |
 | `tools/strava_seal.py`, `tools/strava_pub.txt` | Hartslag verzegelen; publieke sleutel |
 | `tools/strava_build.py`, `tools/decoupling.py` | strava.json bouwen, HF-drift berekenen |
-| `js/hm-host.js` | Brug tussen app en Herstel & mobiliteit (v4.68): laadt de module pas bij openen, geeft haar je dag (`HMAPP.ctx`) en is de enige schrijfweg (`HMAPP.registreer` → `setRt`, `HMAPP.pijn` → `setPains`) |
+| `js/hm-host.js` | Brug tussen app en Herstel & mobiliteit (v4.68; sinds v4.69 zonder schakelaar): laadt de module pas bij openen, geeft haar je dag (`HMAPP.ctx`) en is de enige schrijfweg (`HMAPP.registreer` → `setRt`, `HMAPP.pijn` → `setPains`) |
 | `js/hm/*.js`, `css/hm.css`, `media/hm/` | Herstel & mobiliteit (testversie): module, stijl (alles onder `.hm`), video's. `hm.html` en `js/hm/plan-routines.js` zijn vervallen in v4.68 |
 | `tests/run_tests.py` | Releasetest |
 | `sync/Code.gs` | Google Apps Script voor de sheet en Oura |
@@ -278,6 +278,22 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
 - v4.66.5 (R6, drempels): `THR`, `thrState`, `thrConfirm` en `thrApplyRemote` in core; kaart `thrCard` in Meer. Nieuw in de opslag: `S.thr` (per drempel `{v, m, date, ts}`), via `migrate` aangevuld en als soort `thr` naar je Sheet (geen scriptwijziging nodig). Bevestigen zet ook `S.settings[k]`, zodat er één bron is; `setting(k)` en alle berekeningen blijven ongewijzigd. Een afwijkende waarde in het schema of een eerdere bevestiging staat er als andere bron bij, met een melding; de app neemt nooit zelf iets over. Nieuw veld maximale hartslag (alleen vastleggen, nog geen berekening). Waarom zo: één bevestigde waarde met bron en datum (CLAUDE.md), zonder de coachlogica te raken. CACHE v136.
 - 26 december 2026 (R3, geen app-wijziging): `strava.json` en `ics/` uit de repo gehaald en in `.gitignore` gezet, op verzoek van Yorick. Ze stonden sinds v4.63 al niet meer op de site en de app gebruikt ze niet (online gaf `strava.json` al 404). De geschiedenis blijft openbaar (besluit B). Tests: controle dat ze niet terugkomen; de ics-controle is weg. De tests leunden op de echte trainingslog; die is vervangen door `synth_strava()` in `tests/run_tests.py` (verzonnen activiteiten, door de testserver als `strava.json` geserveerd). De geplande Strava-sync (op pauze) niet meer aanzetten.
 - v4.67.0 (integratie Herstel & mobiliteit, stap I1; ontwerp en besluiten in `proto/v43/OPLEVERING-V4.3.2.md` en `INTEGRATIE-I0.md`): testversie achter `S.settings.hm` (standaard `false`, via `blank()`/`migrate` aangevuld). Schakelaar `#s_hm` en link `#hm_open` in Meer → Weergave. Nieuwe pagina `hm.html` met de module in `js/hm/` (bibliotheek, routinespeler, video's) en `css/hm.css`; video's en foto's in `media/hm/`. De module leest en schrijft niets in `yorick-coach` (de releasetest controleert dat byte voor byte) en registreert niets: koppeling met plan, ochtendcheck, pijn (`setPains`), `S.rt` en de export volgt in I3. `sw.js`: de code van `hm.html` zit in `CORE`; `media/` wordt bij eerste gebruik heel gecachet en in stukken (Range, 206) uit de cache geserveerd, zodat video ook offline werkt op iOS. Allowlist: `hm.html` en de map `media`. Inhoud van de plan-routines in de module komt nog uit het prototype (`js/hm/plan-routines.js`), niet uit `plan.json`: ook dat is I3.
+- v4.69.0 (integratie Herstel & mobiliteit, stappen I4 en I5; akkoord Yorick 26 december):
+  - **I4, besluit B4b.** Houdoefeningen in mobiliteitsroutines worden niet meer vanzelf 10 s langer na 6 sessies.
+    - Na het afronden van een routine vraagt de speler "Langer houden?" zodra je dat gebied 6 keer hebt gedaan sinds je laatste keuze. Ja is +10 s, met een maximum van +20 s.
+    - Op een dag met pijn van 4 of meer stelt de app de vraag niet.
+    - De routine is al geregistreerd voordat de vraag verschijnt.
+    - Nieuw in de opslag: `S.mobLvl[gebied] = {l, n, h}`. `l` is het niveau 0–2, `n` het aantal sessies bij je laatste keuze, en `h` de geschiedenis als `[datum, niveau]`.
+    - `migrate()` legt het eenmalig vast zoals de oude automatische regel het nu zou geven, dus bij de overgang verandert er niets.
+    - Dagen vóór die datum blijven tellen volgens de oude regel (`mobLevel`).
+    - Let op: `migrate` draait voordat `today()` bestaat, en rekent de datum daarom zelf uit. Bij een fout blijft het veld leeg, en dan geldt de oude regel en verschijnt er geen vraag.
+    - Terugzetten kan nog niet vanuit de app.
+  - **I5.** De schakelaar `S.settings.hm` is weg.
+    - De ingang staat in Meer bij Routines (`data-hmopen`, `#v6hm`) en onder Weergave (`#hm_open`).
+    - De module laadt nog steeds pas bij openen.
+    - Het veld `hm` blijft in de instellingen staan, zodat oude back-ups gelijk blijven, maar wordt niet meer gelezen.
+    - In de module is de melding "Testversie" vervangen door "Nog niet nagekeken": uitleg, animaties en belastingsklassen zijn nog niet door een fysio of trainer gecontroleerd (B8a).
+  - Tests: `mob_checks` (I4: upgrade gelijk, vraag, pijn, ja, nog niet). De controles op de schakelaar in `hm_checks` zijn vervangen door controles op de ingang.
 - plan.json, 26 december (cache `coach-v140`, geen codewijziging): besluit B7a staat nu ook in je plan, op verzoek van Yorick.
   - `calfslow` (langzame kuitheffing) is uit Mobiliteit · Enkel & kuit A. Die routine duurt nu ±7 in plaats van 8 minuten.
   - `calfdrop` is uit Enkel & kuit C. Die routine duurt nu ±7 in plaats van 9 minuten; dat is een schatting.

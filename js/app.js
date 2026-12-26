@@ -52,6 +52,8 @@ document.addEventListener('click', ev => {
   if(ds.rtstart){ rpStart(ds.rtstart, ds.rtkey, ds.rtdate); return; }
   if(ds.rtchk){ setRt(ds.rtdate, ds.rtchk, !rtDone(ds.rtdate, ds.rtchk)); rerender(); return; }
   if(ds.rp){ ({stop: rpClose, prev: rpPrev, next: rpNext, pause: rpPause})[ds.rp](); return; }
+  if(ds.hmopen){ hmOpen(); return; }
+  if(ds.mobja || ds.mobnee){ const l = mobKeuze(ds.mobja || ds.mobnee, !!ds.mobja); toast(ds.mobja ? 'Houdoefeningen nu +'+10*l+' s' : 'Blijft zoals het is'); rpClose(); rerender(); return; }
   if(ds.backswap){ const sid = ds.backswap; const s0 = sessById(sid).s; for(const [a,b] of [['RDL','HT'],['SQ','LP']]) for(const e of sessEx(s0)) if(cOf(sid, e)===a) S.swaps[sid+'|'+e.c] = b;
     enqueue('sessmod', sid, sessById(sid).date, {swaps:Object.fromEntries(Object.entries(S.swaps).filter(([k])=>k.startsWith(sid+'|'))), extra:S.extra[sid]||[], exskip:Object.fromEntries(Object.entries(S.exskip).filter(([k])=>k.startsWith(sid+'|')))}); toast('Gewisseld naar rugvriendelijke varianten'); rerender(); return; }
   if(ds.v6pd != null){ ui.v6pd = ds.v6pd === '1'; render(); return; }
@@ -183,7 +185,6 @@ document.addEventListener('click', ev => {
       S.settings.sheetV = null; S.settings.sheetPost = false; S.settings.syncErr = ''; const hk = $('s_hrkey') ? hrKeyClean($('s_hrkey').value) : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
       if(hkNew) loadData().then(() => { toast(PLANSRC.st==='versleuteld' && HRSTATE.st!=='ok' ? 'Schema geopend met je sleutel' : HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : PLANSRC.why ? 'Schema: '+PLANSRC.why : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
     case 'hm_open': hmOpen(); return;
-    case 's_hm': { S.settings.hm = !S.settings.hm; save(); toast(S.settings.hm ? 'Testversie herstel en mobiliteit aan' : 'Testversie uit'); rerender(); return; }
     case 's_look': { S.settings.look = v6On() ? 'classic' : 'amethyst'; save(); applyLook(); toast(v6On() ? 'Nieuw ontwerp aan' : 'Oude ontwerp terug'); rerender(); return; }
     case 's_sync': if(!S.settings.sheetUrl){ toast('Vul eerst je Google Sheet-URL in'); return; }
       flush(true).then(()=> toast(S.settings.syncErr ? 'Sync mislukt: '+S.settings.syncErr : S.settings.sheetV===1 ? 'Verstuurd, maar je script is een oude versie' : S.queue.length ? 'Nog '+S.queue.length+' in wachtrij' : 'Bevestigd door je Sheet')); return;

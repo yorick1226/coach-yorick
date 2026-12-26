@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.68.0';
+const APP_VERSION = '4.69.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -184,10 +184,16 @@ function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) re
   setTimeout(step, 1500); }
 /* ---------- opslag ---------- */
 function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{}, thr:{},
-  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,sheetPost:false,look:'',hm:false}, queue:[]}; }
+  settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,sheetPost:false,look:'',hm:false /* sinds v4.69 niet meer gebruikt; blijft staan zodat oude back-ups gelijk blijven */}, queue:[]}; }
 function migrate(o){
   const b = blank();
   if(!o || typeof o !== 'object') return b;
+  /* v4.69 (I4, besluit B4b): het niveau per mobiliteitsgebied wordt eenmalig vastgelegd zoals het tot nu toe automatisch was
+     (1 stap per 6 sessies, max. 2), zodat er bij de overgang niets verandert. Daarna gaat het alleen omhoog als jij ja zegt.
+     Let op: migrate draait vóór de hulpfuncties verderop (pad, iso, today) bestaan; daarom de datum hier zelf, en een vangnet zodat dit het laden nooit breekt. */
+  if(o.mobLvl === undefined){ try { const c = {}; for(const x of Object.values(o.rt || {})) for(const k of Object.keys(x || {})){ const m = k.match(/^MOB_([A-Z]+)_[A-C]$/); if(m) c[m[1]] = (c[m[1]] || 0) + 1; }
+    const z = new Date(), p2 = n => String(n).padStart(2, '0'), t = z.getFullYear()+'-'+p2(z.getMonth()+1)+'-'+p2(z.getDate());
+    const L = {}; for(const [f, n] of Object.entries(c)){ const l = Math.min(2, Math.floor(n / 6)); L[f] = {l, n, h:[[t, l]]}; } o.mobLvl = L; } catch(e){ /* blijft undefined: bij de volgende start opnieuw */ } }
   for(const k of Object.keys(b)) if(o[k] === undefined || o[k] === null) o[k] = b[k];
   if(typeof o.settings!=='object') o.settings = b.settings;
   for(const k of Object.keys(b.settings)) if(o.settings[k] === undefined) o.settings[k] = b.settings[k];

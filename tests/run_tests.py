@@ -1006,19 +1006,49 @@ def features(pg, shots=True, v6=False):
     ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
-# ---------- v4.67: Herstel en mobiliteit (testversie achter S.settings.hm) ----------
+# ---------- v4.69 (I4, besluit B4b): langer houden pas na jouw ja ----------
+def mob_checks(b, srv, cur, prev, FIXED, label):
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    pg = ctx.new_page(); pg.clock.set_fixed_time(FIXED); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    srv.dir = prev; pg.goto(srv.url); pg.wait_for_selector("#tabs")
+    # verzonnen geschiedenis in de vorige versie: enkel 13×, heup 7×, thorax 5× (alleen testdata)
+    pg.evaluate("""(() => { const add = (f, n, o) => { for(let i = 0; i < n; i++){ const d = addDays(today(), -(o + i*2)); (S.rt[d] = S.rt[d] || {})['MOB_'+f+'_A'] = 1; } };
+      add('ENKEL', 13, 1); add('HEUP', 7, 2); add('THOR', 5, 30); save(); })()""")
+    ids = "['MOB_ENKEL_A','MOB_HEUP_A','MOB_THOR_A','MOB_ACHTER_A']"
+    old = pg.evaluate(f"(() => {{ const ds = [today(), addDays(today(), -10), addDays(today(), -25)]; return {ids}.map(id => ds.map(d => mobLevel(id, d))); }})()")
+    srv.dir = cur; pg.reload(); pg.wait_for_selector("#tabs")
+    new = pg.evaluate(f"(() => {{ const ds = [today(), addDays(today(), -10), addDays(today(), -25)]; return {ids}.map(id => ds.map(d => mobLevel(id, d))); }})()")
+    ok(old == new and old[0][0] == 2 and old[1][0] == 1, f"{label}: na de upgrade blijven je houdtijden precies gelijk, ook in eerdere weken {new}")
+    ok(pg.evaluate("S.mobLvl.ENKEL.l === 2 && S.mobLvl.HEUP.l === 1 && S.mobLvl.THOR.l === 0 && !mobVraag('HEUP')"), f"{label}: het niveau ligt vast; geen vraag direct na de upgrade")
+    pg.evaluate("(() => { for(let i = 0; i < 6; i++){ const d = addDays(today(), -(40 + i)); (S.rt[d] = S.rt[d] || {}).MOB_HEUP_B = 1; } save(); })()")
+    ok(pg.evaluate("mobLevel('MOB_HEUP_A') === 1 && mobVraag('HEUP')"), f"{label}: na 6 sessies gaat het niet vanzelf omhoog; de app gaat het vragen")
+    pg.evaluate("setPains(today(), {'Kuit L': 5})")
+    ok(not pg.evaluate("mobVraag('HEUP')"), f"{label}: op een dag met pijn van 4 of meer vraagt de app het niet")
+    pg.evaluate("setPains(today(), {})")
+    pg.evaluate("rpStart('MOB_HEUP_A', 'MOB_HEUP_A', today()); rpFinish()"); pg.wait_for_selector("#rp [data-mobja]")
+    ok(pg.evaluate("rtDone(today(), 'MOB_HEUP_A')"), f"{label}: de routine is al geregistreerd terwijl de vraag openstaat")
+    pg.click("#rp [data-mobja]"); pg.wait_for_timeout(150)
+    ok(pg.evaluate("mobLevel('MOB_HEUP_A') === 2 && !mobVraag('HEUP') && JSON.parse(localStorage.getItem('yorick-coach')).mobLvl.HEUP.l === 2"),
+       f"{label}: ja maakt het 10 s langer en wordt bewaard")
+    ok(pg.evaluate("(() => { const y = addDays(today(), -1); return mobLevel('MOB_HEUP_A', y) === Math.min(2, Math.floor(mobCnt('HEUP', y) / 6)) && S.mobLvl.HEUP.h.length === 2; })()"), f"{label}: dagen vóór de overgang tellen zoals vroeger; je keuze staat met datum in de geschiedenis")
+    pg.evaluate("(() => { for(let i = 0; i < 6; i++){ const d = addDays(today(), -(60 + i)); (S.rt[d] = S.rt[d] || {}).MOB_THOR_B = 1; } save(); })()")
+    pg.evaluate("rpStart('MOB_THOR_A', 'MOB_THOR_A', today()); rpFinish()"); pg.wait_for_selector("#rp [data-mobnee]"); pg.click("#rp [data-mobnee]"); pg.wait_for_timeout(150)
+    ok(pg.evaluate("mobLevel('MOB_THOR_A') === 0 && !mobVraag('THOR') && !document.querySelector('#rp.show')"), f"{label}: nog niet laat het zo en vraagt pas over 6 keer opnieuw")
+    ok(not errs, f"{label}: geen JS-fouten {errs[:3]}")
+    ctx.close()
+
+# ---------- v4.67: Herstel en mobiliteit (sinds v4.69 zonder schakelaar) ----------
 def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
     """v4.67 (I1) en v4.68 (I3a): Herstel en mobiliteit achter de schakelaar S.settings.hm, binnen de app (js/hm-host.js)."""
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block")
     pg = ctx.new_page(); pg.clock.set_fixed_time(FIXED); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     srv.dir = prev; pg.goto(srv.url); pg.wait_for_selector("#tabs"); fill_prev(pg)
     srv.dir = cur; pg.goto(srv.url + "?snel=40"); pg.wait_for_selector("#tabs"); pg.wait_for_timeout(300)
-    ok(pg.evaluate("S.settings.hm === false") and store(pg).get("settings", {}).get("hm") in (None, False), f"{label}: na de upgrade staat herstel en mobiliteit uit (migrate vult hm: false aan)")
-    tab(pg, "meer"); pg.wait_for_selector("#s_hm")
-    ok("uit" in pg.inner_text("#s_hm") and pg.locator("#hm_open").count() == 0 and pg.evaluate("document.querySelectorAll('script[src*=\"js/hm/\"]').length === 0 && !document.getElementById('hm') && !document.getElementById('hmcss')"),
-       f"{label}: flag uit, geen ingang en niets van de module geladen")
-    pg.click("#s_hm"); pg.wait_for_selector("#hm_open")
-    ok(store(pg)["settings"]["hm"] is True, f"{label}: schakelaar zet de flag aan")
+    # v4.69 (I5): geen schakelaar meer; de module laadt pas als je hem opent
+    ok(pg.evaluate("document.querySelectorAll('script[src*=\"js/hm/\"]').length === 0 && !document.getElementById('hm') && !document.getElementById('hmcss')"),
+       f"{label}: na de upgrade is niets van de module geladen tot je hem opent")
+    tab(pg, "meer"); pg.wait_for_selector("#hm_open")
+    ok(pg.locator("#s_hm").count() == 0 and (pg.locator("#v6hm").count() == 1 or not pg.evaluate("v6On()")), f"{label}: geen schakelaar meer, wel de ingang in Meer (Weergave en bij Routines)")
     raw = pg.evaluate("localStorage.getItem('yorick-coach')"); keys = pg.evaluate("Object.keys(localStorage).sort()")
     plan0 = pg.evaluate("JSON.stringify(PLAN.routines)")
     pg.click("#hm_open"); pg.wait_for_selector("#hm [data-rt]")
@@ -1076,14 +1106,14 @@ def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
     pg.click("#hm_dicht"); pg.wait_for_timeout(300)
     ok(pg.evaluate("document.getElementById('hm').hidden") and pg.locator("#tabs").is_visible(), f"{label}: terug naar de app sluit het venster")
     ok("Routines los gedaan: Wissel fiets naar lopen" in pg.evaluate("weekText(mondayOf(today()))"), f"{label}: de zondagexport noemt de los gedane routine")
-    tab(pg, "meer"); pg.wait_for_selector("#s_hm"); pg.click("#s_hm"); pg.wait_for_timeout(150)
-    ok(store(pg)["settings"]["hm"] is False and pg.locator("#hm_open").count() == 0, f"{label}: uitzetten haalt de ingang weg")
+    tab(pg, "meer"); pg.wait_for_selector("#v6hm"); pg.click("#v6hm"); pg.wait_for_selector("#hm-view .hm-test")
+    ok(not pg.evaluate("document.getElementById('hm').hidden"), f"{label}: de ingang bij Routines in Meer opent de module")
+    pg.click("#hm_dicht"); pg.wait_for_timeout(150)
     ok(not errs, f"{label}: geen JS-fouten in app en module {errs[:3]}")
     ctx.close()
     if offline:
         c2 = b.new_context(viewport={"width": 390, "height": 844}); p2 = c2.new_page()
         p2.goto(srv.url); p2.wait_for_selector("#tabs"); p2.evaluate("navigator.serviceWorker.ready"); p2.reload(); p2.wait_for_selector("#tabs")
-        p2.evaluate("S.settings.hm = true; save()")
         p2.evaluate("hmOpen()"); p2.wait_for_selector("#hm [data-rt]"); p2.click('#hm [data-tab2="ex"]'); p2.click('#hm [data-ex="birddog"]'); p2.wait_for_selector(".sp")
         p2.click('.sp [data-a="uitleg"]'); p2.wait_for_selector(".vbox video"); p2.wait_for_timeout(1500)
         c2.set_offline(True); p2.reload(); p2.wait_for_selector("#tabs", timeout=8000)
@@ -1123,6 +1153,8 @@ def browser_tests(cur, prev):
         ctxo.close()
         print("Herstel en mobiliteit, testversie (Chromium)")
         hm_checks(b, srv, cur, prev, FIXED, "H&M Chromium", shots=True, offline=True)
+        print("Mobiliteit langer houden (Chromium)")
+        mob_checks(b, srv, cur, prev, FIXED, "I4 Chromium")
         print("Offline (service worker)")
         ctx2 = b.new_context(viewport={"width": 390, "height": 844}); pg2 = ctx2.new_page()
         pg2.goto(srv.url); pg2.wait_for_selector("#tabs"); pg2.evaluate("navigator.serviceWorker.ready"); pg2.reload(); pg2.wait_for_selector(".card")
@@ -1381,6 +1413,7 @@ def browser_tests(cur, prev):
             check_upgrade(wp, before); features(wp, shots=False, v6=True)   # iPhone: Safari-engine met het standaardontwerp
             ok(not werrs, f"geen JS-fouten in WebKit {werrs[:3]}")
             hm_checks(wb, srv, cur, prev, FIXED, "H&M WebKit")
+            mob_checks(wb, srv, cur, prev, FIXED, "I4 WebKit")
             wb.close()
         except Exception as e:
             ok(False, f"WebKit-run: {str(e)[:300]}")
