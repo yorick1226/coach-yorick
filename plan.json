@@ -4769,7 +4769,7 @@
   },
   "MOB_ENKEL_A": {
    "n": "Mobiliteit · Enkel & kuit A",
-   "min": 8,
+   "min": 7,
    "tag": "mob",
    "items": [
     {
@@ -4787,11 +4787,6 @@
      "k": "tibraise",
      "sets": 2,
      "reps": "15×"
-    },
-    {
-     "k": "calfslow",
-     "reps": "10× · 3 s zakken",
-     "side": true
     }
    ]
   },
@@ -4828,7 +4823,7 @@
   },
   "MOB_ENKEL_C": {
    "n": "Mobiliteit · Enkel & kuit C",
-   "min": 9,
+   "min": 7,
    "tag": "mob",
    "items": [
     {
@@ -4839,11 +4834,6 @@
     {
      "k": "shin",
      "sec": 45
-    },
-    {
-     "k": "calfdrop",
-     "reps": "8× gestrekt + 8× gebogen",
-     "side": true
     },
     {
      "k": "deepsq",
