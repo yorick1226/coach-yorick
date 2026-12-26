@@ -1056,7 +1056,21 @@ def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
     z2 = afronden("BRICK_T")
     ok("niet dubbel" in z2 and pg.evaluate("Object.keys(S.rt[today()] || {}).length") == 1 and pg.evaluate(rq) == 1, f"{label}: dezelfde routine nog eens afronden registreert niet dubbel")
     ok("vandaag gedaan" in pg.inner_text('#hm [data-rt="BRICK_T"]'), f"{label}: de lijst toont de routine als gedaan")
-    pg.evaluate("setPains(today(), {'Kuit L': 5})"); pg.evaluate("__hm.render()")
+    # I3b: pijn via de lichaamskaart naar je ochtendcheck (P1a kuit of achilles, P2a enkel = Anders, P3a knie)
+    pq = "S.queue.filter(q => q.kind === 'daily' && q.id === today()).length"
+    pg.click('#hm [data-tab2="pijn"]'); pg.wait_for_selector("#hm-kaart svg")
+    pg.click('#hm [data-pv="achter"]'); pg.click('#hm-kaart .rg[data-r="kuit"][data-s="L"]'); pg.wait_for_selector("#hm [data-pkeuze]")
+    ok(pg.locator("#hm [data-hmscore]").count() == 0, f"{label}: bij het kuitgebied eerst de vraag kuit of achillespees (P1a), nog geen score")
+    pg.click('#hm [data-pkeuze="Kuit"]'); pg.click('#hm [data-hmscore="5"]'); pg.wait_for_timeout(150)
+    d = pg.evaluate("S.daily[today()]")
+    ok(d.get("pains") == {"Kuit L": 5} and d.get("pain") == 5 and pg.evaluate("advice(today()).lvl") == "rood" and pg.evaluate(pq) == 1,
+       f"{label}: pijn uit de kaart komt in je ochtendcheck (Kuit L 5, dag rood, één regel in de wachtrij) {d.get('pains')}")
+    pg.click('#hm [data-pv="voor"]'); pg.click('#hm-kaart .rg[data-r="knie"][data-s="R"]'); pg.click('#hm [data-hmscore="3"]'); pg.wait_for_timeout(100)
+    pg.click('#hm-kaart .rg[data-r="enkel"][data-s="L"]'); pg.click('#hm [data-hmscore="2"]'); pg.wait_for_timeout(100)
+    ok(pg.evaluate("JSON.stringify(S.daily[today()].pains)") == '{"Kuit L":5,"Knie R":3,"Anders":2}', f"{label}: knie wordt Knie L/R (P3a), enkel wordt Anders (P2a)")
+    pg.click('#hm [data-pweg="Knie R"]'); pg.wait_for_timeout(100)
+    ok(pg.evaluate("Object.keys(S.daily[today()].pains).every(k => PAIN_LOCS.includes(k))") and "Knie R" not in pg.evaluate("S.daily[today()].pains") and pg.evaluate(pq) == 1,
+       f"{label}: weghalen werkt, alleen geldige plekken en geen tweede wachtrijregel (de app reageert niet op klikken in de module)")
     st = pg.evaluate("__hm.status('KUIT_NA')")
     ok(st["staat"] == "geblokt" and any("pijn" in x for x in st["hard"]), f"{label}: pijn 4 of hoger in je ochtendcheck blokkeert de kuitroutine {st['hard'][:2]}")
     pg.click("#hm_dicht"); pg.wait_for_timeout(300)

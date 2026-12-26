@@ -1,5 +1,5 @@
 // Cachenummer ophogen bij ELKE release (zie ONDERHOUD.md).
-const CACHE = 'coach-v138';
+const CACHE = 'coach-v139';
 // v4.67/v4.68 (Herstel en mobiliteit, testversie): de code van de module zit in CORE, zodat hij offline werkt. Media (map media/) pas bij eerste gebruik.
 // v4.68: de module draait binnen index.html (js/hm-host.js); hm.html en js/hm/plan-routines.js zijn vervallen, de routines komen uit plan.json.
 const CORE = ['./', 'index.html', 'css/app.css', 'fonts/archivo.woff2', 'js/core.js', 'js/judge.js', 'js/views.js', 'js/v6.js', 'js/insight.js', 'js/coach.js', 'js/dash.js', 'js/checkin.js', 'js/app.js', 'js/hm-host.js', 'plan.json', 'plan.sealed.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'img/logo-mark.png', 'img/alps.jpg',

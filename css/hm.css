@@ -399,3 +399,12 @@ body.hm-open{overflow:hidden}
 .hm .hm-oordeel{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--hair2);background:rgba(255,255,255,.03)}
 .hm .hm-oordeel.geblokt{border-color:rgba(255,170,120,.4)}.hm .hm-oordeel ul{margin:6px 0 0;padding-left:18px}
 .hm .hm-reg[data-ok="1"]{color:var(--moss)}
+/* v4.68 (I3b): pijn melden */
+.hm .hm-pnu{margin:10px 0}.hm .hm-pnu .chips{margin-top:6px}
+.hm .hm-pchip{gap:6px}.hm .hm-pchip.rood,.hm .hm-pscore .chip.rood{border-color:rgba(240,122,122,.5)}
+.hm .hm-pweg{border:0;background:transparent;color:var(--tx2);font-size:14px;min-width:28px;min-height:28px;cursor:pointer}
+.hm .hm-pv{margin:6px 0 4px}
+.hm .hm-kaart{display:flex;justify-content:center;margin:6px 0}
+.hm .hm-pkeuze{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--hair2)}
+.hm .hm-pscore{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.hm .hm-pscore .chip{min-height:44px;justify-content:center}
+.hm .hm-pmsg{margin:8px 0;padding:8px 12px;border-radius:10px;background:rgba(111,191,115,.10);color:var(--tx)}
