@@ -123,7 +123,10 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
     - **I3b** staat ook op main: pijn melden vanuit de lichaamskaart via `setPains` (P1a, P2a, P3a), met een nieuw kniegebied.
     - **ID1b herzien (26 december, Yorick):** copenhagen hoort bij de bestaande krachtcode `CPL` (Copenhagen plank). Er komt geen `CPH`.
     - **B7 in `plan.json` (26 december, Yorick):** `calfslow` is uit MOB_ENKEL_A en `calfdrop` uit MOB_ENKEL_C. Kuitbelasting zit nu alleen in Kuit en achillespees (KUIT_NA), ook op Vandaag.
-    - **Volgende stappen:** I4 (B4b mobLevel) en I5 (de flag weghalen), elk met een apart akkoord.
+    - **I4 en I5** (v4.70.0) zijn op 26 december door Yorick goedgekeurd om te bouwen ("allemaal akkoord"). Op 26 december met akkoord van Yorick op main gezet.
+      - I4 (B4b): houdoefeningen worden pas 10 s langer als je daar na een routine ja op zegt, niet meer vanzelf na 6 keer.
+      - I5: de schakelaar is weg; de ingang staat in Meer bij Routines en onder Weergave.
+    - **Nog open:** een fysio of trainer kijkt de belastingsklassen en de indeling van de lichaamsgebieden na (B3a, B8a). Tot dan meldt de module dat het nog niet is nagekeken.
     - Dit traject staat los van de volgorde R3–R18. Yorick heeft het expliciet gevraagd, dus het gaat voor op die volgorde (`CLAUDE.md`, bij tegenstrijdigheid).
 
 ### R8 — Strava-data-engine (fase 2)

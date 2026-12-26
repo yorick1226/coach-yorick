@@ -108,7 +108,21 @@ function exInfo(it){ const m = (PLAN.mobex||{})[it.k]; return m ? {n:m.n, how:m.
 function diffD(a, b){ return Math.round((parseD(a)-parseD(b))/864e5); }
 function mobHist(){ const h = {}; for(const [dt,x] of Object.entries(S.rt||{})) for(const k of Object.keys(x)){ const m = k.match(/^MOB_([A-Z]+)_[A-C]$/); if(m) (h[m[1]] = h[m[1]]||[]).push(dt); } return h; }
 function mobNext(f, d){ const F = (PLAN.mobFocus||{})[f]; const n = ((mobHist()[f])||[]).filter(t => t < d).length; return F.v[n % F.v.length]; }
-function mobLevel(id, d){ const m = id.match(/^MOB_([A-Z]+)_/); if(!m) return 0; return Math.min(2, Math.floor(((mobHist()[m[1]])||[]).filter(t => t < d).length / 6)); }
+/* v4.70 (I4, besluit B4b): langer houden (+10 s per stap, max. +20 s) alleen na jouw ja, niet meer vanzelf na 6 keer.
+   S.mobLvl[gebied] = {l: niveau 0–2, n: aantal sessies bij je laatste keuze, h: [[datum, niveau], …]}.
+   Vóór de eerste datum in h geldt de oude automatische regel, zodat eerdere weken hetzelfde blijven tellen. */
+const MOB_STAP = 6;
+const mobCnt = (f, d) => ((mobHist()[f]) || []).filter(t => !d || t < d).length;
+function mobLevel(id, d){ const m = id.match(/^MOB_([A-Z]+)_/); if(!m) return 0; d = d || today(); const auto = () => Math.min(2, Math.floor(mobCnt(m[1], d) / MOB_STAP));
+  if(!S.mobLvl) return auto();   // nog niet vastgelegd (zou niet moeten): de oude regel, nooit ineens korter
+  const e = S.mobLvl[m[1]];
+  if(!e || !e.h || !e.h.length) return e ? (e.l || 0) : 0;
+  if(d < e.h[0][0]) return auto();
+  let l = 0; for(const [dt, v] of e.h) if(dt <= d) l = v; return l; }
+/* mag de app het vragen? Na 6 sessies sinds je laatste keuze, onder het maximum, en niet op een dag met pijn van 4 of meer */
+function mobVraag(f, d){ if(!S.mobLvl) return false; const e = S.mobLvl[f] || {l:0, n:0}; return e.l < 2 && mobCnt(f) - (e.n || 0) >= MOB_STAP && ((dailyOf(d || today()).pain) || 0) < 4; }
+function mobKeuze(f, ja){ const L = S.mobLvl || (S.mobLvl = {}); const e = L[f] || (L[f] = {l:0, n:0, h:[]}); e.n = mobCnt(f);
+  if(ja && e.l < 2){ e.l++; e.h = (e.h || []).concat([[today(), e.l]]); } save(); return e.l; }
 function dayItems(d){ return weekItems(weekByStart(mondayOf(d))).filter(i => i.date===d && !isSkipped(i.s.id)); }
 /* kies het mobiliteitsgebied dat vandaag het meest oplevert: hoe lang geleden + wat je gisteren/vandaag/morgen traint */
 function chooseMob(d){ const F = PLAN.mobFocus||{}; const x = S.rt[d]||{};
@@ -222,7 +236,13 @@ function rpClose(){ clearInterval(ui.rpInt); ui.rp = null; $('rp').classList.rem
 function rpFinish(){ const p = ui.rp; setRt(p.date, p.key, true); for(const pt of (p.r.parts||[])) setRt(p.date, pt, true);
   const ss = p.key.includes('@') ? null : (weekItems(weekByStart(mondayOf(p.date))).find(i => i.date===p.date && i.s.rt===p.id) || null);
   if(ss && !(S.done[ss.s.id]||{}).d) setDone(ss.s.id, {d:true, min:String(p.r.min)});
-  beep(); toast(p.r.n+' afgerond ✓'); rpClose(); rerender(); }
+  beep();
+  const f = [p.key].concat(p.r.parts || []).map(k => (k.match(/^MOB_([A-Z]+)_[A-C]$/) || [])[1]).find(x => x && mobVraag(x, p.date));
+  if(f){ const F = (PLAN.mobFocus || {})[f] || {n: f.toLowerCase()}, e = (S.mobLvl || {})[f] || {l:0};
+    $('rp').innerHTML = '<div class="rpask" role="dialog" aria-label="Langer houden?"><h3>'+esc(p.r.n)+' afgerond ✓</h3><p><b>Langer houden bij '+esc(F.n)+'?</b> Je hebt dit gebied '+MOB_STAP+' keer gedaan sinds je laatste keuze. Deed het geen pijn, dan worden de houdoefeningen 10 seconden langer (nu '+(e.l ? '+'+10*e.l+' s' : 'standaard')+').</p>'
+      + '<div class="row"><button class="btn pri" data-mobja="'+f+'">Ja, 10 s langer</button><button class="btn" data-mobnee="'+f+'">Nog niet</button></div><p class="small">Deed het pijn, kies dan "nog niet". Na '+MOB_STAP+' keer vraagt de app het opnieuw.</p></div>';
+    clearInterval(ui.rpInt); return; }
+  toast(p.r.n+' afgerond ✓'); rpClose(); rerender(); }
 function rpRender(){ const p = ui.rp; if(!p) return; const st = p.steps[p.i]; const nx = p.steps[p.i+1];
   const left = p.paused ? p.left : Math.max(0, p.end - Date.now()); const sec = Math.ceil(left/1000);
   const big = p.phase==='reps' ? '<div class="rpbig reps">'+esc(st.reps||'—')+'</div>' : '<div class="rpbig">'+(sec>=60 ? Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0') : sec)+'</div>';

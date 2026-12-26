@@ -807,3 +807,6 @@ html[data-look="amethyst"] .pm.n{border-left-color:var(--line)}
 .kl.g{background:#8CC7A1}.kl.w{background:#E2B25E}.kl.b{background:#E58C8C}.kl.u{border:1px dashed #8E8A9E}
 .dimrow{padding:8px 0;border-top:1px solid var(--line)}.dimrow .v6hd{margin-bottom:2px}.dimrow.hl{background:rgba(165,138,216,.08);border-radius:10px;padding:8px}
 .dimrow .mu{color:var(--mut)}
+
+/* v4.70 (I4): vraag 'langer houden?' na een mobiliteitsroutine */
+#rp .rpask{padding:calc(28px + env(safe-area-inset-top)) 20px 24px;max-width:520px;margin:0 auto}#rp .rpask h3{margin:0 0 12px}#rp .rpask .row{margin:16px 0 10px}
