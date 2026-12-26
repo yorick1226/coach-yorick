@@ -122,7 +122,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
       - de zondagexport noemt los gedane routines.
     - **I3b** staat ook op main: pijn melden vanuit de lichaamskaart via `setPains` (P1a, P2a, P3a), met een nieuw kniegebied.
     - **ID1b herzien (26 december, Yorick):** copenhagen hoort bij de bestaande krachtcode `CPL` (Copenhagen plank). Er komt geen `CPH`.
-    - **Open:** besluit B7 geldt alleen in de module. Moet het ook in `plan.json`? Dan verdwijnt `calfslow` uit MOB_ENKEL_A, ook op Vandaag.
+    - **B7 in `plan.json` (26 december, Yorick):** `calfslow` is uit MOB_ENKEL_A en `calfdrop` uit MOB_ENKEL_C. Kuitbelasting zit nu alleen in Kuit en achillespees (KUIT_NA), ook op Vandaag.
     - **Volgende stappen:** I4 (B4b mobLevel) en I5 (de flag weghalen), elk met een apart akkoord.
     - Dit traject staat los van de volgorde R3–R18. Yorick heeft het expliciet gevraagd, dus het gaat voor op die volgorde (`CLAUDE.md`, bij tegenstrijdigheid).
 
