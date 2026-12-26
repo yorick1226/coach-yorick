@@ -11,7 +11,7 @@
      (afbreken, deels, overslaan of oefenen registreert niets); pijn uit de lichaamskaart gaat via setPains naar je ochtendcheck.
    De modulescripts worden pas geladen als je hem opent; met de schakelaar uit laadt en verandert er niets. */
 
-const HM_V = '4.70.0';
+const HM_V = '4.72.0';
 const HM_JS = ['rig','render2d','oefeningen','bibliotheek','render2c','kaart2','feiten','video4','video43','routines42','voorwaarden421',
   'voortgang421','inhoud42','fiches42','progressie42','beeld4','speler3','besluiten43','data3','hm-app'];
 let hmLaden = null;
@@ -59,6 +59,36 @@ function hmPijn(loc, score){
   setPains(d, p);
   return {ok: true, pains: p, zin: score === 0 ? loc+' weggehaald uit je ochtendcheck van vandaag.' : loc+' '+score+'/10 staat in je ochtendcheck van vandaag.'+(score >= 4 ? ' Vanaf 4 is je dag rood: niet belasten op die plek.' : '')};
 }
+
+/* v4.72 (Yorick, 26 dec): kaart 'Herstel vandaag' op Vandaag.
+   De keuze komt uit de module zelf (V3.advies3), met dezelfde voorwaarden (VW.mag) als overal in de module.
+   Invoer is alleen wat de app echt weet: je plan (gisteren, vandaag, morgen), benen en pijn uit je ochtendcheck.
+   Slaap, spierpijn, weekbelasting, Oura en aandachtspunten geeft de app niet mee; die regels vuren dus niet.
+   De module laadt hiervoor stil na het tekenen van Vandaag (zonder video's). */
+const hmHoofd = L => (L || []).filter(s => s && s.t !== 'rest').sort((a, b) => ((b.min || 0) + (b.km || 0) * 6) - ((a.min || 0) + (a.km || 0) * 6))[0] || null;
+function hmAdvies(d){ if(!window.V3 || !V3.advies3 || !window.VW) return null; d = d || today();
+  const c = hmCtx(d), x = dailyOf(d), p = x.pains || {}, pv = Object.values(p).filter(v => typeof v === 'number');
+  const gemeld = x.rd != null || x.sl != null || x.legs != null || pv.length > 0;
+  const ck = gemeld ? {benen: x.legs, pijn: Math.max(0, x.pain || 0, ...pv), rug: p['Onderrug'] || 0} : null;
+  try { return V3.advies3({vandaag: c.vandaag.filter(s => s.t !== 'rest'), gisteren: hmHoofd(c.gisteren), morgen: hmHoofd(c.morgen), check: ck}, null); }
+  catch(e){ return {fout: String(e && e.message || e)}; } }
+function hmDagHtml(d, a){
+  if(!a) return '<p class="small">Onvoldoende gegevens.</p>';
+  if(a.fout) return '<p class="small">Dit kon de app vandaag niet bepalen ('+esc(a.fout)+'). Open herstel en mobiliteit via Meer.</p>';
+  const wu = new Set(); for(const i of dayItems(d)) for(const k of (wuFor(i.s) || [])) if(k) wu.add(k);
+  const it = (a.items || []).filter(x => x.rt && PLAN.routines && PLAN.routines[x.rt] && !wu.has(x.rt));
+  let h = '<p class="v6hmk"><b>'+esc(a.kop)+'</b></p><p class="small">'+esc(String(a.tekst || '').replace(/^Optioneel, optioneel /, 'Optioneel '))+'</p>';
+  if(it.length) h += '<div class="v6menu v6hmit">'+it.map(x => { const r = PLAN.routines[x.rt], on = rtDone(d, x.rt), kijk = x.modus === 'bekijken';
+      return v6Li('data-hmrt="'+x.rt+'"', on ? '✓' : kijk ? '◎' : '▷', r.n.replace('Mobiliteit · ', 'Mobiliteit '), (r.min ? r.min+' min, ' : '')+(on ? 'vandaag gedaan' : esc(x.wanneer || '')+(x.opt && !/als je wilt/.test(x.wanneer || '') ? ', als je wilt' : '')), kijk ? 'Bekijk' : '▶'); }).join('')+'</div>';
+  if(a.status === 'onbekend') h = '<p class="v6hmk"><b>Eerst je ochtendcheck</b></p><p class="small">Zonder benen en pijn van vandaag stelt herstel en mobiliteit niets extra voor. De warming-up en cooldown bij je training staan hierboven.</p><button class="btn" data-mcheck="'+d+'">Ochtendcheck invullen</button>';
+  return h; }
+function hmDagKaart(d){ setTimeout(() => hmVulDag(d), 0);
+  return '<section class="card v6hmday" id="v6hmday" aria-live="polite"><h3>Herstel vandaag</h3><div id="v6hmday_b">'+(window.V3 && V3.advies3 ? '' : '<p class="small">Even kijken wat vandaag past…</p>')+'</div></section>'; }
+function hmVulDag(d){ const go = () => { const el = document.getElementById('v6hmday_b'); if(el) el.innerHTML = hmDagHtml(d, hmAdvies(d)); };
+  if(!document.getElementById('v6hmday_b')) return;
+  if(window.V3 && V3.advies3) return go();
+  (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => hmLaad().then(go, () => { const el = document.getElementById('v6hmday_b'); if(el) el.innerHTML = '<p class="small">Herstel en mobiliteit kon niet laden. Probeer het later opnieuw via Meer.</p>'; })); }
+function hmOpenRt(id){ hmOpen(); hmLaad().then(() => setTimeout(() => { if(window.__hm && __hm.open) __hm.open(id); }, 0)); }
 
 window.HMAPP = {ctx: hmCtx, registreer: hmRegistreer, pijn: hmPijn, pijnNu: () => Object.assign({}, dailyOf(today()).pains || {}), gedaan: id => rtDone(today(), id), sluit: hmSluit, versie: HM_V};
 

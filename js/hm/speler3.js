@@ -222,6 +222,7 @@ SP.bron = function(){ const k = this.keuze; const el = this.root.querySelector('
 /* animatietijd: in voorbereiding/wissel/rust stilstaand in de beginhouding; tijdens werk loopt de beweging */
 SP.animT = function(){ const p = this.ph(), w = this.w(); if(!this.fig) return 0; const kt = this.fig.kt;
   if(p.ph !== 'work') return kt.start; if(this.rm && !this.rmPlay) return kt.end; return kt.start + this.elapsed() * this.o.tempo; };
+SP.ademSnel = function(){ const w = this.w(); const ex = w.exId && window.EXS[w.exId]; if(!ex) return false; const B = ex.breath === 'ritme' ? [[0,0.4],[0.4,1]] : ex.breath; if(!Array.isArray(B)) return false; return Math.min(...B.map(x => x[1] - x[0])) * w.T < 2.5; };   // T in seconden bij normale snelheid
 SP.breath = function(t){ const w = this.w(); if(!w.exId) return null; const ex = window.EXS[w.exId]; const T = w.T; const u = ((t % T) + T) % T / T;
   const B = ex.breath === 'ritme' ? [[0,0.4,'in'],[0.4,1,'uit']] : ex.breath; if(!B) return {k:'vrij', s:0.5};
   for(const [a, b, k] of B){ if(u >= a && u < b){ const f = (u-a)/(b-a); const e = 0.5 - 0.5*Math.cos(Math.PI*f); return {k, s: k === 'in' ? e : 1-e}; } }
@@ -257,7 +258,12 @@ SP.hint = function(fv, V4, aan){ this.rand(fv, V4); const ov = this.root.querySe
   const pa = ov.querySelector('path[marker-end]'); if(r){ const A = P(r.van), B = P(r.naar), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, k = 22 / L;
     const a0 = [A[0] - dx * k * .2, A[1] - dy * k * .2 - 18], b0 = [B[0] + dx * k, B[1] + dy * k - 18], m = [(a0[0] + b0[0]) / 2 + dy * .25, (a0[1] + b0[1]) / 2 - Math.abs(dx) * .18];
     pa.setAttribute('d', 'M'+a0.map(Math.round)+' Q'+m.map(Math.round)+' '+b0.map(Math.round)); svg.dataset.on = '1'; } else svg.dataset.on = '';
-  const t = ov.querySelector('.fv-hint'); if(h){ if(t.textContent !== h.t) t.textContent = h.t; t.dataset.on = '1'; } else t.dataset.on = ''; ov.dataset.on = '1'; };
+  /* v4.72: de hint volgde de lus van de video en knipperde daardoor elke seconde (Yorick, iPhone). Nu blijft een hint minstens 4 s staan
+     en verdwijnt hij niet tussen twee hints in; de pijl volgt de beweging wel. */
+  const t = ov.querySelector('.fv-hint'), tn = performance.now(), hk = w.k + '|' + (w.side || '');
+  if(!this.hv || this.hv.k !== hk){ this.hv = {k: hk, t: '', sinds: 0}; }
+  if(h && h.t !== this.hv.t && (!this.hv.t || tn - this.hv.sinds >= 4000)){ this.hv.t = h.t; this.hv.sinds = tn; }
+  if(this.hv.t){ if(t.textContent !== this.hv.t) t.textContent = this.hv.t; t.dataset.on = '1'; } else t.dataset.on = ''; ov.dataset.on = '1'; };
 SP.vidTick = function(force){ const fv = this.root.querySelector('.fv'); const V4 = this.vidOn; if(!fv || !V4) return; const p = this.ph(), w = this.w();
   const loopt = p.ph === 'work' && this.running() && (!this.rm || this.rmPlay);
   if(loopt){ const rate = w.mode === 'reps' ? Math.max(0.25, Math.min(2, V4.loopS / this.repDur(w))) : 1; if(Math.abs(fv.playbackRate - rate) > 0.01) fv.playbackRate = rate;
@@ -272,7 +278,7 @@ SP.vidTick = function(force){ const fv = this.root.querySelector('.fv'); const V
   else { this.vw = null; if(!fv.paused) fv.pause(); const doel = p.ph === 'work' && this.rm && !this.rmPlay ? V4.eindS : (p.ph === 'work' ? null : 0); if(doel != null && (force || Math.abs(fv.currentTime - doel) > 0.05)) { try { fv.currentTime = doel; } catch(e){} } }
   this.hint(fv, V4, loopt); };
 SP.drawFig = function(){ if(this.vidOn){ this.vidTick(); return; } if(!this.fig) return; const tn = performance.now(); if(this.lastDraw && tn - this.lastDraw < 31 && this.fig === this.fig2) return; this.lastDraw = tn; const t = this.animT(); this.fig.render(t); const b = this.breath(t); const orb = this.root.querySelector('.sp-orb');
-  if(orb){ if(!b || this.ph().ph !== 'work'){ orb.hidden = true; } else { orb.hidden = false; orb.style.setProperty('--s', (0.55 + 0.45*b.s).toFixed(3)); orb.dataset.k = b.k; orb.querySelector('b').textContent = {in:'in', uit:'uit', houd:'houd', vrij:'rustig'}[b.k]; } } };
+  if(orb){ if(!b || this.ph().ph !== 'work'){ orb.hidden = true; } else { orb.hidden = false; /* v4.72: korter dan 2,5 s per fase is niet te lezen (Yorick, iPhone): dan een vaste tekst en geen pulserende cirkel */ if(this.ademSnel()){ orb.style.setProperty('--s', '0.8'); orb.dataset.k = 'vrij'; orb.querySelector('b').textContent = 'rustig ademen'; } else { orb.style.setProperty('--s', (0.55 + 0.45*b.s).toFixed(3)); orb.dataset.k = b.k; orb.querySelector('b').textContent = {in:'in', uit:'uit', houd:'houd', vrij:'rustig'}[b.k]; } } } };
 
 /* ---------- opbouw ---------- */
 SP.mount = function(){ const r = this.root; r.classList.add('sp'); if(r.tagName !== 'MAIN'){ r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', 'Routinespeler: '+this.rt.n); }

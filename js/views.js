@@ -55,7 +55,7 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
   if(s.zwo && !skip) quick.push('<button class="btn sm" data-zwo="'+s.id+'">⬇ Zwift-bestand</button>');
   if(!top && s.rt && !skip) quick.push('<button class="btn sm pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">▶ Start routine</button>');
   if(quick.length) h += '<div class="row">'+quick.join('')+'</div>';
-  const wc = !skip && wuFor(s); if(wc) h += '<div class="rtchips">'+rtChip(wc[0], wc[0]+'@'+s.id, it.date, 'Warming-up')+(wc[1] ? rtChip(wc[1], wc[1]+'@'+s.id, it.date, 'Cooldown') : '')+'</div>';
+  const wc = !skip && !(opt && opt.bodyOnly && opt.hero) && wuFor(s); if(wc) h += '<div class="rtchips">'+rtChip(wc[0], wc[0]+'@'+s.id, it.date, 'Warming-up')+(wc[1] ? rtChip(wc[1], wc[1]+'@'+s.id, it.date, 'Cooldown') : '')+'</div>';
   if(!skip && hasEx(s) && backPain(it.date) >= 4){ const has = c => sessEx(s).some(e => cOf(s.id, e)===c && !S.swaps[s.id+'|'+e.c]);
     if(has('RDL') || has('SQ')) h += '<div class="banner oranje" style="margin:8px 0 0;padding:6px 10px;font-size:14px">Onderrug ≥4 vandaag. <button class="btn sm" data-backswap="'+s.id+'">Rugvriendelijk wisselen</button><div class="small">RDL → hip thrust, squat → leg press. Zelf terug te zetten in de logger.</div></div>'; }
   {
@@ -302,6 +302,7 @@ function rToday(){
     h += '<div class="restday" id="restday"><b>Rustdag</b><div class="small">Herstel is training: dit is wanneer je sterker wordt. Routines staan hieronder.'+(nx ? '<br>Volgende training: '+fmtDay(nx[0])+', '+esc(nx[1].title)+'.' : '')+'</div></div>'; }
   { const vd = v6 ? v6Day(d, items, m) : null; if(vd) h += vd; else for(const it of items) h += sessCard(it, m, {hero:true}); }
   for(const a of m.extra.filter(x => x.date===d)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';
+  if(v6 && isT && w) h += hmDagKaart(d);   /* v4.72: herstel en mobiliteit van vandaag (js/hm-host.js) */
   h += '</div>';
   if(v6 && !wide) h += chk;
   if(v6 && nr) h += '<div class="hchips">'+nr+'</div>';
