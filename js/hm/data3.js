@@ -67,11 +67,13 @@ const ROUT = Object.assign({}, R2, {
     doel:'Schouders en bovenrug klaar voor bovenhands werk.', waarom:'Voorstel. Nu staat er geen zwemsessie in je plan, dus deze routine komt pas in beeld als die er komt.', voorstel:true}
 });
 /* routines uit je plan omzetten naar het spelerformaat (herhalingen als getal; tekst blijft als aanwijzing) */
-for(const [id, r] of Object.entries(window.PLAN_ROUT||{})){ if(ROUT[id]) continue;
+/* v4.67 (I3): je plan is de bron. Staat een routine in plan.json, dan komen naam en samenstelling daaruit; de module voegt alleen eigen uitleg toe (soort, doel, waarom). */
+for(const [id, r] of Object.entries(window.PLAN_ROUT||{})){ const eigen = ROUT[id] ? Object.assign({}, ROUT[id]) : null;
   const its = []; for(const x of (r.items||[])){ if(x.k === 'askip'){ const welke = /hakken/i.test(x.reps) || !/A-skip/.test(x.reps) ? ['drill_a','drill_b','drill_hb'] : ['drill_a','drill_b'];
       for(const d of welke) its.push({k:d, n:{drill_a:'A-skip', drill_b:'B-skip', drill_hb:'Hakken-billen'}[d], sets:2, sec:10, reps:'2 × 20 m', gesplitst:true}); } else its.push(x); }
-  ROUT[id] = {id, n:r.n, soort:r.tag, plan:true, opgegeven:r.min, note:r.note, gesplitst: its.some(x => x.gesplitst), items:its.map(x => { const m = String(x.reps||'').match(/(\d+)/); const o = {k:x.k, n:x.n, sets:x.sets, side:x.side, rest:x.rest, cue:x.cue};
-      if(x.sec) o.sec = x.sec; else if(m) o.reps = +m[1]; else o.sec = 30; if(x.reps && !/^\d+×?$/.test(String(x.reps).trim())) o.restTxt = String(x.reps); if(x.gesplitst) o.restTxt = '20 m'; return o; })}; }
+  ROUT[id] = {id, n:r.n, soort:r.tag, plan:!eigen, opgegeven:r.min, note:r.note, gesplitst: its.some(x => x.gesplitst), items:its.map(x => { const m = String(x.reps||'').match(/(\d+)/); const o = {k:x.k, n:x.n, sets:x.sets, side:x.side, rest:x.rest, cue:x.cue};
+      if(x.sec) o.sec = x.sec; else if(m) o.reps = +m[1]; else o.sec = 30; if(x.reps && !/^\d+×?$/.test(String(x.reps).trim())) o.restTxt = String(x.reps); if(x.gesplitst) o.restTxt = '20 m'; return o; })};
+  if(eigen){ const c = ROUT[id]; ROUT[id] = Object.assign(eigen, {n:c.n, items:c.items, opgegeven:c.opgegeven, note:c.note || eigen.note, gesplitst:c.gesplitst, uitPlan:true}); } }
 for(const [k, r] of Object.entries(ROUT)) if(!r.id) r.id = k;
 /* duur altijd uit de samenstelling (zelfde berekening als de speler) */
 const duurMin = (rt, tempo) => window.SPELER_DUUR ? Math.max(1, Math.round(window.SPELER_DUUR(rt, tempo)/60)) : null;

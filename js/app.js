@@ -180,7 +180,7 @@ document.addEventListener('click', ev => {
       for(const k of Object.keys(was)) if(num(S.settings[k]) && S.settings[k] !== was[k]) thrConfirm(k, 'zelf ingevuld', S.settings[k]);   /* v4.66.5: zelf ingevuld = bevestigd */ S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim();
       S.settings.sheetV = null; S.settings.sheetPost = false; S.settings.syncErr = ''; const hk = $('s_hrkey') ? hrKeyClean($('s_hrkey').value) : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
       if(hkNew) loadData().then(() => { toast(PLANSRC.st==='versleuteld' && HRSTATE.st!=='ok' ? 'Schema geopend met je sleutel' : HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : PLANSRC.why ? 'Schema: '+PLANSRC.why : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
-    case 'hm_open': location.href = 'hm.html'; return;
+    case 'hm_open': hmOpen(); return;
     case 's_hm': { S.settings.hm = !S.settings.hm; save(); toast(S.settings.hm ? 'Testversie herstel en mobiliteit aan' : 'Testversie uit'); rerender(); return; }
     case 's_look': { S.settings.look = v6On() ? 'classic' : 'amethyst'; save(); applyLook(); toast(v6On() ? 'Nieuw ontwerp aan' : 'Oude ontwerp terug'); rerender(); return; }
     case 's_sync': if(!S.settings.sheetUrl){ toast('Vul eerst je Google Sheet-URL in'); return; }

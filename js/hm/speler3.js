@@ -394,6 +394,8 @@ SP.coachZin = function(r){ if(!r.naarCoach) return r.status === 'oefenmodus' ? '
   const d = [r.voltooid+' van '+r.totaal+' stappen voltooid']; if(r.deels) d.push(r.deels+' deels'); if(r.overgeslagen) d.push(r.overgeslagen+' overgeslagen'); if(r.nietGestart) d.push(r.nietGestart+' niet gestart');
   return r.naam+': '+KOP[r.status].toLowerCase()+(r.gestoptBij ? ' bij stap '+r.gestoptBij : '')+(r.gestoptDoor === 'pijn' ? ' wegens pijn' : '')+'. '+d.join(', ')+'. ±'+String(r.actiefMin).replace('.', ',')+' min actief'+(r.redenen.length ? '. Redenen: '+r.redenen.map(x => x === 'pijn-gebied' ? 'overgeslagen omdat het hetzelfde gebied als de pijn belast' : x).join(', ') : '')+(r.gevoel ? '. Gevoel: '+r.gevoel : '')+(r.naPijn ? '. Zelf gestart nadat eerder vandaag pijn was gemeld' : '')+'.'; };
 SP.paintDone = function(){ const ov = this.root.querySelector('.sp-ov'); const r = this.result();
+  /* I3a: in de app registreert de brug (onKlaar) één keer, zodra het einde bereikt is; de uitkomst staat hieronder */
+  if(this.o.onKlaar && !this._reg) this._reg = this.o.onKlaar(r) || {ok:false, zin:''};
   const lbl = {voltooid:'voltooid', deels:'deels', overgeslagen:'overgeslagen', 'niet gestart':'niet gestart'};
   const lijst = this.W.map((w, i) => '<li class="st-'+r.stappen[i].replace(' ', '-')+'"><span>'+esc(w.name)+(w.side ? ' · '+SIDE[w.side].toLowerCase() : '')+(w.sets > 1 ? ' · set '+w.set : '')+'</span><b>'+lbl[r.stappen[i]]+'</b></li>').join('');
   ov.dataset.k = 'done'; ov.hidden = false;
@@ -402,8 +404,8 @@ SP.paintDone = function(){ const ov = this.root.querySelector('.sp-ov'); const r
    + '<details class="stl"><summary>Per stap</summary><ul>'+lijst+'</ul></details>'
    + (r.status === 'oefenmodus' ? '' : '<p class="q">Hoe voelde het?</p><div class="chips">'+['soepel','normaal','stijf','pijnlijk'].map(v => '<button class="chip" data-a="gevoel" data-v="'+v+'" aria-pressed="'+(this.gevoel === v)+'">'+v+'</button>').join('')+'</div>')
    + (this.gevoel === 'pijnlijk' || r.gestoptDoor === 'pijn' || r.redenen.includes('pijn') ? '<p class="warn">Bij pijn die blijft of erger wordt: laat het beoordelen. Herstel en mobiliteit stelt vandaag niets meer voor; bij je volgende ochtendcheck beslist je pijnscore weer.</p>' : '')
-   + '<p class="coach"><span>Voor je coach</span>'+esc(this.coachZin(r))+'</p>'
-   + '<p class="mut">Prototype: er wordt niets opgeslagen.</p><button class="btn pri wide" data-a="weg">Sluiten</button></div>';
+   + (this._reg ? '<p class="coach hm-reg" data-ok="'+(this._reg.ok ? 1 : 0)+'">'+esc(this._reg.zin)+'</p>' : '<p class="coach"><span>Voor je coach</span>'+esc(this.coachZin(r))+'</p><p class="mut">Prototype: er wordt niets opgeslagen.</p>')
+   + '<button class="btn pri wide" data-a="weg">Sluiten</button></div>';
   if(!this._top){ this._top = true; const el = ov.querySelector('.sum') || ov; requestAnimationFrame(() => { el.scrollTop = 0; ov.scrollTop = 0; }); } };
 
 /* ---------- vensters tekenen ---------- */

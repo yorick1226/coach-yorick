@@ -169,7 +169,10 @@ function weekText(start){
         for(const it of weekItems(w).filter(z => z.date===dd)){ if(it.s.rt){ mp++; if(x[it.s.rt]) md++; } const wc = wuFor(it.s); if(wc && (S.done[it.s.id]||{}).d){ wp++; if(x[wc[0]+'@'+it.s.id]) wd++; } }
         rec += Object.keys(x).filter(k => /^(REC|X_)/.test(k)).length; }
       { const sw = staticWeek(start), g = PLAN.staticGoal||{}; if(Object.keys(g).length) L.push('- Statisch rekken (min/kant, doel '+Object.values(g)[0]+'): '+Object.keys(g).map(t => t+' '+fmtN(sw[t]||0)).join(', ')); }
-      if(rp || mp) L.push('- Routines (vaste momenten): rug '+rd+'/'+rp+' · mobiliteit '+md+'/'+mp+' · warming-ups '+wd+'/'+wp+' (bij afgevinkte trainingen) · herstel '+rec+'×'); }
+      if(rp || mp) L.push('- Routines (vaste momenten): rug '+rd+'/'+rp+' · mobiliteit '+md+'/'+mp+' · warming-ups '+wd+'/'+wp+' (bij afgevinkte trainingen) · herstel '+rec+'×');
+      /* v4.68 (I3a): routines die je los deed (o.a. vanuit Herstel en mobiliteit), buiten de vaste momenten hierboven */
+      { const los = {}; for(let i=0;i<7;i++){ const dd = addDays(start,i); for(const k of Object.keys(S.rt[dd]||{})){ if(k.includes('@') || /^(MOB|RUG|REC|X_)/.test(k) || !RT()[k]) continue; los[k] = (los[k]||0) + 1; } }
+        if(Object.keys(los).length) L.push('- Routines los gedaan: '+Object.entries(los).map(([k, n]) => RT()[k].n+(n > 1 ? ' '+n+'×' : '')).join(', ')); } }
     if(st.rd.length||st.sl.length) L.push('- Oura gem.: readiness '+(avg(st.rd)??'–')+', slaap '+(avg(st.sl)??'–'));
     const cf = availConflicts(weekByStart(addDays(start,7))||{id:''}); if(cf.length) L.push('- Conflicten volgende week: '+cf.join(' '));
     L.push(''); }
