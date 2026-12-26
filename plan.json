@@ -5094,6 +5094,266 @@
      "reps": "8× rustig"
     }
    ]
+  },
+  "WU_BERG2": {
+   "n": "Warming-up berg",
+   "min": 4,
+   "tag": "wu",
+   "items": [
+    {
+     "k": "anklerock",
+     "reps": "10×",
+     "side": true
+    },
+    {
+     "k": "lungerot",
+     "reps": "4×",
+     "side": true
+    },
+    {
+     "k": "stepdown",
+     "reps": "6×",
+     "side": true
+    },
+    {
+     "k": "drill_a",
+     "sets": 2,
+     "sec": 20,
+     "rest": 15
+    }
+   ]
+  },
+  "NA_DUUR": {
+   "n": "Na de duurloop",
+   "min": 3,
+   "tag": "cd",
+   "items": [
+    {
+     "k": "couch",
+     "sec": 40,
+     "side": true
+    },
+    {
+     "k": "openbook",
+     "reps": "5×",
+     "side": true
+    },
+    {
+     "k": "9090",
+     "reps": "6×"
+    }
+   ]
+  },
+  "KRACHT_ON": {
+   "n": "Voor kracht onderlichaam",
+   "min": 3,
+   "tag": "wu",
+   "items": [
+    {
+     "k": "anklerock",
+     "reps": "8×",
+     "side": true
+    },
+    {
+     "k": "wgs",
+     "reps": "3×",
+     "side": true
+    },
+    {
+     "k": "deadbug",
+     "reps": "8×"
+    }
+   ]
+  },
+  "KUIT_NA": {
+   "n": "Kuit en achillespees",
+   "min": 6,
+   "tag": "mob",
+   "items": [
+    {
+     "k": "anklerock",
+     "reps": "8×",
+     "side": true
+    },
+    {
+     "k": "calfslow",
+     "sets": 2,
+     "reps": "10×",
+     "side": true,
+     "rest": 45
+    }
+   ]
+  },
+  "AVOND": {
+   "n": "Avond, rustig",
+   "min": 3,
+   "tag": "rec",
+   "items": [
+    {
+     "k": "openbook",
+     "reps": "5×",
+     "side": true
+    },
+    {
+     "k": "couch",
+     "sec": 40,
+     "side": true
+    }
+   ]
+  },
+  "ONDH_RUST": {
+   "n": "Onderhoud, rustige week",
+   "min": 11,
+   "tag": "mob",
+   "items": [
+    {
+     "k": "anklerock",
+     "reps": "10×",
+     "side": true
+    },
+    {
+     "k": "hfreach",
+     "sec": 30,
+     "side": true
+    },
+    {
+     "k": "wgs",
+     "reps": "4×",
+     "side": true
+    },
+    {
+     "k": "calfslow",
+     "sets": 2,
+     "reps": "10×",
+     "side": true,
+     "rest": 45
+    },
+    {
+     "k": "sideplank",
+     "sets": 3,
+     "sec": 10,
+     "side": true,
+     "rest": 10
+    },
+    {
+     "k": "birddog",
+     "reps": "6×",
+     "side": true
+    }
+   ]
+  },
+  "ONDH_DRUK": {
+   "n": "Onderhoud, drukke week",
+   "min": 2,
+   "tag": "mob",
+   "items": [
+    {
+     "k": "anklerock",
+     "reps": "10×",
+     "side": true
+    },
+    {
+     "k": "lungerot",
+     "reps": "4×",
+     "side": true
+    }
+   ]
+  },
+  "ONDH_TAPER": {
+   "n": "Onderhoud, taper",
+   "min": 5,
+   "tag": "mob",
+   "items": [
+    {
+     "k": "anklerock",
+     "reps": "10×",
+     "side": true
+    },
+    {
+     "k": "legswing",
+     "reps": "10×",
+     "side": true
+    },
+    {
+     "k": "hfreach",
+     "sec": 30,
+     "side": true
+    },
+    {
+     "k": "wallcalf",
+     "sec": 30,
+     "side": true
+    },
+    {
+     "k": "catcow",
+     "reps": "8×"
+    }
+   ]
+  },
+  "NA_FIETS": {
+   "n": "Na een lange rit",
+   "min": 4,
+   "tag": "cd",
+   "items": [
+    {
+     "k": "couch",
+     "sec": 40,
+     "side": true
+    },
+    {
+     "k": "openbook",
+     "reps": "5×",
+     "side": true
+    },
+    {
+     "k": "chintuck",
+     "n": "Kin intrekken en nek draaien",
+     "sec": 40
+    }
+   ]
+  },
+  "BRICK_T": {
+   "n": "Wissel fiets naar lopen",
+   "min": 2,
+   "tag": "wu",
+   "items": [
+    {
+     "k": "legswing",
+     "reps": "8×",
+     "side": true
+    },
+    {
+     "k": "anklerock",
+     "reps": "6×",
+     "side": true
+    }
+   ]
+  },
+  "ZWEM_DROOG": {
+   "n": "Droge warming-up zwemmen",
+   "min": 3,
+   "tag": "wu",
+   "items": [
+    {
+     "k": "shcar",
+     "reps": "3×",
+     "side": true
+    },
+    {
+     "k": "wallslide",
+     "reps": "8×"
+    },
+    {
+     "k": "bander",
+     "reps": "10×",
+     "side": true
+    },
+    {
+     "k": "sidereach",
+     "sec": 20,
+     "side": true
+    }
+   ]
   }
  },
  "dailyRoutines": [
@@ -5734,6 +5994,110 @@
     "Op je rug, knieën gebogen, buik licht aangespannen.",
     "Schuif één hiel langzaam weg tot het been gestrekt is en terug.",
     "Onderrug blijft stil."
+   ]
+  },
+  "stepdown": {
+   "n": "Excentrische step-down",
+   "how": [
+    "Afdalen vraagt excentrische kracht van de quadriceps; ontbreekt nu volledig."
+   ]
+  },
+  "calfbent": {
+   "n": "Kuitheffing met gebogen knie",
+   "how": [
+    "Soleus draagt veel van de belasting bij hardlopen; er is nu alleen een stretch."
+   ]
+  },
+  "bandevert": {
+   "n": "Enkel naar buiten tegen een band",
+   "how": [
+    "Aanvulling op balans voor trail en ongelijke grond."
+   ]
+  },
+  "shortfoot": {
+   "n": "Voetboog opbouwen (short foot)",
+   "how": [
+    "Er is geen enkele oefening voor de voetspieren."
+   ]
+  },
+  "sidelegab": {
+   "n": "Been zijwaarts heffen in zijlig",
+   "how": [
+    "Zijkant van de heup naast de clamshell; nuttig voor kniecontrole bij afdalen."
+   ]
+  },
+  "slbridge": {
+   "n": "Glute bridge op één been",
+   "how": [
+    "Overgang van activatie naar echte belasting."
+   ]
+  },
+  "chintuck": {
+   "n": "Kin intrekken en nekrotatie",
+   "how": [
+    "Uren in fietshouding; er is niets voor de nek."
+   ]
+  },
+  "wrist": {
+   "n": "Polsen voorbereiden (rocks)",
+   "how": [
+    "Burpees, wall balls en steunen bij Hyrox; er is niets voor de polsen."
+   ]
+  },
+  "hikestep": {
+   "n": "Trapwandelen met stok, rustig",
+   "how": [
+    "Specifiek voor de berg: ritme en stokgebruik. Hoort eerder bij training dan bij mobiliteit."
+   ]
+  },
+  "drill_a": {
+   "n": "A-skip",
+   "how": [
+    "Huppel licht vooruit op de voorvoet.",
+    "Knie om de beurt tot heuphoogte, voet landt onder je heup.",
+    "Armen tegengesteld, romp lang, kort grondcontact."
+   ]
+  },
+  "drill_b": {
+   "n": "B-skip",
+   "how": [
+    "Begin als een A-skip: knie omhoog.",
+    "Zwaai het onderbeen naar voren uit.",
+    "Trek de voet actief terug en zet hem onder je heup neer."
+   ]
+  },
+  "drill_hb": {
+   "n": "Hakken-billen",
+   "how": [
+    "Jog rustig vooruit met kleine passen.",
+    "Hak snel richting bil, knie wijst naar beneden.",
+    "Licht op de voorvoet, hoog tempo, weinig afstand."
+   ]
+  },
+  "bander": {
+   "n": "Buitenwaartse rotatie met band",
+   "how": [
+    "Zwemmen en bovenhands werk vragen veel van de rotatorcuff. Niets in je bibliotheek activeert die gericht."
+   ]
+  },
+  "streamline": {
+   "n": "Gestrekte armen boven het hoofd tegen de muur",
+   "how": [
+    "Overhead-bereik zonder holle rug: de houding van de afzet en het glijden. Wall slides komen in de buurt, maar trainen het eindbereik niet."
+   ]
+  },
+  "zitenkel": {
+   "n": "Op de hielen zitten, voetrug lang",
+   "how": [
+    "Een gestrekte voet helpt de beenslag. Zit al als scheenstretch (shin) in je bibliotheek: dus geen nieuwe oefening, alleen het label zwemmen erbij."
+   ]
+  },
+  "lungerot": {
+   "n": "Staande uitvalspas met rotatie",
+   "how": [
+    "Grote stap naar voren, achterste knie net boven de grond of iets hoger, romp rechtop.",
+    "Handen in elkaar voor je borst. Draai je borstkas rustig naar de kant van je voorste been en kijk mee.",
+    "Terug naar het midden en de achterste heup iets naar voren duwen. Na de herhalingen de andere kant."
    ]
   }
  },

@@ -1,8 +1,9 @@
 // Cachenummer ophogen bij ELKE release (zie ONDERHOUD.md).
-const CACHE = 'coach-v137';
-// v4.67 (Herstel en mobiliteit, testversie): ook de code van hm.html zit in CORE, zodat de module offline werkt. Media (map media/) pas bij eerste gebruik.
-const CORE = ['./', 'index.html', 'css/app.css', 'fonts/archivo.woff2', 'js/core.js', 'js/judge.js', 'js/views.js', 'js/v6.js', 'js/insight.js', 'js/coach.js', 'js/dash.js', 'js/checkin.js', 'js/app.js', 'plan.json', 'plan.sealed.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'img/logo-mark.png', 'img/alps.jpg',
-  'hm.html', 'css/hm.css', 'js/hm/rig.js', 'js/hm/render2d.js', 'js/hm/oefeningen.js', 'js/hm/bibliotheek.js', 'js/hm/render2c.js', 'js/hm/kaart2.js', 'js/hm/feiten.js', 'js/hm/video4.js', 'js/hm/video43.js', 'js/hm/routines42.js', 'js/hm/voorwaarden421.js', 'js/hm/voortgang421.js', 'js/hm/inhoud42.js', 'js/hm/fiches42.js', 'js/hm/progressie42.js', 'js/hm/beeld4.js', 'js/hm/speler3.js', 'js/hm/plan-routines.js', 'js/hm/besluiten43.js', 'js/hm/data3.js', 'js/hm/hm-app.js'];
+const CACHE = 'coach-v138';
+// v4.67/v4.68 (Herstel en mobiliteit, testversie): de code van de module zit in CORE, zodat hij offline werkt. Media (map media/) pas bij eerste gebruik.
+// v4.68: de module draait binnen index.html (js/hm-host.js); hm.html en js/hm/plan-routines.js zijn vervallen, de routines komen uit plan.json.
+const CORE = ['./', 'index.html', 'css/app.css', 'fonts/archivo.woff2', 'js/core.js', 'js/judge.js', 'js/views.js', 'js/v6.js', 'js/insight.js', 'js/coach.js', 'js/dash.js', 'js/checkin.js', 'js/app.js', 'js/hm-host.js', 'plan.json', 'plan.sealed.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'img/logo-mark.png', 'img/alps.jpg',
+  'css/hm.css', 'js/hm/rig.js', 'js/hm/render2d.js', 'js/hm/oefeningen.js', 'js/hm/bibliotheek.js', 'js/hm/render2c.js', 'js/hm/kaart2.js', 'js/hm/feiten.js', 'js/hm/video4.js', 'js/hm/video43.js', 'js/hm/routines42.js', 'js/hm/voorwaarden421.js', 'js/hm/voortgang421.js', 'js/hm/inhoud42.js', 'js/hm/fiches42.js', 'js/hm/progressie42.js', 'js/hm/beeld4.js', 'js/hm/speler3.js', 'js/hm/besluiten43.js', 'js/hm/data3.js', 'js/hm/hm-app.js'];
 
 self.addEventListener('install', e => {
   // cache: 'reload' → nooit uit de browsercache (GitHub Pages: max-age 10 min), anders kan een nieuwe versie oude bestanden opslaan

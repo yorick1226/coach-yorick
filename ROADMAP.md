@@ -113,8 +113,16 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
   - **Stand 26 december 2026 (in opdracht van Yorick):**
     - De integratie verloopt in stappen I0–I5 (`proto/v43/OPLEVERING-V4.3.2.md`).
     - I0 is afgerond: pijnkoppeling en id's, besluiten in `proto/v43/INTEGRATIE-I0.md`.
-    - I1 is gebouwd op de dev-branch en nog niet op main: v4.67.0, testversie achter `S.settings.hm`, standaard uit. Het schrijft niets in de opslag en registreert niets.
-    - I3 (koppeling met plan, ochtendcheck, pijn en historie) raakt R9 en R15 en komt pas na een apart akkoord van Yorick.
+    - I1 staat live (v4.67.0, main `6e9a603`): testversie achter `S.settings.hm`, standaard uit. Het schrijft niets in de opslag en registreert niets.
+    - I2 (Yorick test op zijn iPhone) is nog niet gedaan.
+    - I3 is op 26 december goedgekeurd en gesplitst. **I3a** staat op de dev-branch, niet op main (v4.68.0):
+      - de module draait binnen de app en de routines komen uit `plan.json` (11 nieuw, 16 nieuwe `mobex`);
+      - de goedgekeurde regels krijgen je echte dag als invoer;
+      - een afgeronde routine telt één keer als gedaan (`S.rt`, Sheet);
+      - de zondagexport noemt los gedane routines.
+      I3a gaat pas naar main na I2 en een apart akkoord.
+    - **I3b**, pijn melden vanuit de lichaamskaart via `setPains` (P1a, P2a, P3a), is nog niet gebouwd.
+    - **Open punt bij ID1b:** `CPL` (Copenhagen plank) bestaat al in `exercises`. De nieuwe code `CPH` uit I0 zou daar een dubbele van zijn. Daarom is `CPH` niet toegevoegd; Yorick beslist.
     - Dit traject staat los van de volgorde R3–R18. Yorick heeft het expliciet gevraagd, dus het gaat voor op die volgorde (`CLAUDE.md`, bij tegenstrijdigheid).
 
 ### R8 — Strava-data-engine (fase 2)
