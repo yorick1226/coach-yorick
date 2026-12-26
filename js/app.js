@@ -122,6 +122,8 @@ document.addEventListener('click', ev => {
   if(ds.asplan){ const n = logAsPlanned(ui.sid, ds.asplan==='*' ? null : ds.asplan); if(ds.asplan==='*' && n) setDone(ui.sid, {d:true}); toast(n ? n+' sets gelogd zoals voorgesteld' : 'Niets open'); rerender(); return; }
   if(ds.unplan){ for(const x of S.sets) if(x.pl===ds.unplan && !x.del){ x.del = true; enqueue('set', x.id, x.date, x); } ui.lastPlan = null; save(); toast('Ongedaan gemaakt'); rerender(); return; }
   if(ds.settp){ thrConfirm('tpace', 'wedstrijd', Number(ds.settp)); toast('Drempel '+fmtPace(Number(ds.settp))+'/km bevestigd'); rerender(); return; }
+  if(ds.thrprop){ thrConfirm(ds.thrprop, 'trend uit trainingen', Number(ds.v)); toast('Overgenomen'); rerender(); return; }
+  if(ds.thrskip){ S.settings.thrSkip = Object.assign({}, S.settings.thrSkip, {[ds.thrskip]: Number(ds.v)}); save(); toast('Ik vraag het weer als de trend verder verandert'); rerender(); return; }
   if(ds.throk){ const e = thrConfirm(ds.throk, ds.m); toast(e ? 'Bevestigd' : 'Geen waarde om te bevestigen'); rerender(); return; }
   if(ds.skiptp){ S.settings.tpSkip = Number(ds.skiptp); save(); rerender(); return; }
   if(ds.raddrow){ ui.xrows[ds.raddrow] = (ui.xrows[ds.raddrow]||0) + 1; rerender(); return; }

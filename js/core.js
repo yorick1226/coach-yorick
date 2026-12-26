@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.70.0';
+const APP_VERSION = '4.71.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -134,7 +134,7 @@ const STRAVA_LIVE = KEY+'.strava';
 /* v4.69.0 (R8): velden die het Sheet-script per run en rit toevoegt (details en afgeleide waarden uit de streams; geen ruwe streams).
    mx max HF · cad cadans (spm) · wn gewogen vermogen · re Relative Effort · kcal · wt wedstrijdtype · spl km-splits [m, sec, hf, Δhoogte]
    be beste prestaties [naam, sec, m] · dv {hz: sec per 5 bpm, pz: sec per 25 W, ef, dec} · dec HF-drift % · det/str = opgehaald */
-const R8F = ['mx','cad','wn','re','kcal','wt','spl','be','dv','dec','det','str','race'];
+const R8F = ['mx','cad','wn','re','kcal','wt','spl','be','dv','dec','det','str','strv','race'];
 /* beste prestaties uit Strava (per activiteit) → records per afstand van de app */
 const BE_MAP = {'1k':'1 km', '1 mile':'1 mijl', '5k':'5 km', '10k':'10 km', '15k':'15 km', 'half-marathon':'21,1 km', '30k':'30 km', 'marathon':'42,2 km', '50k':'50 km'};
 function beBest(){ const by = {};
@@ -147,6 +147,34 @@ const HRZ = [[0, 0.85], [0.85, 0.90], [0.90, 0.95], [0.95, 1.00], [1.00, 9]];
 function hrZones(a){ const hz = a && a.dv && a.dv.hz; if(!hz) return null; const t = thrState('lthr'); if(t.st !== 'bevestigd') return null;
   const z = [0,0,0,0,0]; for(const [b, sec] of Object.entries(hz)){ const mid = (Number(b) + 2.5) / t.v; const i = HRZ.findIndex(([lo, hi]) => mid >= lo && mid < hi); if(i >= 0) z[i] += sec; }
   return {z, lthr: t.v, tot: z.reduce((p, q) => p+q, 0)}; }
+/* v4.71.0 (R8b): tijd in zones als balk; alleen met streams én bevestigde LTHR, anders een eerlijke regel */
+function zonesHtml(a){ if(!a || !a.dv || !a.dv.hz) return '';
+  const z = hrZones(a); if(!z) return '<div class="small" data-zones="0">Tijd in zones: onvoldoende gegevens (bevestig je LTHR in Meer).</div>';
+  if(z.tot < 300) return '';
+  const pct = z.z.map(x => Math.round(x / z.tot * 100)), col = ['var(--moss)', 'var(--glac)', 'var(--pur)', 'var(--trail)', 'var(--bad)'];
+  return '<div class="zones" data-zones="1" style="margin-top:6px"><div class="small">Tijd in zones (berekend, LTHR '+z.lthr+')</div>'
+    + '<div role="img" aria-label="'+z.z.map((x, i) => 'Z'+(i+1)+' '+Math.round(x/60)+' min').join(', ')+'" style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin:4px 0">'
+    + z.z.map((x, i) => x ? '<span style="flex:'+x+';background:'+col[i]+'"></span>' : '').join('')+'</div>'
+    + '<div class="small">'+z.z.map((x, i) => 'Z'+(i+1)+' '+Math.round(x/60)+' min').join(' · ')+'</div></div>'; }
+/* v4.71.0 (R8b): drempelvoorstellen uit de trend. Nooit automatisch overnemen (CLAUDE.md).
+   Alleen omhoog: een gewone training is geen maximale inspanning, dus een lagere waarde zegt niets; omlaag alleen na een test.
+   FTP: 95% van de beste 20 minuten (vuistregel, schatting) uit ritten buiten in 6 weken; minstens 2 ritten > 3% boven je FTP; voorstel = de op één na beste.
+   LTHR: beste 20 minuten gemiddelde hartslag uit runs in 8 weken; minstens 2 runs > 2 slagen boven je LTHR; voorstel = de op één na beste.
+   Binnen (VirtualRide) apart als melding: daar meet je vaak anders. */
+const OUT_RIDE = ['Ride', 'GravelRide'];
+function thrTrend(k, now){ now = now || today(); const s = thrState(k), cur = s.v, acts = STRAVA.activities || [];
+  if(k === 'ftp'){ const r = acts.filter(a => OUT_RIDE.includes(a.sport) && a.dv && a.dv.p20 && diffD(now, a.date) <= 42 && a.date <= now).map(a => ({v: Math.round(a.dv.p20 * 0.95), a}));
+    const ind = acts.filter(a => a.sport === 'VirtualRide' && a.dv && a.dv.p20 && diffD(now, a.date) <= 42 && a.date <= now).map(a => Math.round(a.dv.p20 * 0.95)).sort((p, q) => q - p);
+    const out = {k, n: r.length, need: 2, ind: ind.length >= 2 && cur ? {v: ind[1], pct: Math.round((ind[1] / cur - 1) * 100)} : null};
+    if(cur == null || r.length < 2){ out.st = 'onvoldoende'; return out; }
+    const up = r.filter(x => x.v > cur * 1.03).sort((p, q) => q.v - p.v); if(up.length < 2){ out.st = 'geen'; return out; }
+    return Object.assign(out, {st: 'voorstel', v: up[1].v, n2: up.length, why: up.length+' ritten buiten in 6 weken boven je FTP; 95% van je beste 20 minuten (schatting) is '+up[1].v+' W of meer'}); }
+  if(k === 'lthr'){ const r = acts.filter(a => RUNS.includes(a.sport) && a.dv && okHr(a.dv.h20) && diffD(now, a.date) <= 56 && a.date <= now).map(a => ({v: a.dv.h20, a}));
+    const out = {k, n: r.length, need: 2}; if(cur == null || r.length < 2){ out.st = 'onvoldoende'; return out; }
+    const up = r.filter(x => x.v > cur + 2).sort((p, q) => q.v - p.v); if(up.length < 2){ out.st = 'geen'; return out; }
+    return Object.assign(out, {st: 'voorstel', v: up[1].v, n2: up.length, why: up.length+' runs in 8 weken met 20 minuten gemiddeld boven je LTHR; de op één na hoogste is '+up[1].v+' bpm'}); }
+  return {k, st: 'n.v.t.'}; }
+function thrProposals(now){ const sk = S.settings.thrSkip || {}; return ['ftp', 'lthr'].map(k => thrTrend(k, now)).filter(p => p.st === 'voorstel' && sk[p.k] !== p.v); }
 function r8Line(){ const r = S.settings.stravaR8; if(!r) return '';
   return '<br><span data-lk="r8">Details: '+r.det+' van '+r.all+' runs en ritten; hartslag en vermogen per seconde (laatste 90 dagen): '+r.str+' van '+r.rec+'; Strava-verzoeken vandaag '+r.use+' (de motor stopt bij '+r.max+' van de 1000)</span>'; }
 function liveLoad(){ try { return JSON.parse(localStorage.getItem(STRAVA_LIVE)||'[]'); } catch(e){ return []; } }
