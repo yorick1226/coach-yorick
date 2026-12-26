@@ -344,6 +344,26 @@ def r5_tests(pg):
     ok(r["asked"] == ["strava_hist=1&since=0", "strava_hist=1&since=12345"] and r["stored"] == "t1,t2,t3,t4" and r["merged"] and not r["err"], f"R5: eerst alles, daarna alleen nieuw; lokaal bewaard en samengevoegd ({r})")
     ok("Geschiedenis vanaf" in r["meer"] and "4 activiteiten" in r["meer"] and "ronden nog 2" in r["meer"], f"R5: Meer toont de stand van de geschiedenis ({r['meer']})")
 
+def r6_tests(pg):
+    """v4.66.5 (R6): één bron per drempel; conflict zichtbaar; nooit automatisch overnemen."""
+    r = pg.evaluate("""(async () => { const keepS = JSON.stringify(S.settings), keepT = JSON.stringify(S.thr||{}), keepA = JSON.stringify(PLAN.athlete), keepQ = S.queue.length, out = {};
+      S.thr = {}; Object.assign(S.settings, {ftp:250, lthr:null, tpace:null, easyHr:null, maxHr:null}); Object.assign(PLAN.athlete, {ftp:230, lthr:170, tpace:270});
+      const f = thrState('ftp'); out.ftp = [f.v, f.st, f.conflicts.map(c => c.v).join(',')];
+      const l = thrState('lthr'); out.lthr = [l.v, l.st, l.conflicts.length, l.from.startsWith('trainingsschema')];
+      out.max = thrState('maxHr').st; out.easy = [thrState('easyHr').v, thrState('easyHr').from];
+      thrConfirm('ftp', 'test'); const f2 = thrState('ftp'); out.conf = [f2.st, f2.conf.m, S.queue.slice(-1)[0].kind];
+      PLAN.athlete.ftp = 245; S.settings.ftp = 250; out.noAuto = [thrState('ftp').v, setting('ftp'), thrState('ftp').st];
+      S.settings.ftp = 260; out.changed = thrState('ftp').st + '|' + thrState('ftp').conflicts.map(c => c.s.slice(0, 7)).join(',');
+      go(() => { ui.tab = 'meer'; }); await new Promise(r => setTimeout(r, 120));
+      out.rows = document.querySelectorAll('#thrcard [data-thr]').length; out.warn = document.querySelectorAll('#thrcard [data-thrc]').length;
+      document.querySelector('#thrcard [data-throk="lthr"][data-m="wedstrijd"]').click(); await new Promise(r => setTimeout(r, 80));
+      out.click = [S.thr.lthr && S.thr.lthr.v, S.thr.lthr && S.thr.lthr.m, S.settings.lthr, (document.querySelector('#thrcard [data-thr="lthr"]')||{}).dataset.st];
+      S.queue.splice(keepQ); S.thr = JSON.parse(keepT); PLAN.athlete = Object.assign(PLAN.athlete, JSON.parse(keepA)); S.settings = JSON.parse(keepS); save(); go(() => { ui.tab = 'vandaag'; }); return out; })()""")
+    ok(r["ftp"] == [250, "voorstel", "230"] and r["lthr"][:3] == [170, "voorstel", 0] and r["lthr"][3] and r["max"] == "ontbreekt" and r["easy"] == [145, "standaard van de app"], f"R6: per drempel waarde, bron en status; afwijkend schema is een conflict ({r})")
+    ok(r["conf"] == ["bevestigd", "test", "thr"], f"R6: bevestigen met methode, gaat naar je Sheet ({r['conf']})")
+    ok(r["noAuto"] == [250, 250, "bevestigd"] and r["changed"].startswith("voorstel|eerder"), f"R6: ander schema verandert niets; nieuwe waarde is weer niet bevestigd ({r})")
+    ok(r["rows"] == 5 and r["warn"] >= 1 and r["click"] == [170, "wedstrijd", 170, "bevestigd"], f"R6: Meer toont vijf drempels, conflicten en bevestigen met één tik ({r})")
+
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
     Waar de twee ontwerpen bewust verschillen, staat per check welk ontwerp wat verwacht."""
@@ -612,6 +632,7 @@ def features(pg, shots=True, v6=False):
     if v6: dash_tests(pg)
     r4_tests(pg)
     r5_tests(pg)
+    r6_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")

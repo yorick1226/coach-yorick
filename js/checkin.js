@@ -227,7 +227,7 @@ function fromSheet(d){ const o = blank(); const R = k => sheetRows(d, k);
   for(const r of R('set')) o.sets.push(r.x);
   for(const r of R('cardio')) o.cardio.push(r.x);
   for(const r of R('body')) o.body.push(r.x);
-  for(const [k, dst] of [['done','done'],['checkin','checkins'],['avail','avail'],['daily','daily'],['custom','custom']]) for(const r of R(k)) o[dst][r.id] = r.x;
+  for(const [k, dst] of [['done','done'],['checkin','checkins'],['avail','avail'],['daily','daily'],['custom','custom'],['thr','thr']]) for(const r of R(k)) o[dst][r.id] = r.x;
   for(const r of R('move')) if(r.x.to) o.moves[r.id] = r.x.to;
   for(const r of R('sessmod')){ Object.assign(o.swaps, r.x.swaps||{}); if(r.x.extra && r.x.extra.length) o.extra[r.id] = r.x.extra; Object.assign(o.exskip, r.x.exskip||{}); }
   for(const r of R('mob')) o.mob.push(r.x);      /* v4.51: mobiliteitstests en routines gingen bij herstel verloren */
@@ -255,14 +255,17 @@ function mergeRemote(d){
     for(const k of OURA) if(base[k] == null && other[k] != null) base[k] = other[k];
     S.daily[r.id] = base; dayDone.add(r.id);
     if(mineWins || pend.has('daily|'+r.id)){ base.ts = Math.max(base.ts||0, other.ts||0) + 1; enqueue('daily', r.id, r.id, base); } }
-  for(const [kind, dst] of [['done','done'], ['checkin','checkins'], ['avail','avail'], ['daily','daily'], ['custom','custom'], ['routine','rt']])
+  for(const [kind, dst] of [['done','done'], ['checkin','checkins'], ['avail','avail'], ['daily','daily'], ['custom','custom'], ['routine','rt'], ['thr','thr']])
     for(const r of R(kind)){ if(pend.has(kind+'|'+r.id) || (kind === 'daily' && dayDone.has(r.id))) continue; if(take(S[dst][r.id], r.x)) S[dst][r.id] = r.x; }
   for(const r of R('move')){ if(pend.has('move|'+r.id)) continue; if(r.x.to) S.moves[r.id] = r.x.to; else delete S.moves[r.id]; }
   for(const r of R('sessmod')){ if(pend.has('sessmod|'+r.id)) continue; const sid = r.id, mine = k => k.startsWith(sid+'|');
     if(r.x.swaps){ for(const k of Object.keys(S.swaps)) if(mine(k)) delete S.swaps[k]; Object.assign(S.swaps, r.x.swaps); }
     if(r.x.exskip){ for(const k of Object.keys(S.exskip)) if(mine(k)) delete S.exskip[k]; Object.assign(S.exskip, r.x.exskip); }
     if(r.x.extra){ if(r.x.extra.length) S.extra[sid] = r.x.extra; else delete S.extra[sid]; } }
-  return snap() !== before; }
+  const thrB = JSON.stringify(S.thr||{}); S.thr = S.thr || {};
+  for(const r of R('thr')){ if(pend.has('thr|'+r.id)) continue; if(take(S.thr[r.id], r.x)) S.thr[r.id] = r.x; }
+  if(JSON.stringify(S.thr) !== thrB) thrApplyRemote();
+  return snap() !== before || JSON.stringify(S.thr) !== thrB; }
 let pullBusy = false;
 async function syncPull(force){ const st = S.settings; if(!st.sheetUrl || !navigator.onLine || pullBusy) return null;
   if(!force && Date.now() - (st.pullOk||0) < 2*60000) return null;
@@ -285,6 +288,16 @@ function parseBackup(code){ code = code.trim(); if(code.startsWith('YC1:')) code
   return o; }
 
 /* v4.66.3 (R4): status per koppeling in Meer: laatst gelukt, laatste fout, wachten na 429, Oura achter */
+/* v4.66.5 (R6): drempels met bron, datum en status; bevestigen met een methode; tegenstrijdige bronnen als melding */
+function thrCard(){ const rows = THR.map(D => thrState(D.k)), bad = rows.filter(r => r.conflicts.length).length;
+  let h = '<div class="card" id="thrcard"><h3>Drempels</h3><div class="small">Eén waarde per drempel. De app neemt nooit zelf een waarde over'+(bad ? '; <span style="color:var(--warn)">'+bad+' met tegenstrijdige bronnen</span>' : '')+'.</div>';
+  for(const r of rows){ const pill = r.st === 'bevestigd' ? '<span class="pill g">bevestigd</span>' : r.st === 'voorstel' ? '<span class="pill o">niet bevestigd</span>' : '<span class="pill">ontbreekt</span>';
+    h += '<div class="thr" data-thr="'+r.k+'" data-st="'+r.st+'" style="border-top:1px solid var(--line);padding:9px 0"><div class="v6hd"><b>'+esc(r.l)+'</b>'+pill+'</div>'
+      + '<div class="small">'+(r.v == null ? 'Geen waarde; vul hem in onder Instellingen.' : esc(r.f(r.v))+', bron: '+esc(r.from)+(r.conf ? '; bevestigd op '+esc(fmtDay(r.conf.date))+' ('+esc(r.conf.m)+')' : ''))+'</div>'
+      + r.conflicts.map(c => '<div class="small" data-thrc="1" style="color:var(--warn)">Andere bron: '+esc(r.f(c.v))+' ('+esc(c.s)+')</div>').join('');
+    if(r.v != null && r.st !== 'bevestigd') h += '<div class="small" style="margin-top:6px">Bevestig '+esc(r.f(r.v))+', gemeten met:</div><div class="chips sm">'+THR_M.map(m => '<button class="chip" data-throk="'+r.k+'" data-m="'+m+'">'+m+'</button>').join('')+'</div>';
+    h += '</div>'; }
+  return h + why('Een drempel is alleen bevestigd als jij hem bevestigt, met hoe hij is bepaald. Een andere waarde in het schema of een voorstel uit een wedstrijd verschijnt hier als andere bron, maar verandert niets totdat jij hem overneemt. Pas in Strava zelf dezelfde waarden aan; de app kan Strava niet lezen of wijzigen.') + '</div>'; }
 function linkLine(src){ const L = linkInfo(src), t = today();
   const when = ms => { if(!ms) return 'nog nooit'; const d = new Date(ms); return (iso(d) === t ? 'vandaag ' : fmtDay(iso(d))+' ')+d.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'}); };
   let h = '<span class="lk" data-lk="'+src+'">Laatst gelukt: '+when(L.last);
@@ -324,9 +337,10 @@ function rMeer(){
   h += '</div>';
   h += '<div class="card"><h3>Weergave</h3><div class="small">'+(v6On() ? 'Uitzetten geeft het oude ontwerp; je gegevens blijven gelijk.' : 'Het nieuwe ontwerp is standaard. Liever het oude terug? Zet het hier uit; je gegevens en alle functies blijven gelijk, en je kunt altijd weer wisselen.')+'</div>';
   h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div></div>';
-  h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan.</div>';
+  h += thrCard();
+  h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan. Een waarde die je hier invult, telt als door jou bevestigd.</div>';
   h += '<div class="row"><div><label class="f">FTP (W)</label><input id="s_ftp" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.ftp:'')+'" value="'+esc(st.ftp??'')+'"></div><div><label class="f">LTHR (bpm)</label><input id="s_lthr" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.lthr:'')+'" value="'+esc(st.lthr??'')+'"></div></div>';
-  h += '<label class="f">Grens rustige run: max gem. HF</label><input id="s_easy" type="text" inputmode="numeric" placeholder="145" value="'+esc(st.easyHr??'')+'">';
+  h += '<div class="row"><div><label class="f">Grens rustige run: max gem. HF</label><input id="s_easy" type="text" inputmode="numeric" placeholder="145" value="'+esc(st.easyHr??'')+'"></div><div><label class="f">Maximale hartslag</label><input id="s_maxhr" type="text" inputmode="numeric" placeholder="onbekend" value="'+esc(st.maxHr??'')+'"></div></div>';
   h += '<label class="f">Drempeltempo (m:ss /km)</label><input id="s_tpace" type="text" inputmode="numeric" data-tm="s" autocomplete="off" placeholder="'+(PLAN?fmtSec(PLAN.athlete.tpace):'')+'" value="'+(st.tpace?fmtSec(st.tpace):'')+'">';
   h += '<label class="f">Google Sheet web-app-URL (optioneel)</label><input id="s_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(st.sheetUrl||'')+'">';
   h += '<label class="f">Geheime sleutel (zelfde als APP_KEY in je script)</label><div class="row nw"><input id="s_key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(st.sheetKey||'')+'" placeholder="nog geen sleutel"><button class="btn sm" id="s_newkey">Maak</button></div>';

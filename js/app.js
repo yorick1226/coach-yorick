@@ -117,7 +117,8 @@ document.addEventListener('click', ev => {
   if(ds.tklog){ ui.tkLog[ui.sid+'|'+ds.tklog] = true; ui.exFocus[ui.sid] = ds.tklog; rerender(); return; }
   if(ds.asplan){ const n = logAsPlanned(ui.sid, ds.asplan==='*' ? null : ds.asplan); if(ds.asplan==='*' && n) setDone(ui.sid, {d:true}); toast(n ? n+' sets gelogd zoals voorgesteld' : 'Niets open'); rerender(); return; }
   if(ds.unplan){ for(const x of S.sets) if(x.pl===ds.unplan && !x.del){ x.del = true; enqueue('set', x.id, x.date, x); } ui.lastPlan = null; save(); toast('Ongedaan gemaakt'); rerender(); return; }
-  if(ds.settp){ S.settings.tpace = Number(ds.settp); save(); toast('Drempel '+fmtPace(Number(ds.settp))+'/km'); rerender(); return; }
+  if(ds.settp){ thrConfirm('tpace', 'wedstrijd', Number(ds.settp)); toast('Drempel '+fmtPace(Number(ds.settp))+'/km bevestigd'); rerender(); return; }
+  if(ds.throk){ const e = thrConfirm(ds.throk, ds.m); toast(e ? 'Bevestigd' : 'Geen waarde om te bevestigen'); rerender(); return; }
   if(ds.skiptp){ S.settings.tpSkip = Number(ds.skiptp); save(); rerender(); return; }
   if(ds.raddrow){ ui.xrows[ds.raddrow] = (ui.xrows[ds.raddrow]||0) + 1; rerender(); return; }
   if(ds.repgo){ const i = document.querySelector('[data-repx="'+ds.repgo+'"]'); const v = num(i && i.value); if(v!=null) logSet(ds.repgo, v); return; }
@@ -173,8 +174,10 @@ document.addEventListener('click', ev => {
       toast('Ophalen…'); restoreFromSheet(url, key).then(() => { toast('Alles terug ✓'); render(); }).catch(e => toast('Lukt niet: '+e.message)); return; }
     case 's_newkey': { $('s_key').value = newKey(); toast('Nieuwe sleutel: kopieer hem naar APP_KEY in je script en bewaar'); return; }
     case 'r_undo': { try { S = migrate(JSON.parse(localStorage.getItem(KEY+'.undo'))); save(); localStorage.removeItem(KEY+'.undo'); toast('Herstel ongedaan gemaakt'); render(); } catch(e){ toast('Niets om terug te zetten'); } return; }
-    case 's_save': { S.settings.ftp = num($('s_ftp').value); S.settings.lthr = num($('s_lthr').value); S.settings.easyHr = num($('s_easy').value);
-      const tp = tmParse($('s_tpace').value, 's'); S.settings.tpace = isNaN(tp) ? null : tp; S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim();
+    case 's_save': { const was = {ftp:S.settings.ftp, lthr:S.settings.lthr, easyHr:S.settings.easyHr, tpace:S.settings.tpace, maxHr:S.settings.maxHr};
+      S.settings.ftp = num($('s_ftp').value); S.settings.lthr = num($('s_lthr').value); S.settings.easyHr = num($('s_easy').value); S.settings.maxHr = $('s_maxhr') ? num($('s_maxhr').value) : S.settings.maxHr;
+      const tp = tmParse($('s_tpace').value, 's'); S.settings.tpace = isNaN(tp) ? null : tp;
+      for(const k of Object.keys(was)) if(num(S.settings[k]) && S.settings[k] !== was[k]) thrConfirm(k, 'zelf ingevuld', S.settings[k]);   /* v4.66.5: zelf ingevuld = bevestigd */ S.settings.sheetUrl = $('s_url').value.trim(); S.settings.sheetKey = $('s_key').value.trim();
       S.settings.sheetV = null; S.settings.sheetPost = false; S.settings.syncErr = ''; const hk = $('s_hrkey') ? hrKeyClean($('s_hrkey').value) : S.settings.hrKey; const hkNew = hk !== S.settings.hrKey; S.settings.hrKey = hk; save(); toast('Bewaard'); scheduleSync();
       if(hkNew) loadData().then(() => { toast(PLANSRC.st==='versleuteld' && HRSTATE.st!=='ok' ? 'Schema geopend met je sleutel' : HRSTATE.st==='ok' ? 'Hartslag ontsleuteld ('+HRSTATE.n+')' : PLANSRC.why ? 'Schema: '+PLANSRC.why : HRSTATE.st==='n.v.t.' ? 'Bewaard' : 'Sleutel: '+HRSTATE.st); rerender(); }); return; }
     case 's_look': { S.settings.look = v6On() ? 'classic' : 'amethyst'; save(); applyLook(); toast(v6On() ? 'Nieuw ontwerp aan' : 'Oude ontwerp terug'); rerender(); return; }

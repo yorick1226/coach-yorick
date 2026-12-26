@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.66.4';
+const APP_VERSION = '4.66.5';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -183,7 +183,7 @@ function stravaAfterDone(sid){ if(!S.settings.sheetUrl || !S.settings.strava) re
     else { toast('Strava binnen voor '+f0.s.title); if(typeof rerender==='function') rerender(); } };
   setTimeout(step, 1500); }
 /* ---------- opslag ---------- */
-function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{},
+function blank(){ return {schema:SCHEMA, done:{}, moves:{}, swaps:{}, extra:{}, exskip:{}, custom:{}, body:[], rt:{}, mob:[], sets:[], cardio:[], checkins:{}, avail:{}, daily:{}, thr:{},
   settings:{ftp:null,lthr:null,tpace:null,sheetUrl:'',lastBackup:null,seenPlan:null,hrKey:'',syncOk:null,syncErr:'',pullOk:0,pullErr:'',sheetV:null,sheetVts:0,sheetPost:false,look:''}, queue:[]}; }
 function migrate(o){
   const b = blank();
@@ -333,6 +333,32 @@ function allExercises(){ const all = Object.assign({}, (PLAN&&PLAN.exercises)||{
 function defaultsFor(code){ const u = unitOf(code); return u==='kg' ? {s:3,lo:8,hi:12,rir:2,rest:90} : u==='s' ? {s:3,lo:30,hi:45,rir:0,rest:45} : u==='m' ? {s:3,lo:20,hi:40,rir:0,rest:60} : {s:3,lo:8,hi:12,rir:0,rest:60}; }
 const unitOf = c => EXN(c).u || 'kg';
 const setting = k => S.settings[k] ?? (PLAN && PLAN.athlete[k]);
+/* v4.66.5 (R6): drempels, één bron per waarde. De waarde die de app gebruikt blijft setting(k) (Instellingen, anders het schema);
+   daar verandert niets aan. Nieuw: per waarde bron, datum en status, en een melding als bronnen elkaar tegenspreken.
+   De app neemt nooit zelf een waarde over: bevestigen doe jij (S.thr[k] = {v, m, date}). */
+const THR = [
+  {k:'ftp', l:'FTP fiets', f:v => Math.round(v)+' W', tol:v => v*0.03},
+  {k:'lthr', l:'Drempelhartslag (LTHR)', f:v => Math.round(v)+' bpm', tol:() => 2},
+  {k:'tpace', l:'Drempeltempo', f:v => fmtPace(v)+'/km', tol:() => 3},
+  {k:'easyHr', l:'Rustig-grens (max gem. HF)', f:v => Math.round(v)+' bpm', tol:() => 2, def:145},
+  {k:'maxHr', l:'Maximale hartslag', f:v => Math.round(v)+' bpm', tol:() => 2}];
+const THR_M = ['test', 'wedstrijd', 'labmeting', 'schatting', 'coach'];
+function thrState(k, now){ const D = THR.find(x => x.k === k), st = S.settings[k], pl = PLAN && PLAN.athlete ? PLAN.athlete[k] : null, c = (S.thr||{})[k];
+  const src = [];
+  if(num(st)) src.push({v:Number(st), s:'Instellingen'});
+  if(num(pl)) src.push({v:Number(pl), s:'trainingsschema van de coach'+(PLAN.updated ? ' ('+PLAN.updated+')' : '')});
+  if(D.def != null) src.push({v:D.def, s:'standaard van de app'});
+  const use = src[0] || null, v = use ? use.v : null;
+  const conf = c && num(c.v) && v != null && Math.abs(c.v - v) <= D.tol(v) / 4 ? c : null;
+  const others = use ? src.slice(1).filter(x => x.s !== 'standaard van de app' && Math.abs(x.v - v) > D.tol(v)) : [];
+  if(c && num(c.v) && v != null && !conf) others.unshift({v:c.v, s:'eerder door jou bevestigd ('+c.date+')'});
+  return {k, l:D.l, f:D.f, v, from: use ? use.s : '', st: v == null ? 'ontbreekt' : conf ? 'bevestigd' : 'voorstel', conf, conflicts: others}; }
+function thrConfirm(k, m, v){ const s = thrState(k); v = num(v) ? Number(v) : s.v; if(v == null) return null;
+  const e = {v, m: m || 'zelf ingevuld', date: today(), ts: Date.now()};
+  S.thr = S.thr || {}; S.thr[k] = e; S.settings[k] = v;   /* bevestigd = ook de waarde in Instellingen, zodat er één bron is */
+  enqueue('thr', k, today(), e); save(); return e; }
+/* bevestiging van een ander toestel: die waarde gaat ook gelden (jij hebt hem daar bevestigd) */
+function thrApplyRemote(){ for(const [k, e] of Object.entries(S.thr||{})) if(e && num(e.v)) S.settings[k] = Number(e.v); }
 const work = x => !x.del && !x.wu; // werksets: niet verwijderd, geen opwarmset
 const num = v => { if(v===null || v===undefined) return null; const s = String(v).trim().replace(',', '.'); if(s==='') return null; const n = Number(s); return isNaN(n) ? null : n; };
 
