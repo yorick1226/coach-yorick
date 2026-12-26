@@ -1,2 +1,6 @@
 tests/out/
 __pycache__/
+
+# R3 (26 december 2026): trainingslog en agenda horen niet in de openbare repo
+strava.json
+ics/
