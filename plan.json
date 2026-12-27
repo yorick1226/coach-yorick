@@ -4182,7 +4182,7 @@
        "t": "strength",
        "title": "Full body deload (avond, RIR 3)",
        "min": 50,
-       "detail": "Halve sets, zelfde gewichten als vorige week of iets lichter, RIR 3. Doel: kracht vasthouden, niet opbouwen.\nGeen hip thrust of glute bridge deze week (rug). Voel je de onderrug bij RDL, ga dan naar de lichtste optie of laat hem weg.\nOpwarmen: 5 min fiets + rugroutine.",
+       "detail": "Halve sets, zelfde gewichten als vorige week of iets lichter, RIR 3. Doel: kracht vasthouden, niet opbouwen.\nGeen hip thrust of glute bridge deze week. RDL licht en gecontroleerd; voelt hij niet goed, kies de lichtste optie of laat hem weg.\nOpwarmen: 5 min fiets + de routine van donderdag.",
        "bl": [
         {
          "g": "quads",
@@ -4311,14 +4311,14 @@
        "t": "mobility",
        "title": "Rug- en heuproutine 15 min (ochtend)",
        "min": 15,
-       "detail": "Bird dog 2 × 8 per kant · dead bug 2 × 8 · side plank 2 × 20 s · curl-up 2 × 8 · 90/90 en couch stretch 1 min per kant.\nRustig tempo, geen pijn. Dit is de routine die vorige week 0 keer is gedaan."
+       "detail": "Bird dog 2 × 8 per kant · dead bug 2 × 8 · side plank 2 × 20 s · curl-up 2 × 8 · 90/90 en couch stretch 1 min per kant.\nRustig tempo, binnen comfort. Deze routine is vorige week 0 keer gedaan."
       },
       {
        "id": "2026-12-31-b",
        "t": "hyrox",
        "title": "Hyrox-training met vriend (avond)",
        "min": 60,
-       "detail": "Enige harde sessie van de week. RPE 7–8, niet volle bak: de stations goed uitvoeren, lopen tussendoor rond drempeltempo (4:35–4:45), niet sneller.\nLunges en sled licht houden als de onderrug opspeelt.\nDaarna oud & nieuw: vrijdag is rust, dus geen probleem."
+       "detail": "Enige harde sessie van de week. RPE 7–8, niet volle bak: de stations goed uitvoeren, lopen tussendoor rond drempeltempo (4:35–4:45), niet sneller.\nLunges en sled licht houden.\nDaarna oud & nieuw: vrijdag is rust, dus geen probleem."
       }
      ]
     },
@@ -4383,10 +4383,6 @@
      [
       "Do-avond Hyrox met vriend, vr reisdag, weekend Berlijn",
       "Hyrox als enige harde sessie, op RPE 7–8; vr rust; za en zo rustig lopen met Eva."
-     ],
-     [
-      "Onderrug bij glute bridge (wo)",
-      "Geen hip thrust of bridge deze week; rugroutine 3×; pijn in de ochtendcheck invullen, niet alleen in het dagboek."
      ]
     ]
    }
