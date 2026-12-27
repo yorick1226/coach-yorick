@@ -31,10 +31,11 @@ document.addEventListener('click', ev => {
   if(ds.v6per){ ui.v6per = Number(ds.v6per); rerender(); return; }
   if(ds.raceopen){ go(() => { ui.race = ds.raceopen; }); window.scrollTo(0, 0); return; }
   if(ds.raceclose){ go(() => { ui.race = null; }); return; }
-  if(ds.tab){ go(() => { ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null; if(ds.tab==='seizoen') ui.race = null; if(ds.tab==='week' && ds.wk) ui.week = ds.wk; if(ds.tab==='log' && !ui.sid){ const it = weekItems(weekByStart(mondayOf(today()))).find(i => i.date===today() && hasEx(i.s) && !isSkipped(i.s.id)); if(it) ui.sid = it.s.id; } }); return; }
+  if(ds.tab){ go(() => { ui.tab = ds.tab; if(ds.tab==='vandaag') ui.day = null; if(ds.tab==='seizoen') ui.race = null; if(ds.tab==='week' && ds.wk) ui.week = ds.wk; if(ds.tab==='log'){ ui.sid = null; /* R3b: vanuit Meer altijd opnieuw kiezen, nooit de laatst bekeken sessie */ const it = weekItems(weekByStart(mondayOf(today()))).find(i => i.date===today() && hasEx(i.s) && !isSkipped(i.s.id)); if(it) ui.sid = it.s.id; } }); return; }
   if(ds.done){ const cur = (S.done[ds.done]||{}).d;
     if(!cur && !(S.done[ds.done]||{}).min){ const ss = S.sets.filter(x => x.sid===ds.done && !x.del).map(x=>x.ts); if(ss.length > 1) setDone(ds.done, {min: String(Math.round((Math.max(...ss)-Math.min(...ss))/60000) + 5)}); } const f = sessById(ds.done); const auto = f && matchWeek(f.w).by[ds.done];
-    if(auto && !cur){ toast('Al gedaan volgens Strava'); return; } setDone(ds.done, {d:!cur}); if(!cur){ if(f && ['vandaag','log'].includes(ui.tab)) v6Finish(f.s.title); stravaAfterDone(ds.done); ui.pop = ds.done; ui.popDay = f ? f.date : null; setTimeout(() => { ui.pop = ui.popDay = null; }, 900); } rerender(); return; }
+    if(auto && !cur){ toast('Al gedaan volgens Strava'); return; } setDone(ds.done, cur ? {d:false} : {d:true, miss:null}); if(!cur){ if(f && ['vandaag','log'].includes(ui.tab)) v6Finish(f.s.title); stravaAfterDone(ds.done); ui.pop = ds.done; ui.popDay = f ? f.date : null; setTimeout(() => { ui.pop = ui.popDay = null; }, 900); } rerender(); return; }
+  if(ds.miss){ const cur = (S.done[ds.miss]||{}).miss; setDone(ds.miss, cur ? {miss:null} : {miss:true, d:false}); toast(cur ? 'Weer onbekend' : 'Opgeslagen als niet gedaan'); rerender(); return; }   /* R3b: alleen jij bevestigt 'niet gedaan' */
   if(ds.norpe){ setDone(ds.norpe, {norpe:true}); rerender(); return; }
   if(ds.ijf){ const d = S.done[ds.ijf]||{}, f = ds.v; const on = ijkFlags(ds.ijf, ds.d).includes(f); let c = (d.ijc||[]).slice(), x = (d.ijx||[]).slice();
     if(on){ c = c.filter(z => z!==f); if(ijkAutoFlags(ds.d).includes(f) && !x.includes(f)) x.push(f); } else { if(!c.includes(f)) c.push(f); x = x.filter(z => z!==f); }

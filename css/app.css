@@ -811,3 +811,6 @@ html[data-look="amethyst"] .pm.n{border-left-color:var(--line)}
 /* v4.70 (I4): vraag 'langer houden?' na een mobiliteitsroutine */
 #rp .rpask{padding:calc(28px + env(safe-area-inset-top)) 20px 24px;max-width:520px;margin:0 auto}#rp .rpask h3{margin:0 0 12px}#rp .rpask .row{margin:16px 0 10px}
 .v6hmday .v6hmk{margin:2px 0 4px}.v6hmday .v6hmit{margin-top:8px}.v6wu{margin-top:10px}
+/* R3b: onbekend (niet gesynchroniseerd, niet geregistreerd) als stippellijn, bewust overgeslagen als open rand; rood blijft voor pijn en veiligheid */
+.pill.u{background:transparent;color:var(--mut);border:1px dashed currentColor}
+.pill.s{background:transparent;color:var(--warn);border:1px solid currentColor}

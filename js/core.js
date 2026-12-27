@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.72.0';
+const APP_VERSION = '4.73.0';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -452,6 +452,16 @@ function sessById(sid){ if(!PLAN) return null; for(const w of PLAN.weeks) for(co
 function weekItems(w){ const out = []; if(!w) return out;
   for(const d of w.days) for(const s of d.s) out.push({s, orig:d.date, date:S.moves[s.id]||d.date});
   return out.sort((a,b)=> a.date.localeCompare(b.date) || a.s.id.localeCompare(b.s.id)); }
+/* R3b: dekt Strava deze datum? Alleen tot de laatste geslaagde ophaalronde. De recente ronde haalt 10 dagen op;
+   de geschiedenis telt pas als hij compleet is (stravaBf.done). strava.json (oud, alleen nog in tests) dekt tot 'updated'. */
+function stravaCovers(d){ const st = S.settings; if(STRAVA.updated && d <= String(STRAVA.updated).slice(0, 10)) return true;
+  if(!st.strava) return false;
+  const L = st.stravaLast ? iso(new Date(st.stravaLast)) : ''; if(L && d <= L && d >= addDays(L, -10)) return true;
+  const H = st.histLast ? iso(new Date(st.histLast)) : '', bf = st.stravaBf || {}; return !!(H && bf.done && bf.from && d >= bf.from && d <= H); }
+/* R3b: staat deze dag in het plan? Een week zonder dagen (concept) is "nog niet gepland", geen rustdag.
+   Een rustdag staat altijd zelf in het plan (sessie met t 'rest'). */
+function dayPlanned(d){ const w = PLAN && weekByStart(mondayOf(d)); return !!(w && (w.days.some(x => x.date === d) || weekItems(w).some(i => i.date === d))); }
+const UNPLANNED = ['Nog niet gepland', 'Deze dag staat nog niet in je schema. Dit is geen rustdag: je coach zet de week klaar na je weekcheck-in.'];
 const isSkipped = sid => !!(S.done[sid]||{}).skip;
 
 /* ---------- Strava-koppeling ---------- */
@@ -566,7 +576,9 @@ function coachAdvice(){ const t = today(), mon = mondayOf(t), w = weekByStart(mo
   const sp = intensitySplit(actsIn(addDays(mon,-14), t)); if(sp.tot > 3*3600){ const r = Math.round(sp.t.rustig/sp.tot*100); if(r < 70) out.push('Afgelopen 2 weken '+r+'% van je looptijd rustig; richting 75–80%. Minder grijze zone, meer echt rustig.'); }
   if(w){ const wn = loadWarnings(w); if(wn.length) out.push(esc(wn[0])+'. Houd de rest van de week rustig.'); }
   if(dow >= 3){ const {tg} = groupTargets(mon), per = weekGroupSets(mon); const low = MG.filter(([g]) => tg[g] && (per[g]||0) < tg[g]*0.4).map(([,n]) => n);
-    if(low.length >= 2) out.push('Kracht loopt achter: '+low.slice(0,3).join(', ')+' nog onder 40% van het weekdoel. Geen inhaalslag, wel de volgende sessie(s) afmaken.'); }
+    /* R3b: alleen als de app weet wat er gedaan is; een krachtsessie met status onbekend maakt dit oordeel onmogelijk */
+    const mw = w && matchWeek(w), unk = w && weekItems(w).some(it => hasEx(it.s) && it.date < t && (sessStatus(it, mw.by[it.s.id])||{}).k === 'onbekend');
+    if(low.length >= 2 && !unk) out.push('Kracht loopt achter: '+low.slice(0,3).join(', ')+' nog onder 40% van het weekdoel. Geen inhaalslag, wel de volgende sessie(s) afmaken.'); }
   const rd = []; for(let i=0;i<3;i++){ const y = dailyOf(addDays(t,-i)); if(y.rd!=null) rd.push(y.rd); }
   if(rd.length >= 2){ const avg = rd.reduce((a,b)=>a+b,0)/rd.length; if(avg < 65) out.push('Readiness gemiddeld '+Math.round(avg)+' de laatste dagen: kwaliteit pas doen als de warming-up goed voelt, anders easy.'); }
   if(!out.length && st) out.push('Op schema: '+st.sessDone+'/'+st.sessPlan+' sessies en '+fmtN(st.runDone)+' van '+fmtN(st.runPlan)+' km. Zo doorgaan.');

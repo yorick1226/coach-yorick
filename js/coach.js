@@ -169,7 +169,8 @@ function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; cons
     ['Sessies', st.sessDone+'/'+st.sessPlan, st.skipped ? st.skipped+' vervallen' : ''],
     ['Rustig / matig / hard', sp.tot ? pc('rustig')+'% rustig' : '–', 'doel ≥ 75% rustig', sp.tot ? splitBar(pc('rustig'), pc('matig'), pc('hard')) : ''],
     ['Trainingstijd', fmtH(st.secDone), 'plan '+fmtH(st.minPlan*60)]];
-  if(ls) rows.push(['Fitheid / vermoeidheid', Math.round(ls.ctl)+' / '+Math.round(ls.atl), (ls.ctl-ls.atl >= 0 ? 'fris' : 'vermoeid')+' ('+Math.round(ls.ctl-ls.atl)+')']);
+  if(ls && !(ls.ctl >= 1 || ls.atl >= 1)) rows.push(['Fitheid / vermoeidheid', 'onvoldoende gegevens', 'geen trainingsbelasting bekend in de weken ervoor']);   /* R3b: geen 'fris (0)' zonder data */
+  else if(ls) rows.push(['Fitheid / vermoeidheid', Math.round(ls.ctl)+' / '+Math.round(ls.atl), (ls.ctl-ls.atl >= 0 ? 'fris' : 'vermoeid')+' ('+Math.round(ls.ctl-ls.atl)+')']);
   const hs = Object.entries(st.groups).filter(([g]) => !['plyo','hyrox','overig'].includes(g)).reduce((p,[,v])=>p+v,0); if(hs) rows.push(['Krachtsets (hard)', String(hs), 'gelogd + afgevinkt']);
   h += '<div class="card" id="rvmeet"><span class="eyebrow">In cijfers</span>'+rows.map(([l,v,n,x]) => '<div class="kv"><span>'+l+(n?'<div class="small">'+n+'</div>':'')+'</span><b>'+v+'</b></div>'+(x||'')).join('')+'</div>';
   if(R.rd.some(x => x.rd!=null)){ const lo = R.rd.filter(x => x.rd!=null).sort((p,q)=>p.rd-q.rd)[0];

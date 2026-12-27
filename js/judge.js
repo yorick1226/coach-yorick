@@ -8,7 +8,20 @@
 const okHr = h => h != null && Number.isFinite(+h) && +h >= 30 && +h <= 225;
 const okW = w => w != null && Number.isFinite(+w) && +w > 0 && +w <= 2500;
 
-const STATUS = {volledig:'volledig', gedeeltelijk:'gedeeltelijk', aangepast:'bewust aangepast', gemist:'gemist', gepland:'nog gepland'};
+/* R3b (27 december 2026): uitvoering en meting zijn twee dingen.
+   k = uitvoering: volledig, gedeeltelijk, aangepast, overgeslagen (bewust, met reden), gemist (niet uitgevoerd, door jou bevestigd),
+       onbekend (de app kan het niet weten), gepland. "Onbekend" telt nergens als afwijking.
+   sub bij onbekend: 'sync' = niet gesynchroniseerd (Strava dekt die dag nog niet), 'reg' = niet geregistreerd (geen bron zegt iets).
+   m = meting: gemeten (Strava of logger, volledig), deels (gedeeltelijk gemeten), handmatig (alleen afgevinkt of zelf ingevuld), geen. */
+const STATUS = {volledig:'volledig', gedeeltelijk:'gedeeltelijk', aangepast:'bewust aangepast', overgeslagen:'bewust overgeslagen', gemist:'niet uitgevoerd', onbekend:'onbekend', gepland:'nog gepland'};
+const UNK = {sync:'niet gesynchroniseerd', reg:'niet geregistreerd'};
+const MEAS = {gemeten:'gemeten en bevestigd', deels:'gedeeltelijk gemeten', handmatig:'handmatig bevestigd', geen:''};
+/* meting van een uitgevoerde sessie: Strava-match, logger-sets of alleen een vinkje */
+function sessMeas(s, a){ const st = S.done[s.id] || {};
+  if(hasEx(s)){ const ex = sessEx(s).filter(e => !S.exskip[s.id+'|'+e.c]); const logged = ex.filter(e => S.sets.some(x => x.sid === s.id && x.code === cOf(s.id, e) && !x.del));
+    if(ex.length && logged.length === ex.length) return 'gemeten'; if(logged.length || a) return 'deels'; return st.d || st.inst ? 'handmatig' : 'geen'; }
+  if(a) return (a.hr != null || a.laps || a.dv) || !['run','race','bike'].includes(s.t) ? 'gemeten' : 'deels';
+  return st.d || st.inst ? 'handmatig' : 'geen'; }
 const JL = {ja:'bereikt', deels:'deels bereikt', nee:'niet bereikt', onbekend:'onvoldoende gegevens', info:'geen doel om te toetsen'};
 
 function crit(c, doel, is, s, basis){ return {c, doel, is, s, basis:basis||''}; }
@@ -24,17 +37,23 @@ function combine(cs){ const v = cs.map(x => x.s).filter(s => s !== 'info'); if(!
 /* status van een geplande sessie. it = {s, date}, a = gekoppelde Strava-activiteit (of undefined) */
 function sessStatus(it, a){ const s = it.s, st = S.done[s.id] || {};
   if(['rest','mobility'].includes(s.t)) return null;
-  const mk = (k, why) => ({k, l:STATUS[k], why:why||''});
-  if(st.skip) return mk('gemist', st.skip);
-  if(st.inst) return mk('aangepast', 'anders gedaan: '+instLine(st.inst));
+  const mk = (k, why, x) => Object.assign({k, l:STATUS[k], why:why||'', m:'geen', ml:''}, x||{});
+  const mm = (k, why) => { const m = sessMeas(s, a); return mk(k, why, {m, ml:MEAS[m]}); };
+  if(st.skip) return mk('overgeslagen', st.skip);
+  if(st.inst) return mm('aangepast', 'anders gedaan: '+instLine(st.inst));
   const done = !!(st.d || a);
-  if(st.alt && done) return mk('aangepast', st.alt);
-  if(done){
+  if(st.alt && done) return mm('aangepast', st.alt);
+  if(done){ const m = sessMeas(s, a), x = {m, ml:MEAS[m]};
     const skipped = hasEx(s) ? sessEx(s).filter(e => S.exskip[s.id+'|'+e.c]).length : 0;
-    if(skipped) return mk('gedeeltelijk', skipped+(skipped === 1 ? ' oefening' : ' oefeningen')+' overgeslagen');
-    if(a && s.km && a.km && !st.alt && a.km < s.km*0.75) return mk('gedeeltelijk', fmtN(a.km,1)+' van '+fmtN(s.km)+' km');
-    return mk('volledig'); }
-  if(it.date < today()) return mk('gemist', st.alt ? 'alternatief gekozen, niet afgevinkt en niet in Strava' : 'niet afgevinkt en niet in Strava');
+    if(skipped) return mk('gedeeltelijk', skipped+(skipped === 1 ? ' oefening' : ' oefeningen')+' overgeslagen', x);
+    if(a && s.km && a.km && !st.alt && a.km < s.km*0.75) return mk('gedeeltelijk', fmtN(a.km,1)+' van '+fmtN(s.km)+' km', x);
+    return mk('volledig', '', x); }
+  if(it.date < today()){
+    if(st.miss) return mk('gemist', 'door jou bevestigd: niet gedaan');
+    /* een geslaagde sync bewijst niet dat elke training geregistreerd is: zonder bron is het onbekend, niet gemist */
+    const viaStrava = !!SPORTMAP[s.t], cov = viaStrava && stravaCovers(it.date);
+    if(viaStrava && !cov) return mk('onbekend', 'Strava is voor deze dag nog niet opgehaald; afvinken kan ook', {sub:'sync', l:UNK.sync});
+    return mk('onbekend', viaStrava ? 'geen Strava-activiteit gevonden en niet afgevinkt' : 'niet afgevinkt', {sub:'reg', l:UNK.reg}); }
   return mk('gepland', st.alt ? 'aangepast naar: '+st.alt : ''); }
 
 /* criteria voor het oorspronkelijke doel, alleen uit plan + meting */
@@ -81,7 +100,7 @@ function strCrits(s){ const out = []; if(!hasEx(s)) return out; let plan = 0, go
 /* volledig oordeel van één sessie */
 function judgeSess(it, a){ const s = it.s, ex = sessStatus(it, a); if(!ex) return null;
   const J = {exec:ex, orig:null, crit:[], adj:null};
-  if(['gepland','gemist'].includes(ex.k)) return J;
+  if(['gepland','gemist','overgeslagen','onbekend'].includes(ex.k)) return J;
   J.crit = hasEx(s) ? strCrits(s) : sessCrits(s, a);
   if(!a && !hasEx(s)){ const st = S.done[s.id] || {}, mm = num(st.min);
     /* afgevinkt zonder meting: de zelf ingevulde duur telt, een tempo- of hartslagdoel is niet te toetsen */
@@ -94,12 +113,13 @@ function judgeSess(it, a){ const s = it.s, ex = sessStatus(it, a); if(!ex) retur
   return J; }
 
 function verdictHtml(J){ if(!J) return '';
-  const ec = {volledig:'ok', gedeeltelijk:'o', aangepast:'b', gemist:'r', gepland:'n'}[J.exec.k];
+  const ec = {volledig:'ok', gedeeltelijk:'o', aangepast:'b', overgeslagen:'o', gemist:'o', onbekend:'n', gepland:'n'}[J.exec.k];
   let h = '<div class="verdicts"><div class="jrow" data-j="exec" data-v="'+J.exec.k+'"><span>Uitvoering</span><b class="'+ec+'">'+J.exec.l+'</b></div>';
   if(J.exec.why) h += '<div class="jwhy">'+esc(J.exec.why)+'</div>';
+  if(J.exec.ml) h += '<div class="jrow" data-j="meas" data-v="'+J.exec.m+'"><span>Meting</span><b>'+J.exec.ml+'</b></div>';   /* R3b: uitvoering en meting apart */
   if(J.orig) h += '<div class="jrow" data-j="orig" data-v="'+J.orig+'"><span>'+(J.adj ? 'Oorspronkelijk doel' : 'Doel')+'</span><b class="v-'+J.orig+'">'+JL[J.orig]+'</b></div>';
   if(J.adj) h += '<div class="jwhy">Bewust aangepast; het oorspronkelijke doel is hier niet meer de maatstaf.</div>';
   if(J.crit.length) h += '<details class="crits"'+(['onbekend','nee'].includes(J.orig) ? ' open' : '')+'><summary>Waarop dit oordeel rust</summary>'
     + J.crit.map(c => '<div class="cr"><span><b>'+esc(c.c)+'</b><i class="v-'+c.s+'">'+(c.s === 'info' ? 'telt niet mee' : JL[c.s])+'</i></span><span>'+esc(c.doel)+'</span><span>'+esc(c.is)+'</span>'+(c.basis ? '<small>'+esc(c.basis)+'</small>' : '')+'</div>').join('')+'</details>';
   return h+'</div>'; }
-const statusPill = st => !st || st.k === 'volledig' || st.k === 'gepland' ? '' : '<span class="pill '+({gedeeltelijk:'o', aangepast:'b', gemist:'r'}[st.k])+'" data-st="'+st.k+'">'+st.l+'</span>';
+const statusPill = st => !st || st.k === 'volledig' || st.k === 'gepland' ? '' : '<span class="pill '+({gedeeltelijk:'o', aangepast:'b', overgeslagen:'s', gemist:'o', onbekend:'u'}[st.k])+'" data-st="'+st.k+'"'+(st.sub ? ' data-sub="'+st.sub+'"' : '')+'>'+st.l+'</span>';

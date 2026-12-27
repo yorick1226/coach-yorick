@@ -21,7 +21,7 @@ function sessCard(it, m, opt){
   const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a);
   const open = ui.open[s.id] ?? !!opt.open;
   const meta = a ? (a.km ? fmtN(a.km)+' km' : '')+((a.el||a.sec) ? (a.km?' · ':'')+fmtSec(a.el||a.sec) : '') : planLine(s) || (hasEx(s) ? sessEx(s).length+' oefeningen' : '');
-  const sst = sessStatus(it, a), flag = st.inst ? '<span class="pill b">anders gedaan</span>' : skip ? '<span class="pill r" data-st="gemist">gemist</span>' : sst && ['gemist','gedeeltelijk'].includes(sst.k) ? statusPill(sst) : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : (easyFlag(s, a) ? '<span class="pill r">⚠</span>' : '');
+  const sst = sessStatus(it, a), flag = st.inst ? '<span class="pill b">anders gedaan</span>' : sst && ['overgeslagen','gemist','gedeeltelijk','onbekend'].includes(sst.k) ? statusPill(sst) : st.alt ? '<span class="pill o">alternatief</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : (easyFlag(s, a) ? '<span class="pill r">⚠</span>' : '');
   if(opt.bodyOnly) return sessBody(it, m, opt);   /* v4.56: alleen de details onder de nieuwe kaart, zonder dubbele kop */
   let h = '<div class="card sess'+(opt.hero?' hero':'')+(opt.compact?' compact':'')+(done?' done':'')+(skip?' skip':'')+(open?' open':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'"><div class="st">';
   h += '<button class="chk'+(done?' on':'')+(done && ui.pop===s.id?' pop':'')+'" data-done="'+s.id+'" aria-label="Afvinken">✓</button>';
@@ -52,6 +52,8 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
   const quick = [];
   if(!top && !skip && !['rest','mobility'].includes(s.t) && !s.rt) quick.push('<button class="btn sm'+(hasEx(s)||done?'':' pri')+'" data-brief="'+s.id+'">Bekijk voorbereiding</button>');
   if(!top && hasEx(s) && !skip) quick.push('<button class="btn sm pri" data-logger="'+s.id+'">Logger</button>');
+  const sst = sessStatus(it, m.by[s.id]);
+  if(!top && sst && (sst.k === 'onbekend' || (sst.k === 'gemist' && st.miss))) quick.push('<button class="btn sm" data-miss="'+s.id+'">'+(st.miss ? 'Toch niet zeker' : 'Niet gedaan')+'</button>');   /* R3b */
   if(s.zwo && !skip) quick.push('<button class="btn sm" data-zwo="'+s.id+'">⬇ Zwift-bestand</button>');
   if(!top && s.rt && !skip) quick.push('<button class="btn sm pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">▶ Start routine</button>');
   if(quick.length) h += '<div class="row">'+quick.join('')+'</div>';
@@ -298,6 +300,7 @@ function rToday(){
   if(v6){ h += v6Status(d, items, m); }   /* v4.49: training direct onder de status, dagboek eronder */
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
+  else if(!items.length && !dayPlanned(d)) h += '<div class="card" id="unplanned" data-plan="open"><b>'+UNPLANNED[0]+'</b><div class="small">'+UNPLANNED[1]+'</div><div class="row"><button class="btn" data-tab="check">Weekcheck-in</button></div></div>';
   else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !['rest','mobility'].includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }
     h += '<div class="restday" id="restday"><b>Rustdag</b><div class="small">Herstel is training: dit is wanneer je sterker wordt. Routines staan hieronder.'+(nx ? '<br>Volgende training: '+fmtDay(nx[0])+', '+esc(nx[1].title)+'.' : '')+'</div></div>'; }
   { const vd = v6 ? v6Day(d, items, m) : null; if(vd) h += vd; else for(const it of items) h += sessCard(it, m, {hero:true}); }
@@ -380,6 +383,7 @@ function sessOpenLeft(s){ const st = S.done[s.id]||{}; if(st.d || st.skip) retur
 function rLog(){
   $('htitle').textContent = 'Logger';
   let f = ui.sid && sessById(ui.sid);
+  if(f && !hasEx(f.s) && !(S.extra[f.s.id]||[]).length) f = null;   /* R3b: een sessie zonder oefeningen opent nooit in de logger */
   if(!f){
     const t0 = today(), mon = mondayOf(t0); const opts = [mon, addDays(mon,7)].flatMap(m => weekItems(weekByStart(m))).filter(i => hasEx(i.s) && !isSkipped(i.s.id) && i.date >= addDays(t0,-3) && i.date <= addDays(t0,7)).sort((a,b) => a.date.localeCompare(b.date));
     let h = '<div class="card"><h3>Kies een sessie</h3><div class="mut">Krachtsessies van de afgelopen 3 en komende 7 dagen.</div></div>';

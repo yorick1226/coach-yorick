@@ -366,7 +366,7 @@ def judge_tests(pg):
     ok(r["ivSlow"] in ("deels", "nee") and r["ivVerySlow"] != "ja" and r["ivOk"] == "ja", f"herhalingen te langzaam nooit bereikt ({r['ivSlow']}, {r['ivVerySlow']}, {r['ivOk']})")
     ok(r["bikeSpike"] == "onbekend", f"vermogen 4000 W telt als ontbrekend ({r['bikeSpike']})")
     ok("240" not in r["actLine"] and "4000" not in r["actLine"], f"onmogelijke hartslag en vermogen niet getoond ({r['actLine']})")
-    ok(r["st"] == "gemist,aangepast,aangepast,volledig,gemist,gepland,gedeeltelijk,gemist,null", f"vijf statussen ({r['st']})")
+    ok(r["st"] == "overgeslagen,aangepast,aangepast,volledig,onbekend,gepland,gedeeltelijk,onbekend,null", f"statussen: overgeslagen en onbekend apart van gemist, R3b ({r['st']})")
     ok(r["adj"].startswith("aangepast,") and r["adj"].endswith(",true,true") and not r["adj"].split(",")[1] == "ja", f"bewust aangepast is niet hetzelfde als het oorspronkelijke doel bereikt ({r['adj']})")
     ok(r["missNoGoal"], "gemiste sessie krijgt geen doeloordeel")
     ok(r["tickNoData"] in ("onbekend", "nee", "deels"), f"afgevinkt zonder meting: doel niet als bereikt of 'geen doel' ({r['tickNoData']})")
@@ -509,6 +509,52 @@ def r8b_tests(pg):
     ok(r["zon"] and r["zoff"], "R8b: zones per training alleen met bevestigde LTHR")
     ok(r["why"] == ["nog niet opgehaald door je Sheet-script", "hartslag per seconde nog niet opgehaald", "geen hartslag per seconde bij deze activiteit", ""], f"v4.71.1: zonder balk staat erbij waarom ({r['why']})")
     ok(r["card"] == 2 and r["skip"] == [1, 230] and r["take"] == [178, "trend uit trainingen", "bevestigd", 0], f"R8b: voorstel valt op in Coach; overnemen of niet nu ({r})")
+
+def r3b_tests(pg):
+    """R3b (27 december 2026): betrouwbaarheid. Onbekend is geen gemist, lege week is geen rustdag, logger kiest opnieuw."""
+    r = pg.evaluate("""(async () => { const keepA = STRAVA.activities, keepU = STRAVA.updated, keepS = JSON.stringify(S.settings), keepD = JSON.stringify(S.done), keepQ = S.queue.length, out = {};
+      const it = (id, d, extra) => ({s:Object.assign({id, t:'run', title:'Easy 5 km', km:5}, extra||{}), date:d});
+      const past = addDays(today(), -2), k = x => x ? x.k + (x.sub ? '/'+x.sub : '') : 'null';
+      STRAVA.updated = ''; Object.assign(S.settings, {strava:false, stravaLast:0, histLast:0, stravaBf:{}});
+      S.done = {}; out.noSync = k(sessStatus(it('x', past)));                               /* nooit gesynchroniseerd */
+      out.noSyncKracht = k(sessStatus(it('y', past, {t:'strength', title:'Kracht'})));         /* ook voor kracht (Strava WeightTraining) */
+      out.noSource = k(sessStatus(it('z', past, {t:'sport', title:'Padel'})));                /* geen bron die het kan weten */
+      Object.assign(S.settings, {strava:true, stravaLast:Date.now()});
+      out.synced = k(sessStatus(it('x', past)));                                              /* sync gelukt, niets gevonden: niet geregistreerd */
+      out.oldSync = k(sessStatus(it('x', addDays(today(), -40))));                            /* buiten het venster van de recente ronde */
+      Object.assign(S.settings, {histLast:Date.now(), stravaBf:{done:true, from:'2024-01-01'}}); out.hist = k(sessStatus(it('x', addDays(today(), -40))));
+      S.done = {x:{miss:true}, s:{skip:'Ziek'}, d:{d:true}};
+      out.miss = k(sessStatus(it('x', past))); out.skip = [k(sessStatus(it('s', past))), sessStatus(it('s', past)).l];
+      out.tick = [k(sessStatus(it('d', past))), sessStatus(it('d', past)).ml];
+      out.meas = [sessStatus(it('a', past), {km:5, sec:1500, hr:140}).ml, sessStatus(it('b', past), {km:5, sec:1500}).ml];
+      out.judgeUnk = judgeSess(it('q', past)).orig;
+      /* weekoordeel: in een week zonder gegevens nooit 'Bijsturen' */
+      Object.assign(S.settings, {strava:false, stravaLast:0, histLast:0}); S.done = {}; STRAVA.activities = [];
+      const mon = mondayOf(today()), ev = weekEval(addDays(mon, -7), addDays(mon, -1));
+      out.week = [ev.verdict, ev.dims.filter(x => x.state === 'afwijking').map(x => x.k).join(',')];
+      /* lege conceptweek: geen rustdag */
+      const ew = PLAN.weeks.find(w => w.status === 'concept' && !w.days.length);
+      out.empty = ew ? [dayPlanned(ew.start), UNPLANNED[0]] : null;
+      if(ew){ go(() => { ui.tab = 'vandaag'; ui.day = ew.start; }); await new Promise(r => setTimeout(r, 120));
+        out.emptyCard = [document.querySelectorAll('#unplanned').length, document.querySelectorAll('#restday').length]; ui.day = null; }
+      /* knop 'Niet gedaan' en terug */
+      STRAVA.activities = keepA; STRAVA.updated = keepU; S.settings = JSON.parse(keepS); S.done = JSON.parse(keepD); S.queue.splice(keepQ); save(); go(() => { ui.tab = 'vandaag'; }); return out; })()""")
+    ok(r["noSync"] == "onbekend/sync" and r["noSyncKracht"] == "onbekend/sync", f"R3b: zonder sync is een training niet gesynchroniseerd, niet gemist ({r['noSync']}, {r['noSyncKracht']})")
+    ok(r["noSource"] == "onbekend/reg" and r["synced"] == "onbekend/reg", f"R3b: sync gelukt maar niets gevonden = niet geregistreerd ({r['noSource']}, {r['synced']})")
+    ok(r["oldSync"] == "onbekend/sync" and r["hist"] == "onbekend/reg", f"R3b: dekking per datum: recent venster en complete geschiedenis ({r['oldSync']}, {r['hist']})")
+    ok(r["miss"] == "gemist" and r["skip"] == ["overgeslagen", "bewust overgeslagen"], f"R3b: alleen jij bevestigt niet gedaan; bewust overgeslagen apart ({r['miss']}, {r['skip']})")
+    ok(r["tick"] == ["volledig", "handmatig bevestigd"] and r["meas"] == ["gemeten en bevestigd", "gedeeltelijk gemeten"], f"R3b: uitvoering en meting apart ({r['tick']}, {r['meas']})")
+    ok(r["judgeUnk"] is None, f"R3b: onbekende sessie krijgt geen doeloordeel ({r['judgeUnk']})")
+    ok(r["week"][0] != "Bijsturen" and r["week"][1] == "", f"R3b: week zonder gegevens is nooit 'Bijsturen' en heeft geen afwijking ({r['week']})")
+    ok(r["empty"] == [False, "Nog niet gepland"] and r.get("emptyCard") == [1, 0], f"R3b: lege conceptweek is geen rustdag ({r['empty']}, {r.get('emptyCard')})")
+    # logger vanuit Meer opent nooit de laatst bekeken loopsessie
+    pg.evaluate("go(() => { ui.tab = 'brief'; ui.sid = '2026-11-17-a'; })"); pg.wait_for_timeout(150)
+    tab(pg, "meer"); pg.click('#view [data-tab="log"]'); pg.wait_for_timeout(150)
+    lg = pg.evaluate("({sid: ui.sid, t: ui.sid && sessById(ui.sid) ? sessById(ui.sid).s.t : null})")
+    ok(lg["t"] != "run", f"R3b: Krachtsessie loggen opent geen loopsessie ({lg})")
+    pg.evaluate("go(() => { ui.tab = 'log'; ui.sid = '2026-11-17-a'; })"); pg.wait_for_timeout(150)
+    ok("Kies een sessie" in pg.inner_text("#view"), "R3b: een sessie zonder oefeningen opent als keuzelijst")
+    tab(pg, "vandaag")
 
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
@@ -781,6 +827,7 @@ def features(pg, shots=True, v6=False):
     r6_tests(pg)
     r8_tests(pg)
     r8b_tests(pg)
+    r3b_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")
