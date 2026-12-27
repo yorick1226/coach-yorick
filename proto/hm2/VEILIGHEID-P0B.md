@@ -46,7 +46,7 @@ Het zijn bekende alarmsignalen, maar ik heb er in deze sessie geen Nederlandse b
 | # | Regel | Soort | Code | Test | Status |
 |---|---|---|---|---|---|
 | A1 | Eén functie voor elke start. Gekoppeld: module (advies, handmatig, favoriet, bibliotheek, directe link), Vandaag (warming-up en cooldown), pijn tijdens een routine. | product | `VEILIG.evalueer` in `js/veilig.js`; `veiligPoort` in `js/veilig-ui.js`, aangeroepen in `play()` (`js/hm/hm-app.js`) en `rpStart()` (`js/views.js`) | I1, I7, I8 | getest |
-| A1-open | **Nog niet gekoppeld:** <ul><li>wisselen naar een alternatieve oefening binnen de speler;</li><li>hervatten na het vergrendelen van de telefoon, als de speler zichzelf herstelt zonder `play()`;</li><li>progressievoorstellen in Routines (B4b loopt nog via `mobVraag`).</li></ul> | — | — | I9, I10 | **open** |
+| A1b | Ook gekoppeld: <ul><li>een losse oefening uit de bibliotheek, een favoriet of een alternatief (`data-ex`, via dezelfde `play()`);</li><li>hervatten na pauze of vergrendelen (`SP.resume`): alleen de stappen die nog komen;</li><li>herstel van een opgeslagen stand (`SP.herstel`).</li></ul> **Nog niet:** progressievoorstellen (B4b loopt via `mobVraag`). | product | `js/hm/speler3.js`, `veiligPoort(rt, bron, {vanaf, stil})` | I9, I10 | getest |
 | A2 | Volgorde: URGENT > BLOCK_LOCAL > NEED_INFO > MODIFY > OPTIONAL | product | `zet()` in `evalueer` | node: I2 | getest |
 | A3 | "Geen gemeld alarmsignaal is geen medische vrijgave." Niet bij een gemeld alarm. | product | `veiligToon` | screenshot 2 | getest |
 | A4 | Een blokkade verdwijnt niet door middernacht, een update, herladen of een nieuwe week. Hij staat in `S.veilig.blok` zonder datumgrens. | product | `S.veilig` | I11 (browser: herladen en 9 dagen later) | getest |
@@ -161,8 +161,8 @@ De pijnscore beslist nooit alleen. Mee tellen: nieuw of bekend, plek, aard, verl
 | 6 | Gewone spierpijn | node | ✓ |
 | 7 | Nieuwe klacht tijdens een routine | browser | ✓ (speler pauzeert) |
 | 8 | Directe link | browser | ✓ |
-| 9 | Favoriet of alternatief | — | favoriet gaat via dezelfde `play()` (niet apart getest); **alternatief: open** |
-| 10 | Hervatten na vergrendelen | — | **open** |
+| 9 | Favoriet of alternatief | browser | ✓ (losse oefening via `data-ex`) |
+| 10 | Hervatten na vergrendelen | browser | ✓ (speler blijft gepauzeerd; herstel van een opgeslagen stand ook geblokkeerd; zonder klacht hervat hij gewoon). Een echte vergrendeling op een iPhone heb ik niet getest. |
 | 11 | Herladen, update, datumovergang | browser | ✓ |
 | 12 | Achilles nieuw of onbekend | node | ✓ |
 | 13 | Erger de ochtend erna | node | ✓ |

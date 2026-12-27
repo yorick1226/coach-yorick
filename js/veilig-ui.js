@@ -6,8 +6,10 @@
 function veiligCtx(){ const v = S.veilig || VEILIG.leeg(), d = today(), p = (dailyOf(d) || {}).pains || {};
   const meld = v.meld.slice(); for(const [plek, score] of Object.entries(p)) if(!meld.some(m => m.open !== false && m.plek === plek)) meld.push({plek, score, gebied: VEILIG.PLEK[plek] || null, bron: 'ochtendcheck', open: true});
   return {meld, blok: v.blok}; }
-function veiligPoort(rt, bron){ if(typeof VEILIG === 'undefined' || !VEILIG.aan(S)) return true;
-  const o = VEILIG.evalueer(veiligCtx(), rt); if(!o.stop) { if(o.status === 'MODIFY') toast('Let op: '+o.stappen.filter(s => s.s === 'MODIFY').map(s => s.r[0]).filter(Boolean)[0]); return true; }
+/* opt.vanaf: alleen de stappen vanaf dit item (hervatten: wat al gedaan is, blokkeert niet); opt.stil: geen melding bij 'aangepast' */
+function veiligPoort(rt, bron, opt){ if(typeof VEILIG === 'undefined' || !VEILIG.aan(S)) return true; opt = opt || {};
+  const rest = opt.vanaf ? Object.assign({}, rt, {items: (rt.items || []).slice(opt.vanaf)}) : rt;
+  const o = VEILIG.evalueer(veiligCtx(), rest); if(!o.stop) { if(o.status === 'MODIFY' && !opt.stil) toast('Let op: '+o.stappen.filter(s => s.s === 'MODIFY').map(s => s.r[0]).filter(Boolean)[0]); return true; }
   veiligToon(o, rt && rt.n); return false; }
 function veiligHerzie(){ const sp = window.__sp; if(!sp || !sp.rt) return; const o = VEILIG.evalueer(veiligCtx(), sp.rt); if(o.stop){ try { sp.pause('veilig'); } catch(e){} veiligToon(o, sp.rt.n); } }
 function vlgSheet(h){ vlgDicht(); const el = document.createElement('div'); el.id = 'vlg'; el.className = 'vlg'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');

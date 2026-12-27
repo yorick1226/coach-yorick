@@ -285,7 +285,8 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
   - Waarom een pure functie: elke ingang (module, Vandaag, pijn tijdens een routine) roept dezelfde functie aan. Readiness, Oura, Strava en het plan zijn geen invoer, dus ze kunnen een alarm niet overrulen.
   - Opslag: `S.veilig = {meld, blok}`; `migrate()` alleen uitgebreid. Een blokkade heeft geen datumgrens. Alleen een herbeoordeling sluit hem; een acuut signaal alleen met "zorgverlener".
   - Besluit van Yorick (27 december): akkoord onder voorwaarden. Activeren pas na een professionele review en zijn expliciete akkoord. Per regel: `proto/hm2/VEILIGHEID-P0B.md`.
-  - Nog open: alternatief wisselen en hervatten in de speler gaan nog niet door de poort; B4b-progressie is nog niet gekoppeld; V1, `coach.js` en de rugbanner zijn ongewijzigd (apart te beslissen).
+  - v4.74.1 (cache `coach-v148`): ook door de poort: een losse oefening (`data-ex`: bibliotheek, favoriet, alternatief), hervatten (`SP.resume`, alleen de stappen die nog komen) en herstel (`SP.herstel`). Tests I9 en I10.
+  - Nog open: B4b-progressie is nog niet gekoppeld; V1, `coach.js` en de rugbanner zijn ongewijzigd (apart te beslissen).
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.
   - **Nu** is alleen een kaal aantal (`10×`) een aantal herhalingen. Andere tekst gaat ongewijzigd naar de speler, die houdtijd, afstand en minuten zelf leest (`repsParse`). Tekst zonder telbare dosis wordt een aanwijzing zonder timer.

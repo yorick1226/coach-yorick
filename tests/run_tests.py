@@ -1158,6 +1158,19 @@ def veilig_checks(b, srv, cur, FIXED, label):
     pg.wait_for_function("!!window.__sp", timeout=8000)
     pg.evaluate("HMAPP.pijn('Kuit L', 2)"); pg.wait_for_timeout(300)
     ok(pg.locator("#vlg").count() == 1 and pg.evaluate("window.__sp.paused"), f"{label}: I7 nieuwe klacht tijdens een routine: speler pauzeert en de poort legt uit waarom")
+    # I10: hervatten na vergrendelen (pauze 'venster') gaat opnieuw door de poort; herstel van een opgeslagen stand ook
+    pg.evaluate("vlgDicht(); S.veilig = VEILIG.leeg(); setPains(today(), {}); save(); window.__sp && window.__sp.pause('venster')")
+    pg.evaluate("VEILIG.meld(S, {plek: 'Kuit R', score: 2, nieuw: true}); save(); window.__sp.resume()"); pg.wait_for_timeout(200)
+    ok(pg.evaluate("window.__sp.paused") and pg.locator("#vlg").count() == 1, f"{label}: I10 hervatten na vergrendelen met een nieuwe klacht: speler blijft gepauzeerd, poort legt uit")
+    ok(pg.evaluate("(sp => sp.herstel({rt: sp.rt.id, rec: sp.rec.map(() => ({})), i: 0}))(window.__sp)") is False, f"{label}: I10 herstel van een opgeslagen stand gaat ook door de poort")
+    pg.evaluate("vlgDicht(); S.veilig = VEILIG.leeg(); save(); window.__sp.resume()"); pg.wait_for_timeout(200)
+    ok(not pg.evaluate("window.__sp.paused"), f"{label}: I10 zonder klacht hervat de speler gewoon")
+    pg.evaluate("try { window.__sp.close ? window.__sp.close() : null } catch(e){}; try { hmSluit() } catch(e){}")
+    # I9: losse oefening uit bibliotheek, favoriet of alternatief (data-ex) gaat via dezelfde poort
+    pg.evaluate("hmOpen()"); pg.wait_for_selector("#hm [data-rt]", timeout=20000)
+    pg.evaluate("window.__sp = null; const b = document.createElement('button'); b.dataset.ex = 'pressup'; document.querySelector('#hm').appendChild(b); b.click()"); pg.wait_for_timeout(300)
+    ok(pg.locator("#vlg").count() == 1 and "behandelaar" in pg.inner_text("#vlg") and not pg.evaluate("!!window.__sp"), f"{label}: I9 losse oefening (bibliotheek, favoriet, alternatief) gaat door dezelfde poort")
+    pg.evaluate("vlgDicht(); try { hmSluit() } catch(e){}")
     # C: ochtendcheck zonder nieuw of bekend → eerst een vraag, geen stille vrijgave
     pg.evaluate("vlgDicht(); S.veilig = VEILIG.leeg(); setPains(today(), {'Knie L': 3}); save()")
     ok(pg.evaluate("VEILIG.evalueer(veiligCtx(), {items:[{k:'stepdown'}]}).status") == "NEED_INFO", f"{label}: I15 ochtendcheck en poort sluiten aan: knie 3 uit de ochtendcheck, nieuw of bekend onbekend = eerst een vraag")

@@ -81,6 +81,8 @@ SP.clockStart = function(){ if(this.runAt == null && this.running()) this.runAt 
 /* pauze: reden bepaalt de melding; hervatten alleen via resume() */
 SP.pause = function(reason){ if(this.ph().ph === 'done') return; this.clockStop(); if(this.cd != null){ this.cd = null; } if(!this.paused) this.note('pauze:'+reason); this.paused = true; this.reason = reason || 'gebruiker'; this.audio.hush(); this.release(); this.paint(); this.snap(); };
 SP.resume = function(){ if(this.sheet || this.ph().ph === 'done') return; if(!this.paused && this.cd == null) return;
+  /* v4.74 (P0b, I10): hervatten na pauze, vergrendelen of een tabwissel gaat opnieuw door de veiligheidspoort (alleen met de vlag aan) */
+  if(window.veiligPoort && !window.veiligPoort(this.rt, 'hervatten', {vanaf: this.W[this.ph().w] ? this.W[this.ph().w].item : 0, stil: true})) return;
   if(!this.started && this.ph().ph !== 'work'){ const pg = this.pijnRaakt(this.ph().w); if(pg){ this.openSheet('pijnvolg', {wi: this.ph().w, b: pg, eerst: true}); return; } } this.audio.init(s => this.pause(s === 'interrupted' ? 'onderbroken' : 'geluid'));
   if(!this.started){ this.started = true; this.t0 = Date.now(); }
   this.paused = false; if(this.ph().ph === 'work'){ this.cd = now() + 3000; this.lastCd = 4; } else { this.cd = null; this.clockStart(); } this.note('hervat'); this.ontgrendel(); this.lock(); this.paint(); };
@@ -113,6 +115,7 @@ SP.enter = function(i, silent){ this.clockStop(); { const q = this.P[this.i]; if
 SP.snap = function(){ if(!this.o.onSnap) return; const p = this.ph(); if(p.ph === 'done' || (!this.started && !this.skipped.length)) return;
   this.o.onSnap({rid:this.rid, rt:this.rt.id, naam:this.rt.n, oefenen:!!this.o.oefenen, i:this.i, acc:Math.round(this.acc), rec:this.rec, skipped:this.skipped, started:this.started, t0:this.t0, stap:p.w+1, totaal:this.W.length, fase:p.ph}); };
 SP.herstel = function(h){ if(!h || h.rt !== this.rt.id || !Array.isArray(h.rec) || h.rec.length !== this.W.length) return false;
+  if(window.veiligPoort && !window.veiligPoort(this.rt, 'herstel', {stil: true})) return false;
   this.rec = h.rec.map(r => Object.assign({act:0, klaar:false, skip:false, reden:null}, r)); this.skipped = (h.skipped || []).slice(); this.started = !!h.started; this.t0 = h.t0 || null;
   this.enter(Math.min(h.i || 0, this.P.length-2), true); this.acc = Math.max(0, h.acc || 0); this.paused = true; this.reason = 'hersteld'; this.note('hersteld'); this.paint(true); return true; };
 SP.next = function(){ const p = this.ph(); if(p.ph === 'done') return; this.enter(this.i + 1); };
