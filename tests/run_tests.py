@@ -1319,7 +1319,8 @@ def reserve_checks(b, srv, cur, prev, FIXED, label):
         ks = pg.evaluate("caches.keys()")
         if ks == [c_new] and pg.evaluate("!!navigator.serviceWorker.controller"): break
         pg.wait_for_timeout(250)
-    ok(c_old != c_new and ks == [c_new], f"{label}: PWA-upgrade zonder reserve: nieuwe service worker actief, oude cache weg ({c_old} → {ks})")
+    # vorige en huidige commit kunnen hetzelfde cachenummer hebben (bijv. alleen documentatie gewijzigd); dan is er geen oude cache om op te ruimen
+    ok(ks == [c_new], f"{label}: PWA-upgrade zonder reserve: nieuwe service worker actief, {'oude cache weg' if c_old != c_new else 'één cache (zelfde nummer als de vorige commit)'} ({c_old} → {ks})")
     pg.reload(); pg.wait_for_selector("#tabs")
     r = pg.evaluate("[APP_VERSION, PLANSRC.st, PLAN ? PLAN.weeks.length : 0, JSON.parse(localStorage['yorick-coach']).sets.length, S.settings.hrKey === arguments[0]]".replace("arguments[0]", repr(key)))
     ok(r[1] == "versleuteld" and r[2] > 0 and r[3] == n_before and r[4], f"{label}: na de upgrade schema versleuteld open, gegevens en sleutel intact ({r[:4]})")
