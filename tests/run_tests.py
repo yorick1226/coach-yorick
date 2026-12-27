@@ -165,6 +165,10 @@ const h = get('strava_hist=1&since=0'); R.r8 = h.r8; R.ping = get('ping=1').r8;
 /* dagbudget: bij 200 verzoeken doet de motor niets meer */
 P.STRAVA_USE = JSON.stringify({day: day(0), n: 200}); list = [act(98, 1)].concat(list); stravaTab_(); const T1 = stravaTab_(); stravaPut_(T1, stravaMap_(act(98, 1))); log = []; stravaEngine(); R.capped = log.length;
 R.short = r8Derive_({time:{data:[0,1,2]}}, 'Run');
+R.p20 = [o.dv.p20, o.dv.h20, o.strv];
+/* v4.71.0: oude verrijking (zonder strv) wordt één keer opnieuw gerekend, zonder details opnieuw op te halen */
+P.STRAVA_USE = JSON.stringify({day: day(0), n: 0}); const T2 = stravaTab_(); const old = Object.assign({}, T2.have['7001'].o); delete old.strv; delete old.dv.p20; stravaPut_(T2, old);
+log = []; stravaEngine(); const re = stravaTab_().have['7001'].o; R.redo = [re.dv.p20, re.strv, log.filter(x => x === 'activities/7001').length, log.filter(x => x.startsWith('activities/7001/streams')).length];
 console.log(JSON.stringify(R));
 """
     try:
@@ -179,6 +183,8 @@ console.log(JSON.stringify(R));
         ok(B["newCalls"] <= 4 and B["newOk"], f"script R8: nieuwe activiteit kost hooguit 4 verzoeken ({B['newCalls']})")
         ok(B["r8"]["det"] == B["r8"]["all"] and B["r8"]["use"] > 0 and B["r8"]["max"] == 200 and B["ping"] == 1, f"script R8: voortgang en verbruik voor de app ({B['r8']})")
         ok(B["capped"] == 0 and B["short"] is None, f"script R8: stopt bij het dagbudget; te korte streams geven niets ({B['capped']})")
+        ok(B["p20"][0] == 200 and 146 <= B["p20"][1] <= 150 and B["p20"][2] == 2, f"script R8b: beste 20 minuten vermogen en hartslag ({B['p20']})")
+        ok(B["redo"] == [200, 2, 0, 1], f"script R8b: oude verrijking één keer opnieuw gerekend, zonder details opnieuw te halen ({B['redo']})")
     except Exception as e: ok(False, f"script-test R8: {e} {locals().get('rr') and rr.stderr[:600]}")
     # S1 (v4.62): geen zorgcontext of gemeten hartslag in coachteksten van plan.json (openbare repo)
     def texts(o, key=""):
@@ -471,6 +477,39 @@ def r8_tests(pg):
     ok(r["noZ"] is None and r["z"] == [600, 1200, 600, 300, 300] and r["tot"] == 3000, f"R8: tijd in zones alleen met bevestigde LTHR ({r['z']})")
     ok("5 van 10" in r["r8"] and "3 van 4" in r["r8"] and "12" in r["r8"], "R8: voortgang en verbruik in Meer")
 
+def r8b_tests(pg):
+    """v4.71.0 (R8b): zones per training, drempelvoorstellen uit de trend (alleen omhoog, nooit automatisch)."""
+    r = pg.evaluate("""(async () => { const keepA = STRAVA.activities, keepT = JSON.stringify(S.thr||{}), keepS = JSON.stringify(S.settings), keepQ = S.queue.length, out = {};
+      const t = today(), d = n => addDays(t, -n);
+      const ride = (n, p20, sport) => ({id:'rb'+n+sport, date:d(n), sport: sport || 'Ride', km:40, sec:5400, dv:{p20}});
+      const run = (n, h20) => ({id:'rr'+n, date:d(n), sport:'Run', km:10, sec:3000, dv:{h20, hz:{'150':1800}}});
+      S.thr = {}; Object.assign(S.settings, {ftp:230, lthr:173, thrSkip:{}}); thrConfirm('ftp', 'schatting', 230); thrConfirm('lthr', 'test', 173);
+      STRAVA.activities = [ride(3, 240)]; out.one = thrTrend('ftp').st;
+      STRAVA.activities = [ride(3, 240), ride(10, 245)]; out.none = thrTrend('ftp').st;                     /* 228 en 233: niet > 3% */
+      STRAVA.activities = [ride(3, 260), ride(10, 255), ride(60, 300), ride(5, 150), ride(4, 190, 'VirtualRide'), ride(9, 195, 'VirtualRide')];
+      const f = thrTrend('ftp'); out.ftp = [f.st, f.v, f.n, f.ind && f.ind.v];                                /* 247, 242; oude rit telt niet; binnen 181 */
+      STRAVA.activities = [ride(3, 150), ride(10, 140)]; out.down = thrTrend('ftp').st;                        /* lager: nooit een voorstel */
+      STRAVA.activities = [run(2, 178), run(20, 180), run(30, 170), ride(3, 260), ride(10, 255)];
+      const l = thrTrend('lthr'); out.lthr = [l.st, l.v]; out.props = thrProposals().map(p => p.k+'='+p.v).join(',');
+      out.zon = zonesHtml(STRAVA.activities[0]).includes('Z3');
+      out.why = [zonesHtml({sport:'Run', date:t}), zonesHtml({sport:'Run', date:t, det:1}), zonesHtml({sport:'Run', date:t, det:1, str:1}), zonesHtml({sport:'WeightTraining', date:t})].map(x => (x.match(/zones: ([^.]+)/)||[])[1] || x);
+      S.thr.lthr = null; S.thr = {ftp:S.thr.ftp}; out.zoff = zonesHtml(STRAVA.activities[0]).includes('onvoldoende');
+      thrConfirm('lthr', 'test', 173);
+      out.auto = [setting('ftp'), setting('lthr')];
+      go(() => { ui.tab = 'coach'; }); await new Promise(r => setTimeout(r, 150));
+      out.card = document.querySelectorAll('[data-thrpropcard]').length;
+      document.querySelector('[data-thrpropcard="ftp"] [data-thrskip]').click(); await new Promise(r => setTimeout(r, 80));
+      out.skip = [document.querySelectorAll('[data-thrpropcard]').length, setting('ftp')];
+      document.querySelector('[data-thrpropcard="lthr"] [data-thrprop]').click(); await new Promise(r => setTimeout(r, 80));
+      out.take = [setting('lthr'), S.thr.lthr.m, thrState('lthr').st, document.querySelectorAll('[data-thrpropcard]').length];
+      STRAVA.activities = keepA; S.thr = JSON.parse(keepT); S.settings = JSON.parse(keepS); S.queue.splice(keepQ); save(); go(() => { ui.tab = 'vandaag'; }); return out; })()""")
+    ok(r["one"] == "onvoldoende" and r["none"] == "geen" and r["down"] == "geen", f"R8b: één rit is onvoldoende; kleine of lagere waarden geven geen voorstel ({r})")
+    ok(r["ftp"] == ["voorstel", 242, 3, 181] and r["lthr"] == ["voorstel", 178], f"R8b: voorstel = de op één na beste, binnen apart ({r['ftp']}, {r['lthr']})")
+    ok(r["props"] == "ftp=242,lthr=178" and r["auto"] == [230, 173], f"R8b: voorstellen nemen niets automatisch over ({r['props']}, {r['auto']})")
+    ok(r["zon"] and r["zoff"], "R8b: zones per training alleen met bevestigde LTHR")
+    ok(r["why"] == ["nog niet opgehaald door je Sheet-script", "hartslag per seconde nog niet opgehaald", "geen hartslag per seconde bij deze activiteit", ""], f"v4.71.1: zonder balk staat erbij waarom ({r['why']})")
+    ok(r["card"] == 2 and r["skip"] == [1, 230] and r["take"] == [178, "trend uit trainingen", "bevestigd", 0], f"R8b: voorstel valt op in Coach; overnemen of niet nu ({r})")
+
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
     Waar de twee ontwerpen bewust verschillen, staat per check welk ontwerp wat verwacht."""
@@ -741,6 +780,7 @@ def features(pg, shots=True, v6=False):
     r5_tests(pg)
     r6_tests(pg)
     r8_tests(pg)
+    r8b_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")

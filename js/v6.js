@@ -306,7 +306,7 @@ function v6Session(f){ const s = f.s, sid = s.id, st = S.done[sid] || {}, m = ma
     if(str){ const ws = logged.filter(x => work(x) && !x.wu), vol = ws.reduce((p, x) => p + (Number(x.kg)||0)*(Number(x.reps)||0), 0);
       data = '<div class="card"><span class="eyebrow">Uit de logger</span><dl class="v6wbar"><div class="v6m"><dt>Werksets</dt><dd class="n">'+ws.length+'</dd></div><div class="v6m"><dt>Volume</dt><dd class="n">'+fmtN(Math.round(vol))+'<span class="u">kg</span></dd></div></dl>'
         +(ws.length ? '' : '<p class="small">Nog geen sets gelogd. <button class="btn link" data-logger="'+sid+'">Naar de logger</button></p>')+'</div>'; }
-    else if(a) data = '<div class="card"><span class="eyebrow">Binnengehaald uit Strava</span><div class="small">'+actLine(a)+'</div></div>';
+    else if(a) data = '<div class="card"><span class="eyebrow">Binnengehaald uit Strava</span><div class="small">'+actLine(a)+'</div>'+zonesHtml(a)+'</div>';
     else data = '<div class="card"><span class="eyebrow">Nog niet binnen</span><p class="small">Strava heeft deze training nog niet. Wacht even, of vul hem zelf in.</p><div class="row"><button class="btn" data-cardio="'+sid+'">Zelf invullen</button></div></div>';
     const L = v6Live(sid); const mins = st.min != null ? st.min : L ? String(Math.max(1, Math.round(v6El(L)/60))) : '';
     data += '<div class="card"><span class="eyebrow">Hoe zwaar was het?</span><div class="small" style="display:flex;align-items:center">RPE sessie'+infoBtn('rpe')+'</div>'+infoBox('rpe')
@@ -318,7 +318,7 @@ function v6Session(f){ const s = f.s, sid = s.id, st = S.done[sid] || {}, m = ma
   } else {
     const rows = []; const iv = intervalEval(s, a), ef = easyFlag(s, a);
     let ev = '';
-    if(a) ev += planVsDone(s, a) || '<div class="small">'+actLine(a)+'</div>';
+    if(a) ev += (planVsDone(s, a) || '<div class="small">'+actLine(a)+'</div>') + zonesHtml(a);
     if(str){ const ws = logged.filter(x => work(x) && !x.wu); ev += '<div class="small">'+ws.length+' werksets gelogd'+(ws.some(x => x.rir!=null) ? ', RIR '+[...new Set(ws.filter(x => x.rir!=null).map(x => x.rir))].sort().join('/') : '')+'.</div>'; }
     ev += '<div class="kv"><span>RPE<div class="small">plan '+esc(((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe)+'</div></span><b>'+(st.rpe ?? '–')+'</b></div>';
     if(st.min && !a) ev += '<div class="kv"><span>Duur<div class="small">plan '+(s.min||'–')+' min</div></span><b>'+esc(String(st.min))+' min</b></div>';
@@ -361,8 +361,14 @@ function rMcheck(){ const d = ui.mday || today(), x = dailyOf(d), b = baseline(d
    het plan schreef (week.note, week.focus, review.changes), het regeladvies van vandaag, en het seizoen uit plan.json. */
 const V6SRC = {meet:['Gemeten','v6s-m'], auto:['Automatisch berekend','v6s-a'], regel:['Regel in de app','v6s-r'], coach:['Coach (Claude)','v6s-c']};
 function v6Src(k, extra){ const x = V6SRC[k]; return '<span class="v6src2 '+x[1]+'">'+x[0]+(extra ? ', '+esc(extra) : '')+'</span>'; }
+/* v4.71.0 (R8b): een drempelvoorstel valt op, bovenaan Coach. Overnemen doe je zelf. */
+function thrPropCard(){ const ps = thrProposals(); if(!ps.length) return '';
+  return ps.map(p => { const s = thrState(p.k);
+    return '<section class="card coach" id="thrprop_'+p.k+'" data-thrpropcard="'+p.k+'"><div class="v6hd"><span class="eyebrow">Voorstel: '+esc(s.l)+' bijstellen</span>'+v6Src('regel')+'</div>'
+      + '<p>Nu '+esc(s.f(s.v))+', voorstel <b>'+esc(s.f(p.v))+'</b>.</p><p class="small">'+esc(p.why)+'. Berekend uit je trainingen, geen test. Overnemen verschuift je zones en beoordelingen.</p>'
+      + '<div class="row"><button class="btn pri" data-thrprop="'+p.k+'" data-v="'+p.v+'">Neem '+esc(s.f(p.v))+' over</button><button class="btn" data-thrskip="'+p.k+'" data-v="'+p.v+'">Niet nu</button></div></section>'; }).join(''); }
 function rCoachTab(){ $('htitle').textContent = 'Coach'; const t = today(), mon = mondayOf(t), w = weekByStart(mon), rw = addDays(mon, -7);   /* v4.43: deze week bovenaan, vorige week eronder */
-  let h = '<div class="v6coach" id="v6coach">' + coachDash()   /* v4.66: de week in één blik, daarna wat er al stond */
+  let h = '<div class="v6coach" id="v6coach">' + thrPropCard() + coachDash()   /* v4.66: de week in één blik, daarna wat er al stond; v4.71.0: drempelvoorstel bovenaan */
     + '<p class="v6legend">'+['meet','auto','regel','coach'].map(k => v6Src(k)).join('')+'</p>';
   if(w && (w.focus || w.note)) h += '<section class="card coach" id="v6focus"><div class="v6hd"><span class="eyebrow">Weekfocus, week '+Number(weekIdOf(mon).split('-W')[1])+'</span>'+v6Src('coach', 'plan '+PLAN.updated)+'</div>'
     + (w.focus ? '<p class="v6voice">'+esc(w.focus)+'</p>' : '') + (w.note ? '<p class="small" style="white-space:pre-line">'+esc(w.note)+'</p>' : '') + '</section>';

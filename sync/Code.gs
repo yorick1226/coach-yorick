@@ -316,12 +316,13 @@ function stravaPull_(days) {
  * Uit de streams rekent het script alleen afgeleide waarden; de ruwe streams worden nergens bewaard.
  * Nieuwe activiteit: lijst (gedeeld) + details + streams = hooguit 3 verzoeken. Achterstand: elk uur hooguit R8_HOUR verzoeken.
  * Eénmalig vanuit de editor: installStravaEngine. Stand in STRAVA_R8_STATUS; verbruik vandaag in STRAVA_USE. */
-const R8_HOUR = 6, R8_DAYS = 90;
-const R8_FIELDS = ['mx', 'cad', 'wn', 're', 'kcal', 'wt', 'spl', 'be', 'dv', 'dec', 'det', 'str', 'race'];
+const R8_HOUR = 6, R8_DAYS = 90, R8_STRV = 2;   // R8_STRV: versie van de afgeleide waarden; hoger = één keer opnieuw rekenen (v4.71.0: p20, h20)
+const R8_FIELDS = ['mx', 'cad', 'wn', 're', 'kcal', 'wt', 'spl', 'be', 'dv', 'dec', 'det', 'str', 'strv', 'race'];
 function r8Keep_(from, to) { R8_FIELDS.forEach(k => { if (from[k] != null && to[k] == null) to[k] = from[k]; }); if (from.laps && !to.laps) to.laps = from.laps; }
 function r8Recent_(o) { return o.date >= iso_(new Date(Date.now() - R8_DAYS * 864e5)); }
-function r8Want_(o) { return STRAVA_LAPS.indexOf(o.sport) >= 0 && (!o.det || (!o.str && r8Recent_(o))); }
-function r8Enrich_(o) { if (!o.det) r8Detail_(o); if (!o.str && r8Recent_(o)) r8Streams_(o); }
+function r8NeedStr_(o) { return r8Recent_(o) && (!o.str || (o.dv && (o.strv || 1) < R8_STRV)); }
+function r8Want_(o) { return STRAVA_LAPS.indexOf(o.sport) >= 0 && (!o.det || r8NeedStr_(o)); }
+function r8Enrich_(o) { if (!o.det) r8Detail_(o); if (r8NeedStr_(o)) r8Streams_(o); }
 function r8Detail_(o) { const a = stravaGet_('activities/' + o.id), run = /Run/.test(o.sport);
   if (a.max_heartrate) o.mx = Math.round(a.max_heartrate);
   if (a.average_cadence) o.cad = Math.round(a.average_cadence * (run ? 2 : 1));   // Strava geeft bij lopen de cadans per been
@@ -338,13 +339,14 @@ function r8Detail_(o) { const a = stravaGet_('activities/' + o.id), run = /Run/.
 function r8Streams_(o) { let s;
   try { s = stravaGet_('activities/' + o.id + '/streams?keys=time,heartrate,velocity_smooth,watts,moving&key_by_type=true'); }
   catch (err) { if (err.code === 404) { o.str = 1; return; } throw err; }
-  const d = r8Derive_(s, o.sport); if (d) { o.dv = d; if (d.dec != null) o.dec = d.dec; } o.str = 1; }
+  const d = r8Derive_(s, o.sport); if (d) { o.dv = d; if (d.dec != null) o.dec = d.dec; } o.str = 1; o.strv = R8_STRV; }
 /* Afgeleide waarden uit de streams (puur rekenwerk, zelfde invoer = zelfde uitkomst):
  *  hz  seconden per hartslagvak van 5 bpm (de app rekent daarmee de tijd in jouw zones, met je bevestigde LTHR)
  *  pz  seconden per vermogensvak van 25 W
  *  ef  aerobe efficiëntie: lopen = meter per minuut per hartslag, fietsen = watt per hartslag (gemiddeld, alleen bewegend)
  *  dec hartslagdrift in %: efficiëntie eerste helft tegen tweede helft (Pa:Hr-ontkoppeling), na 10 minuten inlopen,
- *      alleen bij ≥ 30 minuten. Methode zoals TrainingPeaks die beschrijft (uit het hoofd; zie ONDERHOUD). */
+ *      alleen bij ≥ 30 minuten. Methode zoals TrainingPeaks die beschrijft (uit het hoofd; zie ONDERHOUD).
+ *  p20 hoogste gemiddelde vermogen over 20 minuten; h20 hoogste gemiddelde hartslag over 20 minuten (voor drempelvoorstellen). */
 function r8Derive_(s, sport) { s = s || {}; const T = (s.time || {}).data, H = (s.heartrate || {}).data, V = (s.velocity_smooth || {}).data, W = (s.watts || {}).data, M = (s.moving || {}).data;
   if (!T || T.length < 60) return null;
   const run = /Run/.test(sport), hz = {}, pz = {}, seg = [];
@@ -352,7 +354,7 @@ function r8Derive_(s, sport) { s = s || {}; const T = (s.time || {}).data, H = (
     const h = H ? H[i] : null, w = W ? W[i] : null;
     if (h) { const b = Math.floor(h / 5) * 5; hz[b] = (hz[b] || 0) + dt; }
     if (w != null) { const b = Math.floor(w / 25) * 25; pz[b] = (pz[b] || 0) + dt; }
-    seg.push({ dt: dt, h: h, x: run ? (V ? V[i] : null) : w }); }
+    seg.push({ dt: dt, h: h, w: w, x: run ? (V ? V[i] : null) : w }); }
   const out = {}; if (Object.keys(hz).length) out.hz = hz; if (Object.keys(pz).length) out.pz = pz;
   const tot = seg.reduce((p, x) => p + x.dt, 0), skip = tot >= 2400 ? 600 : 0;
   let acc = 0; const use = seg.filter(x => (acc += x.dt) > skip), half = (tot - skip) / 2;
@@ -361,7 +363,14 @@ function r8Derive_(s, sport) { s = s || {}; const T = (s.time || {}).data, H = (
   const e = ef(use), e1 = ef(a1), e2 = ef(a2);
   if (e) out.ef = Math.round(e * (run ? 60 : 1) * 1000) / 1000;
   if (e1 && e2 && tot >= 1800) out.dec = Math.round((e1 - e2) / e1 * 1000) / 10;
+  const p20 = r8Best_(seg, 'w', 1200), h20 = r8Best_(seg, 'h', 1200); if (p20) out.p20 = p20; if (h20) out.h20 = h20;
   return out; }
+/* hoogste gemiddelde van veld f over een venster van win seconden (glijdend, op tijd) */
+function r8Best_(seg, f, win) { let best = 0, sum = 0, t = 0, j = 0;
+  for (let i = 0; i < seg.length; i++) { const v = seg[i][f]; if (v == null) { sum = 0; t = 0; j = i + 1; continue; } sum += v * seg[i].dt; t += seg[i].dt;
+    while (t - seg[j].dt >= win) { sum -= seg[j][f] * seg[j].dt; t -= seg[j].dt; j++; }
+    if (t >= win) best = Math.max(best, sum / t); }
+  return best ? Math.round(best) : null; }
 function r8Stat_(T) { const all = Object.keys(T.have).map(id => T.have[id].o).filter(o => STRAVA_LAPS.indexOf(o.sport) >= 0 && o.date >= bfFrom_());
   const rec = all.filter(r8Recent_);
   return { det: all.filter(o => o.det).length, all: all.length, str: rec.filter(o => o.str).length, rec: rec.length, use: use_().n, max: R8_DAY_MAX }; }
@@ -376,7 +385,7 @@ function stravaEngine() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
   try { const T = stravaTab_(), from = bfFrom_(); let calls = 0;
     const todo = Object.keys(T.have).map(id => T.have[id].o).filter(o => o.date >= from && r8Want_(o)).sort((a, b) => (b.date + (b.t || '')).localeCompare(a.date + (a.t || '')));
-    for (const o of todo) { const need = (o.det ? 0 : 1) + (!o.str && r8Recent_(o) ? 1 : 0);
+    for (const o of todo) { const need = (o.det ? 0 : 1) + (r8NeedStr_(o) ? 1 : 0);
       if (calls + need > R8_HOUR || use_().n + need > R8_DAY_MAX) break;
       calls += need; r8Enrich_(o); stravaPut_(T, o); }
     setStatus_('STRAVA_R8');

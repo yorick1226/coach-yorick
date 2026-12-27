@@ -42,7 +42,7 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
   if(ef) h += '<div class="banner rood" style="margin:8px 0 0;padding:6px 10px;font-size:14px">⚠ '+esc(ef)+'</div>';
   if(iv) h += '<div class="banner '+ivCls(iv)+'" style="margin:8px 0 0;padding:6px 10px;font-size:14px">'+(iv.other?'':iv.good?'✓ ':'⚠ ')+esc(iv.txt)+'</div>'+ivBars(iv);
   if(a && !top) h += planVsDone(s, a);   /* v4.56: bovenaan staan km en tijd al */
-  if(a) h += '<div class="strava"><b>✓ Strava</b> '+actLine(a)+(a.laps?'<br><button class="btn link" data-laps="'+s.id+'">'+(ui.laps[s.id]?'Ronden verbergen':'Ronden tonen ('+a.laps.length+')')+'</button>'+(ui.laps[s.id]?lapsTable(a):''):'')+'</div>';
+  if(a) h += '<div class="strava"><b>✓ Strava</b> '+actLine(a)+zonesHtml(a)+(a.laps?'<br><button class="btn link" data-laps="'+s.id+'">'+(ui.laps[s.id]?'Ronden verbergen':'Ronden tonen ('+a.laps.length+')')+'</button>'+(ui.laps[s.id]?lapsTable(a):''):'')+'</div>';
   { const ik = !skip && ijkKind(s); if(ik && ik!=='kracht'){ const fl = ijkFlags(s.id, it.date), d0 = S.done[s.id]||{};
       const ms = it.date <= today() ? ijkMeasurements(it.date) : []; ijkCompare(ms); const mx = ms.find(x => x.sid===s.id);
       h += '<div class="ijkbox" id="ijk_'+s.id+'"><b>IJkmoment · '+(ik==='drempel' ? 'drempel '+esc(drempelVorm(s).key) : 'klim')+'</b><div class="small">Wijkt iets af? Tik aan; dan vergelijkt de app deze meting niet.</div>'

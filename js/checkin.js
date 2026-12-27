@@ -292,12 +292,18 @@ function parseBackup(code){ code = code.trim(); if(code.startsWith('YC1:')) code
 
 /* v4.66.3 (R4): status per koppeling in Meer: laatst gelukt, laatste fout, wachten na 429, Oura achter */
 /* v4.66.5 (R6): drempels met bron, datum en status; bevestigen met een methode; tegenstrijdige bronnen als melding */
+function thrTrendLine(r){ if(!['ftp', 'lthr'].includes(r.k)) return ''; const t = thrTrend(r.k), wat = r.k === 'ftp' ? 'ritten buiten met vermogen (6 weken)' : 'runs met hartslag per seconde (8 weken)';
+  let h = '<div class="small" data-thrt="'+t.st+'">Trend: '+(t.st === 'onvoldoende' ? 'onvoldoende gegevens ('+t.n+' '+wat+', minimaal '+t.need+')' : t.st === 'geen' ? 'geen aanwijzing voor een hogere waarde ('+t.n+' '+wat+')' : 'voorstel '+esc(r.f(t.v))+'; '+esc(t.why))+'</div>';
+  if(t.ind && t.ind.pct <= -5) h += '<div class="small" data-thrind="1">Binnen (KICKR) kom je op ongeveer '+t.ind.v+' W, '+(-t.ind.pct)+'% lager. Dat kan aan de rol of aan de inspanning liggen; een test op de KICKR geeft zekerheid.</div>';
+  if(t.st === 'voorstel') h += '<div class="row"><button class="btn pri" data-thrprop="'+r.k+'" data-v="'+t.v+'">Neem '+esc(r.f(t.v))+' over</button><button class="btn" data-thrskip="'+r.k+'" data-v="'+t.v+'">Niet nu</button></div>';
+  return h; }
 function thrCard(){ const rows = THR.map(D => thrState(D.k)), bad = rows.filter(r => r.conflicts.length).length;
   let h = '<div class="card" id="thrcard"><h3>Drempels</h3><div class="small">Eén waarde per drempel. De app neemt nooit zelf een waarde over'+(bad ? '; <span style="color:var(--warn)">'+bad+' met tegenstrijdige bronnen</span>' : '')+'.</div>';
   for(const r of rows){ const pill = r.st === 'bevestigd' ? '<span class="pill g">bevestigd</span>' : r.st === 'voorstel' ? '<span class="pill o">niet bevestigd</span>' : '<span class="pill">ontbreekt</span>';
     h += '<div class="thr" data-thr="'+r.k+'" data-st="'+r.st+'" style="border-top:1px solid var(--line);padding:9px 0"><div class="v6hd"><b>'+esc(r.l)+'</b>'+pill+'</div>'
       + '<div class="small">'+(r.v == null ? 'Geen waarde; vul hem in onder Instellingen.' : esc(r.f(r.v))+', bron: '+esc(r.from)+(r.conf ? '; bevestigd op '+esc(fmtDay(r.conf.date))+' ('+esc(r.conf.m)+')' : ''))+'</div>'
-      + r.conflicts.map(c => '<div class="small" data-thrc="1" style="color:var(--warn)">Andere bron: '+esc(r.f(c.v))+' ('+esc(c.s)+')</div>').join('');
+      + r.conflicts.map(c => '<div class="small" data-thrc="1" style="color:var(--warn)">Andere bron: '+esc(r.f(c.v))+' ('+esc(c.s)+')</div>').join('')
+      + thrTrendLine(r);
     if(r.v != null && r.st !== 'bevestigd') h += '<div class="small" style="margin-top:6px">Bevestig '+esc(r.f(r.v))+', gemeten met:</div><div class="chips sm">'+THR_M.map(m => '<button class="chip" data-throk="'+r.k+'" data-m="'+m+'">'+m+'</button>').join('')+'</div>';
     h += '</div>'; }
   return h + why('Een drempel is alleen bevestigd als jij hem bevestigt, met hoe hij is bepaald. Een andere waarde in het schema of een voorstel uit een wedstrijd verschijnt hier als andere bron, maar verandert niets totdat jij hem overneemt. Pas in Strava zelf dezelfde waarden aan; de app kan Strava niet lezen of wijzigen.') + '</div>'; }
