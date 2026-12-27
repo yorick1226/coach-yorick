@@ -30,8 +30,8 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 |---|---|---|---|---|---|
 | ✓ | R1 Beoordelingsmodel (v4.64) | — | — | — | — |
 | ✓ | R2 Privé dataroute (v4.65) | — | — | — | — |
-| 0 | **R3b Betrouwbaarheid** (prioriteit, besluit 27 dec) | hoog | middel | €0 | — |
-| 1 | R3 Beveiliging en privacy afronden | hoog | laag tot middel | €0 | R2; sluiten openbare reserve na R3b punt 9 |
+| ✓ | R3b Betrouwbaarheid (v4.74.0, afgerond 27 dec) | — | — | — | — |
+| 1 | R3 Beveiliging en privacy afronden | hoog | laag tot middel | €0 | R2; openbare reserve blijft (besluit 27 dec) |
 | 2 | R4 Strava en Oura aantoonbaar werkend | hoog | laag | €0 | R3 (nieuwe sleutel) |
 | 3 | R5 Trainingsgeschiedenis herstellen, privé | hoog | middel | €0 | R4 |
 | ✓ | R6 Drempels: één bron per waarde (v4.66.5) | hoog | laag | €0 | R5 (voor voorstellen uit historie) |
@@ -70,7 +70,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Klaar als:** in een lege browser geen enkele "gemist" zonder bron en geen oordeel "Bijsturen" zonder gegevens; een lege week toont "nog niet gepland"; de logger opent vanuit Meer nooit een sessie zonder oefeningen; per sessie op elk scherm één hartslaggrens met zichtbare bron; krachtvolume toont de vier soorten apart; de kuitroutine mag op een geplande rust- of wandeldag zonder andere training; de planschematest faalt op een kapot plan en waarschuwt alleen bij een lege conceptweek; alle tests hieronder groen in Chromium en WebKit; iPhone-acceptatie door Yorick; Yorick keurt goed.
 - **Tests (minimaal):** nieuwe installatie zonder persoonlijke gegevens; werkende, gedeeltelijke en mislukte synchronisatie; gemist tegen niet geregistreerd; een geplande rustdag; een lege conceptweek; week- en jaarovergang (week 53); verkeerde sessieselectie; tegenstrijdige grenzen; geregistreerd tegen geschat krachtvolume; back-up en herstel; offline; PWA-upgrade en oude caches; Chromium en WebKit; mobiele bediening; iPhone-acceptatie (Yorick).
 - **Werkwijze:** ontwikkeling op een aparte branch. Productie-uitrol, inhoudelijke wijzigingen aan trainingsregels en wijzigingen aan persoonlijke gegevens krijgen elk een eigen akkoord. Per afgerond deel: overzicht van wijzigingen, testresultaten en resterende risico's.
-- **Stand 27 december 2026 (branch `claude/funny-johnson-vbqn4d`, v4.74.0, op 27 december 2026 in productie met akkoord van Yorick):** punten 1 tot en met 9 gebouwd en getest in Chromium; WebKit loopt in de branchtest (CI). Punt 9: de test `reserve_checks` simuleert een site zonder `plan.json` en slaagt (upgrade, oude caches weg, versleuteld en offline, back-up en sleutel op een nieuw toestel, verkeerde sleutel). **Voorwaarde voor het weghalen:** `plan.json` moet dan ook uit `CORE` in `sw.js`, anders faalt de installatie van de service worker. Goedgekeurd door Yorick: 171 voor de 4 × 8 (geslaagd als en als-dan, uit de plantekst). Nog open voor 'klaar': iPhone-acceptatie door Yorick en zijn eindoordeel over R3b. Het weghalen van de reserve zelf is een aparte productiewijziging met een eigen akkoord.
+- **Stand 27 december 2026 (branch `claude/funny-johnson-vbqn4d`, v4.74.0, op 27 december 2026 in productie met akkoord van Yorick):** punten 1 tot en met 9 gebouwd en getest in Chromium; WebKit loopt in de branchtest (CI). Punt 9: de test `reserve_checks` simuleert een site zonder `plan.json` en slaagt (upgrade, oude caches weg, versleuteld en offline, back-up en sleutel op een nieuw toestel, verkeerde sleutel). **Voorwaarde voor het weghalen:** `plan.json` moet dan ook uit `CORE` in `sw.js`, anders faalt de installatie van de service worker. Goedgekeurd door Yorick: 171 voor de 4 × 8 (geslaagd als en als-dan, uit de plantekst). **Afgerond:** iPhone-acceptatie en akkoord door Yorick op 27 december 2026. Het weghalen van de reserve zelf is een aparte productiewijziging met een eigen akkoord.
 
 ### R3 — Beveiliging en privacy afronden (fase 1)
 - **Doel:** geen bruikbare geheimen of gezondheidsgegevens meer openbaar of in oude sleutels.
@@ -80,8 +80,9 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
   2. Alle toestellen op ≥ 4.65, daarna `NO_GET = 1`.
   3. Openbare Git-geschiedenis: **besluit Yorick 26 december 2026: B, de repo blijft openbaar met de hele geschiedenis.** Bewust risico. Wat openbaar blijft: `plan.json` (schema, leesbaar), `strava.json` (datum, naam, afstand en duur per activiteit; hartslag verzegeld) en in de geschiedenis van 18 tot 20 november 2026 een versie van `strava.json` met onversleutelde gemiddelde hartslag. Op 26 december 2026 zijn `strava.json` en `ics/` wel uit de huidige repo gehaald (staan in `.gitignore`); in de geschiedenis blijven ze. Overwogen: twee repo's (privé bron, openbare site; gratis, maar meer onderdelen en het wist geen bestaande kopieën) en geschiedenis herschrijven (afgewezen). Feiten gecontroleerd op docs.github.com op 26 december 2026: Pages vanaf een privé repo kan niet met GitHub Free; Actions in een openbare repo is gratis.
   4. ~~`plan.json` en de bronbestanden naar een privé repo~~: vervalt door het besluit bij punt 3.
+  6. **Openbare reserve `plan.json` blijft op de site** (besluit Yorick 27 december 2026). De voorwaarden zijn getest (R3b punt 9), maar weghalen hoeft niet. Gevolg: het schema blijft leesbaar online, zoals al in de repo. Daardoor geldt "de site toont geen `plan.json`" onder Klaar als niet meer. Wordt het later toch weggehaald, haal dan ook `plan.json` uit `CORE` in `sw.js`.
   5. Back-up: maandelijkse back-upcode plus de Sheet als tweede plek; herstel één keer echt proberen.
-- **Klaar als:** een verzoek met de oude sleutel wordt geweigerd; een GET wordt geweigerd; de site toont geen `strava.json`, `plan.json`, `ics/` of `sync/` (de repo wel, zie besluit punt 3); een geheimenscan (gratis, bijvoorbeeld gitleaks) over de openbare repo vindt niets; herstel op een leeg toestel geeft dezelfde aantallen sets, checks en duurlogs.
+- **Klaar als:** een verzoek met de oude sleutel wordt geweigerd; een GET wordt geweigerd; de site toont geen `strava.json`, `ics/` of `sync/` (`plan.json` blijft, besluit 27 december 2026) (de repo wel, zie besluit punt 3); een geheimenscan (gratis, bijvoorbeeld gitleaks) over de openbare repo vindt niets; herstel op een leeg toestel geeft dezelfde aantallen sets, checks en duurlogs.
 - **Tests:** releasetest; CI-job `controle` (404's) uitgebreid met de nieuwe repo; handmatige test met oude en nieuwe sleutel.
 
 ### R4 — Strava en Oura aantoonbaar werkend (fase 1)
@@ -289,6 +290,7 @@ De werkpakketten hierboven vullen fase 1 (R3–R7), fase 2 (R8–R17) en fase 3 
 - **25 december 2026, voeding:** geen registratie in de webapp, ook geen kleine voedingsoefening. Wacht op Apple Health (fase 5).
 - **25 december 2026, Strava:** het abonnement is er al en blijft. De koppeling geeft geen extra kosten.
 - **25 december 2026, zondagexport:** Oura-waarden blijven erin. R7 toetst nog wel de voorwaarden.
+- **27 december 2026:** R3b afgerond en goedgekeurd (v4.74.0, iPhone-acceptatie door Yorick). De openbare `plan.json`-reserve blijft staan; weghalen hoeft niet.
 
 ## Voorwaarden en kosten van databronnen
 
