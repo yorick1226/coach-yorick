@@ -90,7 +90,7 @@ function rtSheet(id){ const r = R[id]; if(!r) return; const t = window.VW && VW.
   h += '<div class="row">'+(z.staat === 'geblokt' ? '' : '<button class="btn pri" data-start="'+id+'">Start</button>')+'<button class="btn" data-dicht="1">Sluiten</button></div>';
   sheet(h); }
 
-function play(rt){ dicht(); const host = document.createElement('div'); root().appendChild(host); document.body.classList.add('noscroll');
+function play(rt){ if(window.veiligPoort && !window.veiligPoort(rt, 'module')) return; dicht(); const host = document.createElement('div'); root().appendChild(host); document.body.classList.add('noscroll');
   const sp = new window.Speler(host, rt, {beeld: BEELD.voorkeur(), onKlaar: r => window.HMAPP.registreer(r), onClose(s){ if(s._dicht) return; s._dicht = true; const res = s.result();
     if(res.pijnNaarCoach){ st.tab = 'pijn'; st.pk = null; st.pmsg = 'Je meldde pijn tijdens '+res.naam+' ('+res.pijn.map(p => p.naam).join(', ')+'). Leg hier vast waar en hoe erg, dan weet je ochtendcheck het ook.'; }
     s.destroy(); host.remove(); document.body.classList.remove('noscroll'); window.__sp = null; render(); }});

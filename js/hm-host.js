@@ -11,7 +11,7 @@
      (afbreken, deels, overslaan of oefenen registreert niets); pijn uit de lichaamskaart gaat via setPains naar je ochtendcheck.
    De modulescripts worden pas geladen als je hem opent; met de schakelaar uit laadt en verandert er niets. */
 
-const HM_V = '4.73.0';
+const HM_V = '4.74.0';
 const HM_JS = ['rig','render2d','oefeningen','bibliotheek','render2c','kaart2','feiten','video4','video43','routines42','voorwaarden421',
   'voortgang421','inhoud42','fiches42','progressie42','beeld4','speler3','besluiten43','data3','hm-app'];
 let hmLaden = null;
@@ -57,6 +57,7 @@ function hmPijn(loc, score){
   const d = today(), p = Object.assign({}, dailyOf(d).pains || {});
   if(score === 0) delete p[loc]; else p[loc] = score;
   setPains(d, p);
+  if(typeof VEILIG !== 'undefined' && VEILIG.aan(S) && score > 0){ VEILIG.meld(S, {plek: loc, score, bron: 'routine', nieuw: true}); save(); veiligHerzie(); }
   return {ok: true, pains: p, zin: score === 0 ? loc+' weggehaald uit je ochtendcheck van vandaag.' : loc+' '+score+'/10 staat in je ochtendcheck van vandaag.'+(score >= 4 ? ' Vanaf 4 is je dag rood: niet belasten op die plek.' : '')};
 }
 

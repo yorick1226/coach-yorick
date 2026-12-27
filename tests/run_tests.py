@@ -1123,6 +1123,47 @@ def features(pg, shots=True, v6=False):
     ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
+# ---------- v4.74 (P0b): veiligheidspoort achter de vlag ----------
+def veilig_checks(b, srv, cur, FIXED, label):
+    import subprocess, datetime as dt
+    if label.endswith("Chromium"):
+        r = subprocess.run(["node", "--test", str(pathlib.Path(cur) / "tests" / "veilig_test.js")], capture_output=True, text=True)
+        ok(r.returncode == 0, f"{label}: logica van de poort (node --test, I1–I6, I8, I9, I11–I13, I16, overrulen) " + (r.stdout.strip().splitlines()[-8:] and "") + ("" if r.returncode == 0 else r.stdout[-600:]))
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.clock.set_fixed_time(FIXED); srv.dir = cur; pg.goto(srv.url); pg.wait_for_selector("#tabs")
+    ok(pg.evaluate("S.settings.veilig2 === false && Array.isArray(S.veilig.meld) && veiligPoort({items:[{k:'pogo'}]}, 'test') === true"), f"{label}: vlag standaard uit; dan laat de poort alles door (productieregels blijven)")
+    pg.evaluate("S.settings.veilig2 = true; VEILIG.meld(S, {signalen: ['borst']}); save()")
+    pg.evaluate("hmOpenRt('NA_DUUR')"); pg.wait_for_selector("#hm [data-rt]", timeout=20000); pg.wait_for_timeout(300)
+    if pg.locator('#hm [data-start]').count(): pg.click('#hm [data-start]')
+    pg.wait_for_selector("#vlg", timeout=5000)
+    ok("Bel 112" in pg.inner_text("#vlg") and not pg.evaluate("!!window.__sp"), f"{label}: I1 alarmsignaal: module start niet en toont 112")
+    pg.evaluate("vlgDicht(); hmSluit && hmSluit()")
+    for src, js in [("directe link", "__hm.open('AVOND')"), ("Vandaag-knop", "rpStart('WU_RUNE', 'WU_RUNE@x', today())")]:
+        pg.evaluate("vlgDicht()")
+        try: pg.evaluate(js)
+        except Exception: pass
+        if src == "directe link":
+            pg.evaluate("hmOpen()"); pg.wait_for_timeout(300); pg.evaluate("__hm.open('AVOND')"); pg.wait_for_timeout(200)
+            if pg.locator('#hm [data-start]').count(): pg.click('#hm [data-start]')
+        pg.wait_for_timeout(300); ok(pg.locator("#vlg").count() == 1 and not pg.evaluate("!!window.__sp") and not pg.locator("#rp.show").count(), f"{label}: I8 ook via {src} dezelfde blokkade")
+        pg.evaluate("vlgDicht(); try{ hmSluit() }catch(e){}")
+    pg.reload(); pg.wait_for_selector("#tabs"); pg.clock.set_fixed_time(FIXED + dt.timedelta(days=9)); pg.reload(); pg.wait_for_selector("#tabs")
+    ok(pg.evaluate("VEILIG.evalueer(veiligCtx(), {items:[{k:'catcow'}]}).status") == "URGENT", f"{label}: I11 na herladen en 9 dagen later staat de blokkade er nog")
+    ok(pg.evaluate("JSON.parse(localStorage.getItem('yorick-coach')).veilig.blok.length") == 1, f"{label}: I17 de melding staat in de gewone opslag (gaat mee in de back-up)")
+    ok(not pg.evaluate("VEILIG.herbeoordeel(S, S.veilig.blok[0].id, {door:'zelf', tekst:'gaat wel'}).ok"), f"{label}: zelf herbeoordelen sluit een acuut signaal niet")
+    pg.evaluate("VEILIG.herbeoordeel(S, S.veilig.blok[0].id, {door:'zorgverlener', tekst:'huisarts: niets acuuts'}); save()")
+    # I7: nieuwe klacht tijdens een routine
+    pg.evaluate("vlgDicht(); hmOpenRt('WU_RUNQ')"); pg.wait_for_selector("#hm [data-rt]", timeout=20000); pg.wait_for_timeout(300)
+    if pg.locator('#hm [data-start]').count(): pg.click('#hm [data-start]')
+    pg.wait_for_function("!!window.__sp", timeout=8000)
+    pg.evaluate("HMAPP.pijn('Kuit L', 2)"); pg.wait_for_timeout(300)
+    ok(pg.locator("#vlg").count() == 1 and pg.evaluate("window.__sp.paused"), f"{label}: I7 nieuwe klacht tijdens een routine: speler pauzeert en de poort legt uit waarom")
+    # C: ochtendcheck zonder nieuw of bekend → eerst een vraag, geen stille vrijgave
+    pg.evaluate("vlgDicht(); S.veilig = VEILIG.leeg(); setPains(today(), {'Knie L': 3}); save()")
+    ok(pg.evaluate("VEILIG.evalueer(veiligCtx(), {items:[{k:'stepdown'}]}).status") == "NEED_INFO", f"{label}: I15 ochtendcheck en poort sluiten aan: knie 3 uit de ochtendcheck, nieuw of bekend onbekend = eerst een vraag")
+    pg.evaluate("veiligForm()"); ok(pg.locator("#vlg [data-sig]").count() == len(pg.evaluate("Object.keys(VEILIG.SIG)")), f"{label}: meldformulier toont elk signaal één keer")
+    ok(not errs, f"{label}: geen JS-fouten {errs[:3]}"); ctx.close()
+
 # ---------- v4.73 (P0a): tijd en dosering uit de tekst van het plan, geen verzonnen herhalingen ----------
 def dosis_checks(b, srv, cur, label):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -1324,6 +1365,7 @@ def browser_tests(cur, prev):
         print("Herstel op Vandaag (Chromium)")
         vandaag_hm_checks(b, srv, cur, FIXED, "Vandaag-HM Chromium")
         dosis_checks(b, srv, cur, "Dosis Chromium")
+        veilig_checks(b, srv, cur, FIXED, "Veilig Chromium")
         print("Offline (service worker)")
         ctx2 = b.new_context(viewport={"width": 390, "height": 844}); pg2 = ctx2.new_page()
         pg2.goto(srv.url); pg2.wait_for_selector("#tabs"); pg2.evaluate("navigator.serviceWorker.ready"); pg2.reload(); pg2.wait_for_selector(".card")
@@ -1585,6 +1627,7 @@ def browser_tests(cur, prev):
             mob_checks(wb, srv, cur, prev, FIXED, "I4 WebKit")
             vandaag_hm_checks(wb, srv, cur, FIXED, "Vandaag-HM WebKit")
             dosis_checks(wb, srv, cur, "Dosis WebKit")
+            veilig_checks(wb, srv, cur, FIXED, "Veilig WebKit")
             wb.close()
         except Exception as e:
             ok(False, f"WebKit-run: {str(e)[:300]}")

@@ -217,7 +217,7 @@ function routinesCard(d, items){
   if((x.sl!=null && x.sl < 70)) h += '<div class="small" style="margin-top:6px">😴 Slaapscore '+x.sl+': vanavond extra vroeg naar bed weegt zwaarder dan elke andere hersteltool.</div>';
   h += '</div>'; return h; }
 /* routinespeler */
-function rpStart(id, key, date){ const r = rtDef(id, date); if(!r) return; unlockAudio();
+function rpStart(id, key, date){ const r = rtDef(id, date); if(!r) return; if(window.veiligPoort && !veiligPoort(r, 'app')) return; unlockAudio();
   ui.rp = {id, key, date, r, steps: rtSteps(r), i: 0, phase:'', end:0, left:0, paused:false}; $('rp').classList.add('show'); keepAwake(true); rpEnter(0, false); clearInterval(ui.rpInt); ui.rpInt = setInterval(rpTick, 250); }
 function rpEnter(i, afterRest){ const p = ui.rp; p.i = i; const st = p.steps[i]; if(!st) return rpFinish();
   if(st.sec){ if(afterRest){ p.phase = 'work'; p.end = Date.now() + st.sec*1000; } else { p.phase = 'prep'; p.end = Date.now() + 5000; } } else { p.phase = 'reps'; p.end = 0; }

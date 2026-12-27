@@ -1,0 +1,70 @@
+// v4.74 (P0b): tests van de veiligheidspoort zelf. Draaien: node --test tests/veilig_test.js
+const test = require('node:test'), assert = require('node:assert');
+const V = require('../js/veilig.js');
+const RT = {items: [{k: 'anklerock', reps: 10}, {k: 'pogo', reps: 20}, {k: 'calfslow', reps: 8}, {k: 'openbook', reps: 5}, {n: 'Foamroller kuiten', sec: 60}]};
+const RUG = {items: [{k: 'catcow', reps: 8}, {k: 'pressup', reps: 8}]};
+const S0 = () => ({settings: {}, veilig: V.leeg()});
+const stap = (o, k) => o.stappen.find(s => s.k === k || s.n === k);
+
+test('I1: ernstig actueel alarmsignaal → URGENT met 112, alles geblokkeerd', () => {
+  const S = S0(); V.meld(S, {signalen: ['borst']}); const o = V.evalueer(S.veilig, RT);
+  assert.equal(o.status, 'URGENT'); assert.equal(o.zorg, '112'); assert.ok(o.stappen.every(s => s.s === 'BLOCK')); assert.ok(o.stop); });
+test('I2: meerdere signalen → het dringendste zorgniveau wint', () => {
+  const S = S0(); V.meld(S, {signalen: ['achilles', 'trombose', 'hitte']}); const o = V.evalueer(S.veilig, RT);
+  assert.equal(o.zorg, '112'); assert.equal(o.redenen.length, 3); });
+test('B3: trombose blokkeert ook foamrollen, en noemt 112 bij benauwdheid', () => {
+  const S = S0(); V.meld(S, {signalen: ['trombose']}); const o = V.evalueer(S.veilig, RT);
+  assert.equal(stap(o, 'Foamroller kuiten').s, 'BLOCK'); assert.match(o.redenen[0].extra, /112/); });
+test('I3: nieuwe klacht met score 1 → geen belaste stap in dat gebied, licht alleen aangepast', () => {
+  const S = S0(); V.meld(S, {plek: 'Kuit L', score: 1, nieuw: true}); const o = V.evalueer(S.veilig, RT);
+  assert.equal(stap(o, 'pogo').s, 'BLOCK'); assert.equal(stap(o, 'anklerock').s, 'MODIFY'); assert.equal(stap(o, 'openbook').s, 'OPTIONAL'); assert.equal(o.status, 'BLOCK_LOCAL'); });
+test('I4: bekende stabiele klacht 2/10 → monitoren, geen blokkade', () => {
+  const S = S0(); V.meld(S, {plek: 'Kuit L', score: 2, nieuw: false, verloop: 'stabiel'}); const o = V.evalueer(S.veilig, RT);
+  assert.ok(!o.stop); assert.equal(stap(o, 'pogo').s, 'MODIFY'); });
+test('bekende klacht 3/10 zonder grenzen van een behandelaar → belast geblokkeerd; met grenzen → aangepast', () => {
+  const S = S0(); V.meld(S, {plek: 'Knie L', score: 3, nieuw: false}); assert.equal(V.evalueer(S.veilig, {items: [{k: 'stepdown'}]}).status, 'BLOCK_LOCAL');
+  const T = S0(); V.meld(T, {plek: 'Knie L', score: 3, nieuw: false, grenzen: 'max 3/10, lage trede'}); assert.equal(V.evalueer(T.veilig, {items: [{k: 'stepdown'}]}).status, 'MODIFY'); });
+test('I5: ontbrekende pijnscore is onbekend, niet 0 → NEED_INFO voor belaste stappen', () => {
+  const S = S0(); const m = V.meld(S, {plek: 'Kuit R', score: null, nieuw: false}); assert.equal(m.score, null);
+  const o = V.evalueer(S.veilig, RT); assert.equal(o.status, 'NEED_INFO'); assert.ok(o.vraag.includes('score')); });
+test('I6: gewone spierpijn zonder alarmsignaal → lichte beweging blijft mogelijk', () => {
+  const S = S0(); V.meld(S, {plek: 'Kuit L', score: 4, soort: 'spierpijn'}); const o = V.evalueer(S.veilig, RT); assert.ok(!o.stop); });
+test('I12: onbekende of insertionele achillesklacht → geen rek, diepe enkelbuiging, heel-drop of sprongen', () => {
+  for(const a of ['onbekend', 'insertie', 'acuut']){ const S = S0(); V.meld(S, {plek: 'Achilles/hiel L', score: 1, nieuw: false, achilles: a}); const o = V.evalueer(S.veilig, RT);
+    for(const k of ['anklerock', 'pogo', 'calfslow']) assert.equal(stap(o, k).s, 'BLOCK', a+' '+k); assert.equal(stap(o, 'openbook').s, 'OPTIONAL'); } });
+test('D2: kuitpijn is geen achillesklacht', () => {
+  const S = S0(); V.meld(S, {plek: 'Kuit L', score: 2, nieuw: false}); const o = V.evalueer(S.veilig, RT); assert.notEqual(stap(o, 'anklerock').s, 'BLOCK'); });
+test('I13: klacht wordt erger → belast geblokkeerd, ook bij een lage score', () => {
+  const S = S0(); V.meld(S, {plek: 'Kuit L', score: 1, nieuw: false, verloop: 'slechter'}); assert.equal(stap(V.evalueer(S.veilig, RT), 'pogo').s, 'BLOCK'); });
+test('B7: mogelijke botpijn → geen impact in dat gebied, wel elders', () => {
+  const S = S0(); V.meld(S, {plek: 'Scheen L', signalen: ['bot']}); const o = V.evalueer(S.veilig, RT);
+  assert.equal(stap(o, 'pogo').s, 'BLOCK'); assert.equal(stap(o, 'openbook').s, 'OPTIONAL'); assert.equal(o.status, 'BLOCK_LOCAL'); });
+test('E1: prone press-up alleen op advies van een behandelaar', () => {
+  const o = V.evalueer(V.leeg(), RUG); assert.equal(stap(o, 'pressup').s, 'BLOCK'); assert.equal(stap(o, 'catcow').s, 'OPTIONAL'); });
+test('I8/I9: dezelfde poort voor elke ingang: de uitkomst hangt alleen van de routine en de meldingen af', () => {
+  const S = S0(); V.meld(S, {signalen: ['borst']});
+  for(const bron of ['advies', 'handmatig', 'favoriet', 'bibliotheek', 'link', 'warming-up', 'hervatten', 'alternatief']) assert.equal(V.evalueer(Object.assign({bron}, S.veilig), RT).status, 'URGENT'); });
+test('I11: een blokkade verdwijnt niet door datum, update of herladen', () => {
+  const S = S0(); V.meld(S, {signalen: ['achilles']}); const kopie = JSON.parse(JSON.stringify(S));
+  assert.equal(V.evalueer(kopie.veilig, RT).status, 'URGENT'); });
+test('herbeoordeling: acuut sluit alleen na een zorgverlener, en is geen medische vrijgave', () => {
+  const S = S0(); V.meld(S, {signalen: ['achilles']}); const b = S.veilig.blok[0];
+  assert.equal(V.herbeoordeel(S, b.id, {door: 'zelf', tekst: 'voelt beter'}).ok, false); assert.equal(V.evalueer(S.veilig, RT).status, 'URGENT');
+  const r = V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: 'huisarts: geen ruptuur, rustig opbouwen'}); assert.ok(r.ok); assert.match(r.let, /geen medische vrijgave/); });
+test('overrulen kan niet: readiness, lage score, plan of Strava veranderen een alarmsignaal niet', () => {
+  const S = S0(); V.meld(S, {plek: 'Kuit L', score: 0, signalen: ['trombose']});
+  const ctx = Object.assign({readiness: 99, oura: {ready: 'hoog'}, plan: {doel: 'A-wedstrijd'}, strava: {gunstig: true}}, S.veilig);
+  assert.equal(V.evalueer(ctx, RT).status, 'URGENT'); });
+test('I16: progressie zonder voldoende bewijs → geen voorstel; met alles rustig → hooguit één ding', () => {
+  assert.equal(V.progressie(V.leeg(), {vergelijkbaar: 1}).mag, false);
+  assert.equal(V.progressie(V.leeg(), {vergelijkbaar: 3, reserve: 'ruim', ochtend: 'gelijk', fase: 'taper'}).mag, false);
+  const ok = V.progressie(V.leeg(), {vergelijkbaar: 3, reserve: 'ruim', ochtend: 'gelijk', fase: 'opbouw'}); assert.ok(ok.mag); assert.match(ok.wat, /één ding/); });
+test('elke oefening uit de routines heeft een profiel', () => {
+  const plan = require('../plan.json'); const mis = [];
+  for(const r of Object.values(plan.routines)) for(const it of r.items) if(it.k && it.k !== 'askip' && !V.EX[it.k]) mis.push(it.k);
+  assert.deepEqual([...new Set(mis)], []); });
+test('elke plek van de pijnkaart heeft een gebied, behalve Anders (dan vraagt de app waar)', () => {
+  const S = S0(); V.meld(S, {plek: 'Anders', score: 2}); assert.equal(V.evalueer(S.veilig, RT).status, 'NEED_INFO'); });
+test('een melding met alleen een signaal is na herbeoordeling geen open klacht', () => {
+  const S = S0(); V.meld(S, {signalen: ['borst']}); V.herbeoordeel(S, S.veilig.blok[0].id, {door: 'zorgverlener', tekst: 'huisarts: niets acuuts'});
+  assert.equal(V.evalueer(S.veilig, RT).status, 'OPTIONAL'); });

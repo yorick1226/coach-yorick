@@ -348,7 +348,9 @@ function rMeer(){
   h += '<div class="card"><h3>Weergave</h3><div class="small">'+(v6On() ? 'Uitzetten geeft het oude ontwerp; je gegevens blijven gelijk.' : 'Het nieuwe ontwerp is standaard. Liever het oude terug? Zet het hier uit; je gegevens en alle functies blijven gelijk, en je kunt altijd weer wisselen.')+'</div>';
   h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div>'
     /* v4.70 (I5): de schakelaar is weg, herstel en mobiliteit is gewoon onderdeel van de app (laadt pas als je het opent). */
-    + '<div class="row"><button class="btn" id="hm_open">Herstel en mobiliteit openen</button></div></div>';
+    + '<div class="row"><button class="btn" id="hm_open">Herstel en mobiliteit openen</button></div>'
+    + '<label class="f"><input type="checkbox" data-vlg="vlag"'+(S.settings.veilig2 ? ' checked' : '')+'> Nieuwe veiligheidsregels (test; nog niet professioneel beoordeeld)</label>'
+    + (S.settings.veilig2 ? '<div class="row"><button class="btn" data-vlg="form">Klacht of alarmsignaal melden</button><button class="btn" data-vlg="lijst">Open meldingen</button></div>' : '')+'</div>';
   h += thrCard();
   h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan. Een waarde die je hier invult, telt als door jou bevestigd.</div>';
   h += '<div class="row"><div><label class="f">FTP (W)</label><input id="s_ftp" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.ftp:'')+'" value="'+esc(st.ftp??'')+'"></div><div><label class="f">LTHR (bpm)</label><input id="s_lthr" type="text" inputmode="numeric" placeholder="'+(PLAN?PLAN.athlete.lthr:'')+'" value="'+esc(st.lthr??'')+'"></div></div>';

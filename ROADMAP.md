@@ -129,6 +129,7 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
     - **Herstel & Mobiliteit 2.0** (opdracht van Yorick, 27 december). Inventarisatie in `proto/hm2/HERSTEL-AUDIT-TRACEABILITY.md`. Yorick koos voor splitsen ("Ja, zo splitsen"):
       - **P0a** (v4.73.0): tijd- en doseringsfouten, zonder regelwijziging.
       - **P0b**: veiligheidsregels en pijnflow eerst ter goedkeuring (`proto/hm2/P0B-VEILIGHEIDSREGELS-VOORSTEL.md`), daarna achter een vlag die uit staat tot een professionele review.
+      - **P0b** (v4.74.0, branch `claude/p0b-veiligheid`): poort gebouwd achter de vlag (uit). Yorick gaf op 27 december akkoord onder voorwaarden. Activeren pas na een professionele review en zijn akkoord. Open: alternatief en hervatten in de speler, koppeling met progressie, en de afstemming met V1, Coach en de rugbanner.
       - P1 en P2 pas na akkoord per fase.
     - **Herstel op Vandaag** (v4.72.0, gebouwd op 26 december op verzoek van Yorick, voorstel A en 1): warming-up en cooldown bij de sessie, en een kaart "Herstel vandaag" met de keuze van de module (`advies3`). De regels van `advies3` (V1, P1, P3, P4, H4, B1, D1, F1, I1, K1; M1 vuurt in de app niet) heeft Yorick op 26 december goedgekeurd ("Akkoord, dev en main").
     - **Nog open:** een fysio of trainer kijkt de belastingsklassen en de indeling van de lichaamsgebieden na (B3a, B8a). Tot dan meldt de module dat het nog niet is nagekeken.
