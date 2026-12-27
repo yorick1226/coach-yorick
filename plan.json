@@ -4410,7 +4410,8 @@
     {
      "n": "Eerste 10 min bewust traag",
      "reps": "HF onder 140",
-     "cue": "Tempo komt vanzelf"
+     "cue": "Tempo komt vanzelf",
+     "sec": 600
     }
    ]
   },
@@ -4432,9 +4433,10 @@
     {
      "n": "Eerste 15 min trager dan je wilt",
      "reps": "HF onder 140",
-     "cue": "Voeding: eerste gel na 40–45 min"
+     "sec": 900
     }
-   ]
+   ],
+   "note": "Voeding (los van de timer): eerste gel na 40–45 min"
   },
   "WU_LOWER": {
    "n": "Warming-up lower",
@@ -4575,10 +4577,11 @@
      "k": "strides"
     },
     {
-     "n": "Laatste 5 min: wandelen, gel 15 min voor start",
-     "reps": "—"
+     "n": "Laatste 5 min: wandelen",
+     "sec": 300
     }
-   ]
+   ],
+   "note": "Gel ongeveer 15 min voor de start, als je dat gewend bent; dat is geen timerstap."
   },
   "CD_RUN": {
    "n": "Cooldown lopen",
@@ -4806,7 +4809,7 @@
     },
     {
      "k": "heeltoe",
-     "reps": "2 × 20 m"
+     "reps": "2× · 20 m op hielen en 20 m op tenen"
     },
     {
      "k": "slbalance",
@@ -4890,7 +4893,8 @@
     {
      "k": "ytw",
      "sets": 2,
-     "reps": "6× elk"
+     "reps": "6× per letter",
+     "letters": 3
     },
     {
      "k": "sidereach",
@@ -5030,12 +5034,13 @@
     {
      "k": "deadbug",
      "sets": 2,
-     "reps": "6× per kant"
+     "reps": "12× (6 per kant, afwisselend)"
     },
     {
      "k": "bridgemarch",
      "sets": 2,
-     "reps": "8× per kant"
+     "reps": "8×",
+     "side": true
     },
     {
      "k": "clam",
@@ -5045,7 +5050,8 @@
     },
     {
      "k": "heelslide",
-     "reps": "8× per kant"
+     "reps": "8×",
+     "side": true
     }
    ]
   },

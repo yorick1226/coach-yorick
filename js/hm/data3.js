@@ -71,8 +71,14 @@ const ROUT = Object.assign({}, R2, {
 for(const [id, r] of Object.entries(window.PLAN_ROUT||{})){ const eigen = ROUT[id] ? Object.assign({}, ROUT[id]) : null;
   const its = []; for(const x of (r.items||[])){ if(x.k === 'askip'){ const welke = /hakken/i.test(x.reps) || !/A-skip/.test(x.reps) ? ['drill_a','drill_b','drill_hb'] : ['drill_a','drill_b'];
       for(const d of welke) its.push({k:d, n:{drill_a:'A-skip', drill_b:'B-skip', drill_hb:'Hakken-billen'}[d], sets:2, sec:10, reps:'2 × 20 m', gesplitst:true}); } else its.push(x); }
-  ROUT[id] = {id, n:r.n, soort:r.tag, plan:!eigen, opgegeven:r.min, note:r.note, gesplitst: its.some(x => x.gesplitst), items:its.map(x => { const m = String(x.reps||'').match(/(\d+)/); const o = {k:x.k, n:x.n, sets:x.sets, side:x.side, rest:x.rest, cue:x.cue};
-      if(x.sec) o.sec = x.sec; else if(m) o.reps = +m[1]; else o.sec = 30; if(x.reps && !/^\d+×?$/.test(String(x.reps).trim())) o.restTxt = String(x.reps); if(x.gesplitst) o.restTxt = '20 m'; return o; })};
+  ROUT[id] = {id, n:r.n, soort:r.tag, plan:!eigen, opgegeven:r.min, note:r.note, gesplitst: its.some(x => x.gesplitst), items:its.map(x => { const o = {k:x.k, n:x.n, sets:x.sets, side:x.side, rest:x.rest, cue:x.cue};
+      /* v4.73 (P0a): alleen een kaal aantal ('10×') is een aantal herhalingen. Voorheen werd het eerste getal uit elke tekst gepakt:
+         'HF onder 140' werd 140 herhalingen, '2–3 sets oplopend' werd 2, en '6× elk' (Y-T-W) telde maar één letter.
+         Nu gaat de tekst ongewijzigd naar de speler, die houdtijd, afstand en minuten zelf leest; zonder telbare dosis wordt het een aanwijzing zonder timer. */
+      const raw = x.reps == null ? '' : String(x.reps).trim(), kaal = typeof x.reps === 'number' ? x.reps : ((raw.match(/^(\d+)\s*×?$/) || [])[1]);
+      if(x.sec) o.sec = x.sec; else if(kaal != null) o.reps = +kaal; else if(raw) o.reps = raw; else o.sec = 30;
+      if(x.letters && o.reps != null){ const n = parseInt(o.reps, 10); if(n) o.reps = (n * x.letters)+'×'; }
+      if(raw && !/^\d+×?$/.test(raw)) o.restTxt = raw; if(x.gesplitst) o.restTxt = '20 m (ca. 10 s)'; return o; })};
   if(eigen){ const c = ROUT[id]; ROUT[id] = Object.assign(eigen, {n:c.n, items:c.items, opgegeven:c.opgegeven, note:c.note || eigen.note, gesplitst:c.gesplitst, uitPlan:true}); } }
 for(const [k, r] of Object.entries(ROUT)) if(!r.id) r.id = k;
 /* duur altijd uit de samenstelling (zelfde berekening als de speler) */

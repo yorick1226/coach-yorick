@@ -1210,6 +1210,23 @@ def features(pg, shots=True, v6=False):
     ok(oq == [4, "slecht geslapen", 81, "slecht geslapen", "kuit stijf", 70, "kuit stijf"], f"ochtendcheck: alleen-Oura overschrijft nooit je eigen invoer, ook niet in de Sheet; de volledige versie gaat terug {oq}")
     ok(mg == [True, True, 100, 80, True, 70, 66, True, "s1|B3,s2|B0", None, 7, 1, False, 1, True], f"unit: samenvoegen met de Sheet: wachtrij wint, nieuwste tijdstempel wint, niets lokaals weg, per sessie vervangen; tweede keer verandert niets {mg}")
 
+# ---------- v4.73 (P0a): tijd en dosering uit de tekst van het plan, geen verzonnen herhalingen ----------
+def dosis_checks(b, srv, cur, label):
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    srv.dir = cur; pg.goto(srv.url); pg.wait_for_selector("#tabs"); pg.evaluate("hmOpen()"); pg.wait_for_selector("#hm [data-rt]", timeout=20000)
+    W = lambda rid: pg.evaluate("(id => SPELER_BUILD(V3.ROUT[id]).W.map(w => ({n: w.name, mode: w.mode, t: w.target === Infinity ? -1 : w.target, reps: w.reps, side: w.side})))", rid)
+    def stap(rid, f): return next((w for w in W(rid) if f(w)), None)
+    e = stap("WU_RUNE", lambda w: "Eerste 10" in (w["n"] or "")); ok(e and e["mode"] == "sec" and e["t"] == 600, f"{label}: T01 eerste 10 min traag = 600 s ({e})")
+    l = stap("WU_LONG", lambda w: "Eerste 15" in (w["n"] or "")); ok(l and l["mode"] == "sec" and l["t"] == 900, f"{label}: T01 eerste 15 min = 900 s ({l})")
+    r = stap("WU_RACE", lambda w: "Laatste 5" in (w["n"] or "")); ok(r and r["t"] == 300, f"{label}: T01 laatste 5 min wedstrijd = 300 s ({r})")
+    ok(not any(w["reps"] == 140 for rid in ["WU_RUNE", "WU_LONG"] for w in W(rid)), f"{label}: T01 nergens 140 herhalingen")
+    ok(all(w["mode"] == "info" for rid in ["WU_LOWER", "WU_UPPER"] for w in W(rid) if "Opwarmset" in (w["n"] or "")), f"{label}: opwarmsets zijn een aanwijzing zonder timer, geen 2 herhalingen")
+    y = [w for w in W("MOB_THOR_B") if "Y-T-W" in (w["n"] or "")]; ok(len(y) == 2 and sum(w["reps"] or 0 for w in y) == 36, f"{label}: T04 Y-T-W 2 x 6 per letter = 36 herhalingen ({[w['reps'] for w in y]})")
+    bd = [w for w in W("RUG") if w["n"] == "Bird dog"]; ok(len(bd) == 6 and all(w["t"] >= 30 for w in bd), f"{label}: T03 bird dog telt de houdtijd per herhaling mee ({[w['t'] for w in bd]})")
+    db = [w for w in W("RUG_B") if w["n"] == "Dead bug"]; ok(db and db[0]["reps"] == 12, f"{label}: dead bug 6 per kant = 12 herhalingen ({db[0]['reps'] if db else None})")
+    ok(pg.evaluate("Object.values(V3.ROUT).every(r => SPELER_DUUR(r) > 0 && SPELER_BUILD(r).W.every(w => w.mode === 'info' || (w.target > 0 && w.target < 3600)))"), f"{label}: elke stap van elke routine heeft een duur tussen 0 en 1 uur, of is een aanwijzing")
+    ok(not errs, f"{label}: geen JS-fouten {errs[:3]}"); ctx.close()
+
 # ---------- v4.72: herstel en mobiliteit op Vandaag, en de rustige hint in de speler ----------
 def vandaag_hm_checks(b, srv, cur, FIXED, label):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
@@ -1444,6 +1461,7 @@ def browser_tests(cur, prev):
         mob_checks(b, srv, cur, prev, FIXED, "I4 Chromium")
         print("Herstel op Vandaag (Chromium)")
         vandaag_hm_checks(b, srv, cur, FIXED, "Vandaag-HM Chromium")
+        dosis_checks(b, srv, cur, "Dosis Chromium")
         print("Offline (service worker)")
         ctx2 = b.new_context(viewport={"width": 390, "height": 844}); pg2 = ctx2.new_page()
         pg2.goto(srv.url); pg2.wait_for_selector("#tabs"); pg2.evaluate("navigator.serviceWorker.ready"); pg2.reload(); pg2.wait_for_selector(".card")
@@ -1706,6 +1724,7 @@ def browser_tests(cur, prev):
             hm_checks(wb, srv, cur, prev, FIXED, "H&M WebKit")
             mob_checks(wb, srv, cur, prev, FIXED, "I4 WebKit")
             vandaag_hm_checks(wb, srv, cur, FIXED, "Vandaag-HM WebKit")
+            dosis_checks(wb, srv, cur, "Dosis WebKit")
             wb.close()
         except Exception as e:
             ok(False, f"WebKit-run: {str(e)[:300]}")
