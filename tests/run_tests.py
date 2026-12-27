@@ -39,7 +39,8 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
         with tempfile.TemporaryDirectory() as td:
             errs, names = bs.build(pathlib.Path(td)/"_site")
         ok(not errs, f"uitrol bevat alleen de app-schil en alles uit sw.js CORE {errs[:3]}")
-        ok(not [n for n in names if re.search(r"strava[^/]*\.json$|\.ics$|^(sync|tests)/|\.md$", n)], "geen strava.json, agenda, script, tests of documentatie in de uitrol")
+        ok(not [n for n in names if re.search(r"strava[^/]*\.json$|\.ics$|^(sync|tests)/|\.md$", n) and n != "ics/all.ics"], "geen strava.json, script, tests of documentatie in de uitrol; alleen ics/all.ics (v4.75)")
+        ok("ics/all.ics" in names, "agenda-abonnement ics/all.ics in de uitrol (v4.75)")
         ok("strava.json" not in (cur/"sw.js").read_text(), "service worker cachet geen strava.json")
     except Exception as e: ok(False, f"uitrol bouwen: {e}")
     # v4.65 (R2): het versleutelde schema hoort bij plan.json

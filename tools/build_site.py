@@ -16,7 +16,7 @@ FILES = ["index.html", "sw.js", "manifest.webmanifest", "plan.json", "plan.seale
          "tools/strava_pub.txt"]   # publieke sleutel; de app vergelijkt je hartslagsleutel ermee
 DIRS = ["css", "js", "fonts", "img", "media"]
 # Wat nooit online mag, ook niet als iemand het later aan de allowlist toevoegt.
-FORBID = re.compile(r"(^|/)(strava[^/]*\.json|.*\.ics|.*\.fit|.*\.gs|.*\.md|.*\.py|export[^/]*)$|^(ics|sync|tests|tools(?!/strava_pub\.txt$))(/|$)", re.I)
+FORBID = re.compile(r"(^|/)(strava[^/]*\.json|(?!all\.ics$)[^/]*\.ics|.*\.fit|.*\.gs|.*\.md|.*\.py|export[^/]*)$|^(ics(?!/all\.ics$)|sync|tests|tools(?!/strava_pub\.txt$))(/|$)", re.I)
 
 def build(dest: pathlib.Path) -> list:
     if dest.exists(): shutil.rmtree(dest)
@@ -27,6 +27,10 @@ def build(dest: pathlib.Path) -> list:
             (dest / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dest / f)
     for d in DIRS:
         if (ROOT / d).is_dir(): shutil.copytree(ROOT / d, dest / d)
+    # v4.75 (27 dec 2026, op verzoek van Yorick): het agenda-abonnement staat weer online voor Apple Agenda.
+    # Alleen ics/all.ics, gebouwd uit plan.json tijdens de uitrol; de repo zelf bevat geen ics/.
+    sys.path.insert(0, str(ROOT / "tools")); import importlib; bi = importlib.import_module("build_ics"); importlib.reload(bi)
+    bi.ROOT = ROOT; bi.main(str(dest / "ics"))
     (dest / ".nojekyll").write_text("")
     errs = []
     names = sorted(str(p.relative_to(dest)).replace("\\", "/") for p in dest.rglob("*") if p.is_file())
