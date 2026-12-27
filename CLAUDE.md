@@ -20,6 +20,7 @@ Gebruiker: Yorick (Nederlands). Antwoord en schrijf UI-teksten in het Nederlands
 - `sync/Code.gs` is de Apps Script-backend (Google Sheet, Oura en Strava). Geheimen staan alleen in Script Properties, nooit in de repo.
 
 ## Testen en publiceren
+- **Releaseprocedure (sinds 27 december 2026):** code op een eigen branch, versienummer pas bij de integratie, en vóór elke push naar `main` `python3 tools/release_check.py`. Zie `ONDERHOUD.md`, "Releaseprocedure". Productie-uitrol alleen met akkoord van Yorick.
 - `python3 tests/run_tests.py --prev HEAD` (Playwright, Chromium + WebKit). Dit is een upgradetest vanaf de vorige commit en moet slagen.
 - Pushen naar `main` start `.github/workflows/pages.yml`: eerst de tests, dan de deploy.
 - Commits als `yorick1226 <yorick1226@users.noreply.github.com>`.

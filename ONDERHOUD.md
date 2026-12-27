@@ -69,12 +69,27 @@ De repo en site zijn openbaar, dus `hr`, `dec` en `laps[].hr` staan niet leesbaa
 
 Er is (nov 2026) geen Oura-connector. Scores worden handmatig ingevuld in de ochtendcheck. Advieslogica (vuistregel, geen diagnose): tot 21 ochtendchecks vaste grenzen (pijn ≥ 4 of readiness < 60 → rood; readiness < 70, slaap < 60, benen ≤ 2 of ≥ 10 onder 7-daags gemiddelde → oranje). Daarna persoonlijke baseline over 60 dagen: < gemiddelde − 2 sd → rood, < gemiddelde − 1 sd → oranje (slaap: − 1,5 sd). Pijn per plek staat in `daily[d].pains` ({plek: 1–8}); `daily[d].pain` = maximum, voor compatibiliteit.
 
-## Releasechecklist (verplicht vóór elke push)
+## Releaseprocedure (sinds 27 december 2026, R3b punt 8)
 
-```
-python3 tools/build_ics.py
-python3 tests/run_tests.py --prev <vorige-commit-of-tag>
-```
+Meer Claude-sessies werken tegelijk aan deze app (ontwikkeling, herstel en mobiliteit, het coachproject). Om te voorkomen dat ze elkaars werk overschrijven:
+
+1. **Code alleen op een eigen branch** (`claude/<naam>`). Nooit rechtstreeks op `main` ontwikkelen. Het coachproject wijzigt alleen `plan.json` en `plan.sealed.json` (plus `CACHE`) en mag dat direct op `main` doen, na `git pull`.
+2. **Versienummer pas bij de integratie.** Op de branch staat `APP_VERSION` gelijk aan `main` of een voorlopig nummer; bij de integratie kies je het eerstvolgende nummer boven dat van `main`.
+3. **Integratie in één vaste volgorde:**
+   ```
+   git fetch origin main && git merge origin/main
+   (APP_VERSION, ?v= in index.html, CACHE in sw.js en de ONDERHOUD-regel bijwerken)
+   python3 tests/run_tests.py --prev origin/main
+   python3 tools/release_check.py
+   git push origin HEAD:main
+   ```
+   `tools/release_check.py` faalt als de branch commits van `main` mist, als versie of cache niet hoger is dan op `main`, als `?v=` niet klopt, als de ONDERHOUD-regel ontbreekt of als het verzegelde plan niet bij `plan.json` hoort.
+4. **Productie-uitrol alleen met akkoord van Yorick** (besluit 27 december 2026), los van het akkoord voor de bouw.
+5. Botst een push toch (iemand was net eerder), dan opnieuw vanaf stap 3; nooit force-pushen naar `main`.
+
+`tools/build_ics.py` wordt niet meer gebruikt (zie CLAUDE.md).
+
+## Releasetest
 
 De test doet het volgende:
 1. Syntaxcheck (`node --check`) van alle JS die `index.html` laadt (inline en `js/*.js`), `sw.js`, en JSON-validatie van `plan.json` en `strava.json`.

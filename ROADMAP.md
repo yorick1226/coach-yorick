@@ -30,11 +30,13 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 |---|---|---|---|---|---|
 | ✓ | R1 Beoordelingsmodel (v4.64) | — | — | — | — |
 | ✓ | R2 Privé dataroute (v4.65) | — | — | — | — |
-| 1 | R3 Beveiliging en privacy afronden | hoog | laag tot middel | €0 | R2 |
+| 0 | **R3b Betrouwbaarheid** (prioriteit, besluit 27 dec) | hoog | middel | €0 | — |
+| 1 | R3 Beveiliging en privacy afronden | hoog | laag tot middel | €0 | R2; sluiten openbare reserve na R3b punt 9 |
 | 2 | R4 Strava en Oura aantoonbaar werkend | hoog | laag | €0 | R3 (nieuwe sleutel) |
 | 3 | R5 Trainingsgeschiedenis herstellen, privé | hoog | middel | €0 | R4 |
 | ✓ | R6 Drempels: één bron per waarde (v4.66.5) | hoog | laag | €0 | R5 (voor voorstellen uit historie) |
 | ✓ | R7 Voorwaardentoets AI-verwerking (v4.66.2) | middel (risico) | laag | €0 | — |
+| 5 | **R19 Wedstrijdcentrum Mozart**, stap 1 (GPX, profiel, klimmen, mijlpalen) | hoog | middel | €0 | R3b |
 | 6 | R8 Strava-data-engine | hoog | middel | €0 | R4, R6 |
 | 7 | R9 Oura-herstel-engine | middel | laag tot middel | €0 | R4 |
 | 8 | R10 Persoonlijke baselines | hoog | middel | €0 | R5, R9 |
@@ -46,9 +48,28 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 | 14 | R16 Dag-, week- en maandcoaching, dashboard en weekexport | hoog | middel | €0 | R7, R15 |
 | 15 | R17 Voeding en Apple Health vastleggen als toekomst | laag | laag (alleen documentatie) | €0 | — |
 | 16 | R18 Webapp afronden, testen en optimaliseren (= fase 3) | hoog | middel | €0 | R3–R16 |
-| 17 | Native iPhone-app (fase 4 en verder) | — | hoog | mogelijk, zie onder | R18 + expliciete toestemming |
+| 17 | R19 stap 2 (specificiteit, prognose, wedstrijdstrategie) | hoog | middel tot hoog | €0 | R19 stap 1, R12 |
+| 18 | R20 Gedeelde oefenbibliotheek en animaties met Eva's app (alleen onderzoek) | middel | laag (documentatie) | €0 | — |
+| 19 | Native iPhone-app (fase 4 en verder) | — | hoog | mogelijk, zie onder | R18 + expliciete toestemming |
 
 **Afwijking van de volgorde die Yorick gaf:** de voorwaardentoets (zijn punt 9) staat vóór de analyses en het weekrapport. Data in de app gebruiken mag zonder toets; data naar een taalmodel sturen niet. R7 is klein en blokkeert de weekexport (R16), dus het hoort eerder.
+
+### R3b — Betrouwbaarheid (fase 1, prioriteit)
+- **Herkomst:** productaudit van 26 december 2026 (privé document, bevindingen 4.1–4.6 en F7–F9), besluiten van Yorick op 27 december 2026. Gaat vóór alle andere pakketten. Raakt Strava en Oura niet, dus het botst niet met de checks van R4 en R5.
+- **Doel:** de app zegt alleen dat iets niet gedaan is als hij dat kan weten. Grenzen, statussen en volumes komen uit één plek.
+- **Werk:**
+  1. **Lege conceptweek is geen rustdag.** Een week zonder dagen toont "nog niet gepland"; een rustdag staat altijd zelf in het plan. Conceptweken mogen leeg zijn en blokkeren geen release.
+  2. **Sessieselectie in de logger.** Vanuit Meer altijd opnieuw kiezen; een sessie zonder oefeningen opent nooit in de logger.
+  3. **Gegevensdekking per datum, sport, sessie en bron** (Strava, logger, afvinken, eigen cardio, ochtendcheck). Een geslaagde sync bewijst niet dat elke training geregistreerd is: dekking per bron tot de laatste geslaagde sync, en per sessie of een bron er iets over zegt. Statussen: *niet uitgevoerd* (gemist), *bewust overgeslagen*, *niet geregistreerd*, *niet gesynchroniseerd*, *gedeeltelijk gemeten*, *handmatig bevestigd*, *gemeten en bevestigd*, *onvoldoende gegevens voor beoordeling*. Ze werken door in alle schermen, berekeningen, adviezen, weekevaluaties en de export. "Onbekend" telt nooit als afwijking.
+  4. **Krachtvolume in vier soorten:** gepland, bevestigd zonder exacte registratie, geschat (uit het plan), werkelijk geregistreerd. Alleen geregistreerde sets tellen als gemeten progressie.
+  5. **Soorten dagen:** rust, actief herstel (nieuw type `walk`), mobiliteit en training apart. Alle bestaande veiligheidsvoorwaarden blijven van kracht; `walk` telt in de voorwaarden als rustig.
+  6. **Centrale trainingsgrenzen:** per sessie `tgt.hr = {doel:[laag, hoog], waarschuw, max}` (en hetzelfde voor tempo en vermogen waar nodig). Alle schermen lezen één functie. Bron: de coach. Ontbreekt het veld, dan de plantekst; ontbreekt die ook, dan een waarde afgeleid van je bevestigde LTHR, zichtbaar als "afgeleid, niet bevestigd". De app verzint geen nieuwe grenzen; de coach bevestigt de bedoelde waarden.
+  7. **Planschematest:** fouten in types, id's en datums laten de test falen; een lege conceptweek geeft alleen een waarschuwing.
+  8. **Versie- en releasebeheer centraal** (zie `ONDERHOUD.md`, "Releaseprocedure"): elke Claude-sessie op een eigen branch, versienummer pas bij de integratie, één controle (`tools/release_check.py`) vóór een push naar `main`.
+  9. **Voorwaarden voor het sluiten van de openbare `plan.json`** (R3): aantoonbaar getest dat het versleutelde plan laadt, offline werkt, oude caches worden opgeruimd, een PWA-upgrade de gegevens behoudt, en dat sleutel en back-up op een leeg toestel te herstellen zijn. De Git-geschiedenis blijft ongemoeid (besluit B).
+- **Klaar als:** in een lege browser geen enkele "gemist" zonder bron en geen oordeel "Bijsturen" zonder gegevens; een lege week toont "nog niet gepland"; de logger opent vanuit Meer nooit een sessie zonder oefeningen; per sessie op elk scherm één hartslaggrens met zichtbare bron; krachtvolume toont de vier soorten apart; de kuitroutine mag op een geplande rust- of wandeldag zonder andere training; de planschematest faalt op een kapot plan en waarschuwt alleen bij een lege conceptweek; alle tests hieronder groen in Chromium en WebKit; iPhone-acceptatie door Yorick; Yorick keurt goed.
+- **Tests (minimaal):** nieuwe installatie zonder persoonlijke gegevens; werkende, gedeeltelijke en mislukte synchronisatie; gemist tegen niet geregistreerd; een geplande rustdag; een lege conceptweek; week- en jaarovergang (week 53); verkeerde sessieselectie; tegenstrijdige grenzen; geregistreerd tegen geschat krachtvolume; back-up en herstel; offline; PWA-upgrade en oude caches; Chromium en WebKit; mobiele bediening; iPhone-acceptatie (Yorick).
+- **Werkwijze:** ontwikkeling op een aparte branch. Productie-uitrol, inhoudelijke wijzigingen aan trainingsregels en wijzigingen aan persoonlijke gegevens krijgen elk een eigen akkoord. Per afgerond deel: overzicht van wijzigingen, testresultaten en resterende risico's.
 
 ### R3 — Beveiliging en privacy afronden (fase 1)
 - **Doel:** geen bruikbare geheimen of gezondheidsgegevens meer openbaar of in oude sleutels.
@@ -105,6 +126,8 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 
 - **Data → interpretatie → inzicht → advies → actie → evaluatie.** Een gegeven komt alleen in de app als het in een berekening, beoordeling of advies meetelt. Ruwe streams worden niet bewaard; alleen afgeleide waarden per sessie (tijd in zones, drift, efficiëntie, per-herhaling-cijfers).
 - **Geen schijnprecisie.** Elk model is een ondersteunend signaal. Elke uitkomst toont: gemeten / berekend / geschat, de bron, en "onvoldoende gegevens" als de minimale hoeveelheid data er niet is.
+- **Acht soorten informatie, altijd uit elkaar gehouden** (besluit 27 december 2026): veiligheidsvoorwaarden, trainingsdoelen, werkelijk uitgevoerde trainingen, gemeten feiten, berekende indicatoren, coachinterpretaties, aanbevelingen en onzekerheden. **Onzekerheid hoort bij elke analyse**, niet als laatste stap: elk oordeel zegt welke gegevens er waren en welke ontbraken. Kritisch, eerlijk en onderbouwd; geen schijnprecisie, geen generieke feedback.
+- **Analyse en progressie blijven prioriteit na R3b** (besluit 27 december 2026): Strava-analyse per type, hartslagdrift, aerobe efficiëntie, benchmarktrainingen, krachtprogressie en hersteltrends (R8–R14). Vóór elk nieuw gegeven: is het beschikbaar binnen de bestaande koppelingen en toegestaan volgens R7?
 - **Geen eigen samengestelde score** (geen "readiness van de app", geen trainingscijfer). Wel losse, uitlegbare signalen.
 - **Geen dubbele weging.** De readiness van Oura bevat al HRV, rusthartslag en slaap. De app weegt óf readiness óf de onderliggende waarden, nooit beide als losse argumenten.
 - **Methoden** worden per berekening in `ONDERHOUD.md` vastgelegd met bron. Genoemde bronnen hieronder zijn uit het hoofd en worden bij de bouw nagelezen; staat de bron niet vast, dan staat dat erbij.
@@ -150,7 +173,8 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 
 ### R12 — Hardloopprestaties (fase 2)
 - **Werk:** tempo bij vergelijkbare hartslag en hartslag bij vergelijkbaar tempo (vlak, rustig, vergelijkbare temperatuur waar bekend); drift en decoupling; drempeltempo en LTHR als **voorstel** uit wedstrijden en drempelsessies (R6 beslist); tempoconsistentie en pacing (eerste tegen tweede helft, te snelle start); intervalkwaliteit (verval over herhalingen, herstel-HF in de pauzes); cadansontwikkeling; hardloopvermogen alleen als het per meter consistent is; hoogte via hellingcorrectie; wedstrijdprognoses als bandbreedte, met correctie voor terrein.
-- **Klaar als:** een rustige duurloop wordt beoordeeld op tijd in de rustige zone en drift, niet op tempo; elke prognose is een bandbreedte met uitleg; tests op vastgelegde voorbeeldsessies.
+- **Benchmarktrainingen** (aanvulling 27 december 2026): vaste vergelijkingssessies met een stabiel id (bijvoorbeeld drempel 4 × 8, beste 20 minuten op de fiets, vaste heuvelronde), trends over 4, 8 en 12 weken, en "onvoldoende gegevens" onder drie metingen. Analyse per type: rustig, lang, drempel (werkblokken zonder warming-up en cooling-down), interval, trail en ultra, fiets binnen en buiten apart.
+- **Klaar als:** een rustige duurloop wordt beoordeeld op tijd in de rustige zone en drift, niet op tempo; elke prognose is een bandbreedte met uitleg; elk getal is gemeten, berekend of ingeschat; tests op vastgelegde voorbeeldsessies.
 
 ### R13 — Kracht en hypertrofie (fase 2)
 - **Werk:** secundaire spiergroepen (halve set), bewegingspatronen (squat, hinge, lunge, push, pull, carry), gelogde sets en afgevinkte sets apart, volume per spiergroep en frequentie, plateaudetectie (geen e1RM-vooruitgang in ≥ 3 weken bij gelijk volume), afstemming beenvolume op loopvolume, wedstrijden en herstel (bestaande `groupTargets` uitbreiden).
@@ -168,6 +192,19 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
 - **Vooruit gebouwd (v4.66, 25 dec, op expliciet verzoek van Yorick, vóór de hernummering van deze roadmap):** Coach in één blik (sessies, km, uren, hoogtemeters tegen plan en vorige week; gaat goed / aandacht / nog te doen) en het Performance Compass, in `js/dash.js`. Dit telt niet als afronding van R16: Yorick keurt het nog goed, en de rest van R16 (Vandaag, maandoverzicht, weekexport) wacht op de afhankelijkheden hierboven en op de branch met de mobiliteitsprototypes. Herzien zodra R10–R14 er zijn.
 - **Werk:** Vandaag beantwoordt eerst: hoe sta ik ervoor, word ik fitter en sterker, herstel ik voldoende, lig ik op schema, wat doe ik vandaag, wat pas ik aan, waarom. Verdieping achter een tik. Weekoverzicht en een nieuw maandoverzicht (trends, conditie, kracht, belasting, herstel, effectiviteit, plateaus, richting wedstrijden). Weekexport uitbreiden met trends, belasting en herstel binnen wat R7 toestaat (Oura blijft voorlopig in de export, besluit 25 dec).
 - **Klaar als:** bestaand ontwerp (paars, Archivo, rustige schermen) blijft; Yorick heeft een week met de nieuwe schermen gewerkt en goedgekeurd.
+
+### R19 — Wedstrijdcentrum, eerst Mozart (fase 2, besluit 27 december 2026)
+- **Doel:** inzicht in je specificiteit voor Mozart (5 juni 2027, 84 km, 4.800 hm): parcours, hoogtemeters en duurvermogen, en de voortgang van je mijlpalen.
+- **Stap 1 (na R3b):**
+  - GPX van het parcours als lokaal bestand inlezen; het bestand blijft op je toestel en in je Sheet, niet in de openbare repo.
+  - Hoogteprofiel en klimsegmenten (begin, eind, lengte, hoogtemeters, gemiddelde helling).
+  - Mijlpalen uit `plan.mozart` (langste duurloop, tijd op de benen, hoogtemeters per week en per sessie, back-to-back, voeding per uur) tegen wat je echt deed. Elk getal is gemeten (Strava), ingevuld of gepland.
+  - Bestaande bergvisualisatie in Seizoen blijft het hart; het wedstrijdcentrum bouwt daarop voort.
+- **Stap 2 (na R12):** specificiteit (tempo per hoogtemeter bergop en bergaf uit eigen trailruns), prognose als bandbreedte, wedstrijdstrategie per segment, voeding en schoenen. Weer alleen als een gratis bron met passende voorwaarden is nagelezen.
+- **Klaar als (stap 1):** een geldige GPX geeft profiel en klimmen; een kapotte GPX geeft een duidelijke fout; elke mijlpaal toont stand, doel en bron, of "onvoldoende gegevens"; niets ervan staat online; test met een synthetische GPX.
+
+### R20 — Gedeelde oefenbibliotheek en animaties (alleen onderzoek)
+- **Besluit Yorick (27 december 2026):** Eva's repository blijft voorlopig ongemoeid. Op termijn onderzoeken hoe een gedeelde oefenbibliotheek en animatiepipeline te gebruiken is zonder gebruikersgegevens, visuele identiteit of trainingslogica te mengen. Geen code tot daar een apart besluit over is.
 
 ### R17 — Voeding en Apple Health als toekomst (alleen documentatie)
 - Geen bouw. Voeding loggen blijft geschrapt (v4.60) tot Yorick anders beslist. Apple Health hoort bij fase 5 (native). Een later AI-model in de app blijft mogelijk na R7 en na toestemming (kosten).
@@ -231,6 +268,18 @@ De werkpakketten hierboven vullen fase 1 (R3–R7), fase 2 (R8–R17) en fase 3 
 4. **AI in de app zelf:** niet gepland. Kost geld per gebruik en valt onder de voorwaarden van R7.
 
 ## Genomen beslissingen
+
+- **27 december 2026, na de productaudit:**
+  1. Week 53 werkt de coach uit in het coachproject.
+  2. R3b Betrouwbaarheid komt erbij, met voorrang.
+  3. De openbare `plan.json` mag weg, maar pas nadat versleutelde route, back-up, sleutelherstel, offline werking en oude caches aantoonbaar getest zijn. Git-geschiedenis niet zelfstandig wijzigen.
+  4. Centrale trainingsgrenzen (doelbereik, waarschuwing, maximum). De coach bevestigt de waarden; de app verzint er geen.
+  5. Apart type voor wandelen; rust, actief herstel, mobiliteit en training apart; veiligheidsvoorwaarden blijven.
+  6. Bewust overgeslagen is een eigen status.
+  7. Krachtvolume: gepland, bevestigd zonder registratie, geschat en geregistreerd apart; schattingen zijn geen gemeten progressie.
+  8. Versie- en releasebeheer centraal, met branches en één integratieprocedure.
+  9. Eva's repository blijft ongemoeid (R20, alleen onderzoek).
+  10. R19 wedstrijdcentrum, eerst Mozart.
 
 - **25 december 2026, voeding:** geen registratie in de webapp, ook geen kleine voedingsoefening. Wacht op Apple Health (fase 5).
 - **25 december 2026, Strava:** het abonnement is er al en blijft. De koppeling geeft geen extra kosten.
