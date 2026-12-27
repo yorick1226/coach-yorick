@@ -1273,6 +1273,57 @@ def mob_checks(b, srv, cur, prev, FIXED, label):
     ctx.close()
 
 # ---------- v4.67: Herstel en mobiliteit (sinds v4.70 zonder schakelaar) ----------
+def reserve_checks(b, srv, cur, prev, FIXED, label):
+    """R3b punt 9: voorwaarden om de openbare plan.json-reserve te mogen weghalen.
+    Simuleert een site zonder plan.json (en zonder plan.json in de precache van sw.js), met een schema verzegeld met een testsleutel.
+    Echte service worker, geen geblokkeerde SW. Controleert: PWA-upgrade, oude caches weg, data intact, versleutelde route,
+    offline werken, nieuw toestel met back-up en sleutelherstel, en een verkeerde sleutel."""
+    sys.path.insert(0, str(ROOT/"tools")); import plan_seal as pseal, strava_seal as sseal
+    from cryptography.hazmat.primitives.asymmetric import ec
+    k = ec.generate_private_key(ec.SECP256R1()); nm = k.private_numbers(); t32 = lambda i: i.to_bytes(32, "big")
+    key = "YK1:" + sseal.b64(t32(nm.private_value) + t32(nm.public_numbers.x) + t32(nm.public_numbers.y))
+    wrong = ec.generate_private_key(ec.SECP256R1()); wn = wrong.private_numbers()
+    wkey = "YK1:" + sseal.b64(t32(wn.private_value) + t32(wn.public_numbers.x) + t32(wn.public_numbers.y))
+    td = pathlib.Path(tempfile.mkdtemp()); nr = td/"site"
+    shutil.copytree(cur, nr, ignore=shutil.ignore_patterns(".git", "tests", "node_modules", "*.md"))
+    pseal.build(cur/"plan.json", k.public_key(), nr/"plan.sealed.json"); (nr/"plan.json").unlink()
+    sw = (nr/"sw.js").read_text(); ok("'plan.json', " in sw, f"{label}: sw.js precachet plan.json nu nog (bij het weghalen van de reserve ook uit CORE halen)")
+    (nr/"sw.js").write_text(sw.replace("'plan.json', ", ""))
+    cache = lambda d: re.search(r"const CACHE = '([^']+)'", (d/"sw.js").read_text()).group(1)
+    c_old, c_new = cache(prev), cache(cur)
+    ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    srv.dir = prev; pg.goto(srv.url); pg.wait_for_selector("#tabs"); pg.evaluate("navigator.serviceWorker.ready.then(() => 1)"); pg.reload(); pg.wait_for_selector("#tabs")
+    pg.evaluate("""k => { S.settings.hrKey = k; S.sets.push({id:'rsv1', date:'2026-11-16', code:'BSQ', kg:60, reps:8, rir:2, ts:Date.now()}); save(); }""", key)
+    n_before = pg.evaluate("JSON.parse(localStorage['yorick-coach']).sets.length")
+    srv.dir = nr; pg.reload(); pg.wait_for_selector("#tabs")
+    ks = []
+    for _ in range(60):
+        pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => 0)")
+        ks = pg.evaluate("caches.keys()")
+        if ks == [c_new] and pg.evaluate("!!navigator.serviceWorker.controller"): break
+        pg.wait_for_timeout(250)
+    ok(c_old != c_new and ks == [c_new], f"{label}: PWA-upgrade zonder reserve: nieuwe service worker actief, oude cache weg ({c_old} → {ks})")
+    pg.reload(); pg.wait_for_selector("#tabs")
+    r = pg.evaluate("[APP_VERSION, PLANSRC.st, PLAN ? PLAN.weeks.length : 0, JSON.parse(localStorage['yorick-coach']).sets.length, S.settings.hrKey === arguments[0]]".replace("arguments[0]", repr(key)))
+    ok(r[1] == "versleuteld" and r[2] > 0 and r[3] == n_before and r[4], f"{label}: na de upgrade schema versleuteld open, gegevens en sleutel intact ({r[:4]})")
+    ctx.set_offline(True); pg.reload(); pg.wait_for_selector("#tabs", timeout=8000); pg.wait_for_timeout(300)
+    r = pg.evaluate("[PLANSRC.st, PLAN ? PLAN.weeks.length : 0]")
+    ok(r[0] == "versleuteld" and r[1] > 0 and "Plan kon niet" not in pg.inner_text("#view"), f"{label}: offline opent het versleutelde schema uit de cache, zonder reserve ({r})")
+    code = pg.evaluate("backupCode()"); ctx.set_offline(False)
+    ok(key not in code and "rsv1" in pg.evaluate("c => JSON.stringify(parseBackup(c).sets)", code), f"{label}: back-upcode bevat je gegevens maar niet je sleutel")
+    ctx.close()
+    # nieuw toestel: geen sleutel, back-up terugzetten, sleutel opnieuw invullen
+    c2 = b.new_context(viewport={"width": 390, "height": 844}); p2 = c2.new_page(); p2.on("pageerror", lambda e: errs.append(str(e)))
+    p2.goto(srv.url); p2.wait_for_selector("#tabs"); p2.wait_for_timeout(300)
+    r = [p2.evaluate("[PLANSRC.st, PLANSRC.why]"), p2.inner_text("#view")]
+    ok(r[0] == ["geen", "geen sleutel"] and "Vul je sleutel" in r[1], f"{label}: nieuw toestel zonder sleutel: duidelijke melding, geen leeg of verzonnen schema ({r[0]})")
+    r = p2.evaluate("""async ([c, w, k]) => { S = parseBackup(c); save(); const a = [S.settings.hrKey, S.sets.some(x => x.id === 'rsv1')];
+      S.settings.hrKey = hrKeyClean(w); save(); await loadPlan(); a.push(PLANSRC.st, PLANSRC.why);
+      S.settings.hrKey = hrKeyClean(k); save(); await loadPlan(); render(); a.push(PLANSRC.st, PLAN ? PLAN.weeks.length > 0 : false); return a; }""", [code, wkey, key])
+    ok(r == ["", True, "geen", "sleutel past niet", "versleuteld", True], f"{label}: back-up terugzetten, verkeerde sleutel gemeld, juiste sleutel opent het schema ({r})")
+    c2.close(); srv.dir = cur; shutil.rmtree(td, ignore_errors=True)
+    ok(not errs, f"{label}: geen JS-fouten {errs[:3]}")
+
 def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
     """v4.67 (I1) en v4.68 (I3a): Herstel en mobiliteit achter de schakelaar S.settings.hm, binnen de app (js/hm-host.js)."""
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block")
@@ -1399,6 +1450,8 @@ def browser_tests(cur, prev):
         ctx2.set_offline(True); pg2.reload(); pg2.wait_for_selector(".card", timeout=5000)
         ok("Plan kon niet" not in pg2.inner_text("#view"), "app + plan laden offline uit cache")
         ctx2.close()
+        print("Zonder openbare reserve (R3b punt 9, Chromium)")
+        reserve_checks(b, srv, cur, prev, FIXED, "Zonder reserve")
         print("Visuele check: lichte en donkere modus (screenshots in tests/out/)")
         for scheme in ("light", "dark"):
             c3 = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block", color_scheme=scheme); p3 = c3.new_page(); p3.clock.set_fixed_time(FIXED)
