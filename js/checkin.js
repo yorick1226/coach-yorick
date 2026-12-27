@@ -136,7 +136,7 @@ function factsBlock(start){ const L = []; const t = today(); const end = addDays
     L.push('- IJkmomenten: '+(L2.length ? L2.join(' | ') : 'geen meting in de laatste 4 weken')); }
   { const sg = loadSignals(weekByStart(start)); L.push('- Signalen (§5a) deze week: '+(sg.length ? sg.map(x => x.txt).join(' ') : 'geen')); }
   { const w = weekByStart(start), m = matchWeek(w); let nd = 0, oc = 0; for(let d = start; d <= upto; d = addDays(d,1)){ nd++; const y = dailyOf(d); if(y.rd!=null || y.sl!=null || y.legs!=null || y.pain!=null || y.pains) oc++; }
-    let done = 0, rpe = 0, noLog = 0; for(const it of weekItems(w)){ const s = it.s, d = S.done[s.id]||{}; if(['rest','mobility'].includes(s.t) || d.skip || !(d.d || m.by[s.id])) continue; done++; if(d.rpe) rpe++;
+    let done = 0, rpe = 0, noLog = 0; for(const it of weekItems(w)){ const s = it.s, d = S.done[s.id]||{}; if(CALM.includes(s.t) || d.skip || !(d.d || m.by[s.id])) continue; done++; if(d.rpe) rpe++;
       if(hasEx(s) && !S.sets.some(x => x.sid===s.id && !x.del)) noLog++; }
     L.push('- Datakwaliteit deze week: ochtendcheck '+oc+'/'+nd+' dagen · RPE bij '+rpe+'/'+done+' gedane sessies · krachtsessies zonder gelogde sets '+noLog+' · Strava bijgewerkt '+(STRAVA.updated ? fmtDay(STRAVA.updated) : 'onbekend')+' · hartslag '+(HRSTATE.st==='ok' ? 'leesbaar' : HRSTATE.st)); }
   return L; }
@@ -201,6 +201,7 @@ function weekText(start){
   if(w && w.days.length){ const st = weekStats(w); L.push(''); L.push('WEEKCIJFERS (gepland → gedaan)');
     L.push('Sessies '+st.sessPlan+' → '+st.sessDone+' · Lopen '+fmtN(st.runPlan)+' → '+fmtN(st.runDone)+' km · Hoogtemeters '+st.vertPlan+' → '+Math.round(st.vertDone)+' · Tijd '+fmtH(st.minPlan*60)+' → '+fmtH(st.secDone)+' · sRPE '+Math.round(st.load));
     L.push('Krachtsets per groep: '+(Object.entries(st.groups).map(([g,n])=>g+' '+n).join(', ')||'–'));
+    L.push('Krachtsets naar soort: '+setKindsLine(st.setKinds)+' (geschat telt niet mee in het doel)');   /* R3b */
     if(st.rd.length||st.sl.length) L.push('Oura gemiddeld: readiness '+(avg(st.rd)??'–')+', slaap '+(avg(st.sl)??'–')); }
   const ci = S.checkins[wid];
   L.push(''); if(ci){ L.push('CHECK-IN (vragenset v'+ci.qv+')'); for(const q of QSETS[ci.qv]){ let v = ci.a[q.k];

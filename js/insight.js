@@ -234,7 +234,7 @@ function rInsight(opt){
   h += '<div class="row"><button class="btn" data-manual="1">＋ Handmatige duursessie</button></div>';
   sec('end');
   { const ws = thisMon, {tg, why} = groupTargets(ws), per = weekGroupSets(ws);
-    B.kracht = '<div class="card" id="grpwk"><h3>Deze week per spiergroep</h3><div class="gsg">'+MG.filter(([g]) => tg[g]).map(([g,n]) => gsCell(n, per[g]||0, tg[g], ws, t)).join('')+'</div><div class="small" style="margin-top:6px">Harde sets (RIR ≤ 4, geen opwarmsets). Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week.'+(why?' Benendoel lager: '+esc(why)+'.':'')+'</div></div>' + (B.kracht||''); }
+    B.kracht = '<div class="card" id="grpwk"><h3>Deze week per spiergroep</h3><div class="gsg">'+MG.filter(([g]) => tg[g]).map(([g,n]) => gsCell(n, per[g]||0, tg[g], ws, t)).join('')+'</div><div class="small" data-setkinds="1" style="margin-top:6px">'+esc(setKindsLine(setKinds(ws)))+'.</div><div class="small" style="margin-top:6px">Harde sets (RIR ≤ 4, geen opwarmsets). Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week.'+(why?' Benendoel lager: '+esc(why)+'.':'')+'</div></div>' + (B.kracht||''); }
   { const mz = B.mozart || ''; delete B.mozart; if(opt && opt.mozart) return mz; for(const k in B) B[k] = B[k].replace('\u0001MZ\u0001', v6On() ? '' : mz); }
   B.seizoen = seasonHtml();
   const TABS = [['overzicht','Overzicht'],...(v6On() ? [] : [['seizoen','Seizoen']]),['lopen','Lopen'],['fietsen','Fiets'],['kracht','Kracht'],['lichaam','Lichaam']];

@@ -36,7 +36,7 @@ function combine(cs){ const v = cs.map(x => x.s).filter(s => s !== 'info'); if(!
 
 /* status van een geplande sessie. it = {s, date}, a = gekoppelde Strava-activiteit (of undefined) */
 function sessStatus(it, a){ const s = it.s, st = S.done[s.id] || {};
-  if(['rest','mobility'].includes(s.t)) return null;
+  if(CALM.includes(s.t)) return null;
   const mk = (k, why, x) => Object.assign({k, l:STATUS[k], why:why||'', m:'geen', ml:''}, x||{});
   const mm = (k, why) => { const m = sessMeas(s, a); return mk(k, why, {m, ml:MEAS[m]}); };
   if(st.skip) return mk('overgeslagen', st.skip);
@@ -70,7 +70,7 @@ function sessCrits(s, a){ const out = []; if(!a) return out; const k = sessKind(
   if(s.km && a.km){ const r = a.km/s.km; out.push(crit('Afstand', fmtN(s.km)+' km', fmtN(a.km,1)+' km', r >= 0.9 ? 'ja' : r >= 0.6 ? 'deels' : 'nee', 'Strava')); }
   else if(s.min && (a.sec||a.el)){ const mm = (a.sec||a.el)/60; out.push(crit('Duur', s.min+' min', Math.round(mm)+' min', mm >= s.min*0.85 ? 'ja' : mm >= s.min*0.5 ? 'deels' : 'nee', 'Strava')); }
   if(s.t === 'run' && EASY_RX.test(s.title||'')){
-    const lim = easyHr(), dm = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/), L = dm ? Number(dm[1]) : lim;
+    const H = sessHr(s, k), L = H && H.per !== 'eind blok' && H.max ? H.max : easyHr();   /* R3b: zelfde grens als de voorbereiding */
     out.push(hr == null ? crit('Gem. hartslag', '≤ '+L, 'niet gemeten', 'onbekend', 'zonder hartslag geen uitspraak over rustig')
       : crit('Gem. hartslag', '≤ '+L, String(hr), hr <= L+2 ? 'ja' : 'nee', 'gemiddelde uit Strava; zegt niets over korte pieken'));
     const pp = planPace(s); if(pp && a.km && a.sec){ const p = a.sec/a.km; out.push(crit('Tempo', 'niet sneller dan '+fmtPace(pp[0]), fmtPace(p)+'/km', p >= pp[0]-10 ? 'ja' : 'nee', 'Strava')); }
@@ -106,7 +106,7 @@ function judgeSess(it, a){ const s = it.s, ex = sessStatus(it, a); if(!ex) retur
     /* afgevinkt zonder meting: de zelf ingevulde duur telt, een tempo- of hartslagdoel is niet te toetsen */
     if(s.min && mm) J.crit.push(crit('Duur', s.min+' min', mm+' min', mm >= s.min*0.85 ? 'ja' : mm >= s.min*0.5 ? 'deels' : 'nee', 'zelf ingevuld'));
     else if(s.km) J.crit.push(crit('Afstand', fmtN(s.km)+' km', 'niet gemeten', 'onbekend', 'geen activiteit uit Strava gekoppeld'));
-    if((s.tgt && s.tgt.pace) || planPace(s) || (s.t === 'run' && EASY_RX.test(s.title||'')) || /HF\s*[≤<]/.test(s.detail||''))
+    if((s.tgt && s.tgt.pace) || planPace(s) || (s.t === 'run' && EASY_RX.test(s.title||'')) || !!hrPlan(s))
       J.crit.push(crit('Tempo of hartslag', 'volgens plan', 'niet gemeten', 'onbekend', 'afgevinkt zonder Strava-activiteit')); }
   J.orig = J.crit.length ? combine(J.crit) : 'info';
   if(ex.k === 'aangepast') J.adj = ex.why;

@@ -31,14 +31,17 @@ QSETS[3] = [
   {k:'opm', q:'Opmerkingen voor de coach (optioneel)', t:'area'}
 ];
 const QV_CURRENT = 3;
-const TYPE_LABEL = {run:'Lopen',bike:'Fiets',swim:'Zwem',strength:'Kracht',plyo:'Plyo',hyrox:'Hyrox',mobility:'Mobiliteit',rest:'Rust',race:'Wedstrijd',sport:'Sport'};
+/* R3b (besluit 27 december 2026): rust, actief herstel (walk), mobiliteit en training zijn vier soorten dagen.
+   CALM = geen training: geen sessiestatus, geen belasting, geen voorbereiding. */
+const CALM = ['rest','mobility','walk'];
+const TYPE_LABEL = {walk:'Wandelen',run:'Lopen',bike:'Fiets',swim:'Zwem',strength:'Kracht',plyo:'Plyo',hyrox:'Hyrox',mobility:'Mobiliteit',rest:'Rust',race:'Wedstrijd',sport:'Sport'};
 const DAYS = ['ma','di','wo','do','vr','za','zo'];
 const SLOTS = ['Niet','1×','2×','Alleen ochtend','Alleen avond','Lang'];
 const SKIPS = ['Ziek','Agenda','Vermoeid','Pijn','Weer','Anders'];
 const ICO = {today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',plan:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h6"/>',progress:'<path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/>',more:'<circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>',run:'<circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 11l3-3h4l3 4 3 1M11 15l2-5"/>',bike:'<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3 7.5h-6.5M14 5h2.5l-1.5 4"/>',swim:'<path d="M2 18c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 14c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/><circle cx="16" cy="6" r="2"/><path d="M5 11l5-4 4 3"/>',strength:'<path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/>',plyo:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',hyrox:'<path d="M12 22c4 0 7-2.7 7-6.5 0-3.5-2.5-5.5-4-8-1 2-2 3-3.5 3.5C11 8 10 5 8 2.5 7.5 6 5 9 5 15.5 5 19.3 8 22 12 22z"/>',mobility:'<circle cx="12" cy="4.5" r="2"/><path d="M4 9l8 2 8-2M12 11v5l-4 5M12 16l4 5"/>',rest:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',race:'<path d="M5 22V4M5 4h11l-2 4 2 4H5"/>'};
 const ic = (k, sz) => '<svg class="ico" viewBox="0 0 24 24" width="'+(sz||18)+'" height="'+(sz||18)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[k]||'')+'</svg>';
 const TYPE_ICON = new Proxy({}, {get: (o, k) => ICO[k] ? ic(k, 15) : ''});
-const TYPE_COLOR = {run:'#4ade80',bike:'#60a5fa',swim:'#22d3ee',strength:'#a78bfa',plyo:'#f472b6',hyrox:'#fb923c',mobility:'#2dd4bf',rest:'#6b7280',race:'#f5b942',sport:'#94a3b8'};
+const TYPE_COLOR = {walk:'#8fbf9a',run:'#4ade80',bike:'#60a5fa',swim:'#22d3ee',strength:'#a78bfa',plyo:'#f472b6',hyrox:'#fb923c',mobility:'#2dd4bf',rest:'#6b7280',race:'#f5b942',sport:'#94a3b8'};
 const PAIN_LOCS = ['Kuit L','Kuit R','Scheen L','Scheen R','Achilles/hiel L','Achilles/hiel R','Knie L','Knie R','Heup/lies','Onderrug','Voet','Schouder','Anders'];
 const INFO = {
   rpe:'Sessie-RPE (schaal 0–10), ± 30 min na afloop: hoe zwaar was de héle training? 1–2 heel licht · 3–4 rustig, praten gaat · 5–6 stevig · 7–8 zwaar · 9 bijna maximaal · 10 maximaal. RPE × minuten = belasting.',
@@ -82,7 +85,7 @@ function adaptPlan(d, lvl){ const out = []; const w = weekByStart(mondayOf(d)); 
   return out; }
 const MAIN_LIFTS = ['SQ','RDL','BSS','HT','BP','OHP','PU','LP'];
 const SPORTMAP = {run:['Run','TrailRun','VirtualRun'], race:['Run','TrailRun','VirtualRun'], bike:['Ride','VirtualRide','GravelRide','MountainBikeRide'],
-  swim:['Swim'], strength:['WeightTraining'], hyrox:['Workout','HighIntensityIntervalTraining','Crossfit','WeightTraining'], mobility:['WeightTraining','Yoga']};
+  swim:['Swim'], walk:['Walk','Hike'], strength:['WeightTraining'], hyrox:['Workout','HighIntensityIntervalTraining','Crossfit','WeightTraining'], mobility:['WeightTraining','Yoga']};
 const RUNS = ['Run','TrailRun','VirtualRun'];
 
 /* ---------- Oura (via eigen Google Apps Script; client-secret staat alleen in het script) ---------- */
@@ -355,8 +358,24 @@ function groupTargets(wstart){ const tg = Object.assign({}, PLAN.setTargets||{})
   let f = 1, why = ''; if(race){ f = 0.6; why = 'wedstrijdweek'; } else if(km >= 50){ f = 0.75; why = fmtN(km)+' km lopen gepland'; }
   if(f < 1) for(const g of ['quads','hamstrings','bilspieren','adductoren']) if(tg[g]) tg[g] = Math.round(tg[g]*f);
   return {tg, why}; }
-function weekGroupSets(wstart){ const b = addDays(wstart,6), per = {}; for(const x of S.sets) if(work(x) && x.date>=wstart && x.date<=b && (x.rir==null||x.rir<=4)){ const g = EXN(x.code).g; if(g) per[g] = (per[g]||0)+1; }
-  for(const [g, n] of Object.entries(plannedSetsTicked(wstart))) per[g] = (per[g]||0)+n; return per; }
+/* R3b (besluit 27 december 2026): krachtvolume in vier soorten, per spiergroep.
+   reg  = werkelijk geregistreerd (gelogde harde werksets);
+   bev  = bevestigd zonder exacte registratie (sessie of blok afgevinkt, of Strava, zonder gelogde sets: de sets van het plan);
+   sch  = geschat (alternatief gekozen: eerste 3 oefeningen × max 2 sets);
+   plan = gepland (voorgeschreven sets van de week, zonder overgeslagen sessies en oefeningen).
+   Naar het weekdoel tellen reg + bev; sch telt niet mee. Progressie (e1RM, records) komt alleen uit reg. */
+function setKinds(wstart){ const b = addDays(wstart,6), o = {reg:{}, bev:{}, sch:{}, plan:{}}, add = (k, g, n) => { if(g && n) o[k][g] = (o[k][g]||0)+n; };
+  for(const x of S.sets) if(work(x) && x.date>=wstart && x.date<=b && (x.rir==null||x.rir<=4)) add('reg', EXN(x.code).g, 1);
+  const t = plannedSetsTicked(wstart); for(const g in t.bev) add('bev', g, t.bev[g]); for(const g in t.sch) add('sch', g, t.sch[g]);
+  const w = weekByStart(wstart); if(w) for(const it of weekItems(w)){ const s = it.s; if(!hasEx(s) || (S.done[s.id]||{}).skip) continue;
+    for(const e of sessEx(s)){ if(S.exskip[s.id+'|'+e.c]) continue; const g = EXN(cOf(s.id, e)).g; if(g && !['plyo','hyrox'].includes(g)) add('plan', g, e.s||0); } }
+  return o; }
+const sumK = o => Object.entries(o).filter(([g]) => !['plyo','hyrox','overig'].includes(g)).reduce((p, [, v]) => p+v, 0);
+/* naar het weekdoel: geregistreerd + bevestigd (geen schattingen) */
+function weekGroupSets(wstart){ const k = setKinds(wstart), per = {}; for(const src of [k.reg, k.bev]) for(const g in src) per[g] = (per[g]||0)+src[g]; return per; }
+/* één regel voor schermen en export: "12 geregistreerd, 6 bevestigd zonder registratie, 2 geschat, 30 gepland" */
+function setKindsLine(k){ const r = sumK(k.reg), b = sumK(k.bev), s = sumK(k.sch), p = sumK(k.plan);
+  return [r+' geregistreerd', b ? b+' bevestigd zonder registratie' : '', s ? s+' geschat (niet meegeteld)' : '', p ? p+' gepland' : ''].filter(Boolean).join(', '); }
 /* afgevinkte (of via Strava gekoppelde) krachtsessie zonder gelogde sets telt als uitgevoerd volgens plan; bij een gekozen alternatief: eerste 3 oefeningen × max 2 sets */
 /* v4.47: blokken zonder "log" in een sessie waar het plan wél "log" gebruikt, vink je af in plaats van te loggen.
    Telling: per blok tellen gelogde sets (via S.sets); zonder gelogde sets tellen de voorgeschreven sets als het blok is
@@ -364,7 +383,7 @@ function weekGroupSets(wstart){ const b = addDays(wstart,6), per = {}; for(const
 const tickMode = s => (s.bl||[]).some(b => b.log);
 const isTickBlk = (s, e) => !!(e.blk && !e.log && tickMode(s));
 const blkTicked = (sid, e) => !!(((S.done[sid]||{}).tk||{})[e.c]);
-function plannedSetsTicked(wstart){ const w = weekByStart(wstart); const per = {}; if(!w) return per; const m = matchWeek(w);
+function plannedSetsTicked(wstart){ const w = weekByStart(wstart); const per = {}, sch = {}, out = {bev:per, sch}; if(!w) return out; const m = matchWeek(w);
   for(const it of weekItems(w)){ const s = it.s, st = S.done[s.id]||{}; if(!hasEx(s) || st.skip) continue;
     const sessDone = !!(st.d || m.by[s.id]);
     if(tickMode(s)){ for(const e of sessEx(s)){ if(S.exskip[s.id+'|'+e.c]) continue; const code = cOf(s.id, e), g = EXN(code).g; if(!g || ['plyo','hyrox'].includes(g)) continue;
@@ -374,15 +393,15 @@ function plannedSetsTicked(wstart){ const w = weekByStart(wstart); const per = {
     if(!sessDone) continue;
     if(S.sets.some(x => x.sid===s.id && !x.del)) continue;
     let L = sessEx(s).filter(e => !S.exskip[s.id+'|'+e.c]); if(st.alt) L = L.slice(0,3);
-    for(const e of L){ const g = EXN(cOf(s.id, e)).g; if(!g || ['plyo','hyrox'].includes(g)) continue; per[g] = (per[g]||0) + (st.alt ? Math.min(2, e.s||2) : (e.s||0)); } }
-  return per; }
+    for(const e of L){ const g = EXN(cOf(s.id, e)).g; if(!g || ['plyo','hyrox'].includes(g)) continue; const T = st.alt ? sch : per; T[g] = (T[g]||0) + (st.alt ? Math.min(2, e.s||2) : (e.s||0)); } }
+  return out; }
 /* spiergroepcel met status: gehaald (mos), op schema (paars), achter (oranje) t.o.v. de dag van de week */
 function gsCell(n, v, t, ws, date, me){ const day = Math.min(7, Math.max(1, Math.round((parseD(date) - parseD(ws))/864e5) + 1));
   const st = v >= t ? 'ok' : v >= t*day/7 - 1 ? 'on' : 'low';
   return '<div class="gs '+st+(me?' me':'')+'"><span>'+n+'</span><b>'+v+'<i>/'+t+'</i></b><div class="bar"><i style="width:'+Math.min(100, Math.round(v/t*100))+'%"></i></div></div>'; }
 function groupStrip(s, date){ const ws = mondayOf(date); const {tg, why} = groupTargets(ws); const per = weekGroupSets(ws); const mine = new Set(sessEx(s).map(e => EXN(cOf(s.id, e)).g));
   const cells = MG.filter(([g]) => tg[g]).map(([g,n]) => gsCell(n, per[g]||0, tg[g], ws, date, mine.has(g))).join('');
-  return '<details class="card"'+(ui.gsOpen?' open':'')+' data-gsopen="1"><summary><b>Spiergroepen deze week</b> <span class="small">harde sets / doel'+(why?' · benen lager: '+esc(why):'')+'</span></summary><div class="gsg">'+cells+'</div><div class="small" style="margin-top:6px">Omlijnd = deze sessie. Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week. Richtlijn 6–10+ harde sets per spiergroep per week voor groei; benen lager omdat lopen en fietsen ze al belasten.</div></details>'; }
+  return '<details class="card"'+(ui.gsOpen?' open':'')+' data-gsopen="1"><summary><b>Spiergroepen deze week</b> <span class="small">harde sets / doel'+(why?' · benen lager: '+esc(why):'')+'</span></summary><div class="gsg">'+cells+'</div><div class="small" data-setkinds="1" style="margin-top:6px">'+esc(setKindsLine(setKinds(ws)))+'.</div><div class="small" style="margin-top:6px">Omlijnd = deze sessie. Groen: gehaald, paars: op schema, oranje: achter voor deze dag van de week. Richtlijn 6–10+ harde sets per spiergroep per week voor groei; benen lager omdat lopen en fietsen ze al belasten.</div></details>'; }
 function lastPick(b){ let best = null; for(const x of S.sets) if(!x.del && b.opts.includes(x.code) && (!best || x.ts > best.ts)) best = x; return best ? best.code : b.opts[0]; }
 function cOf(sid, e){ return S.swaps[sid+'|'+e.c] || e.dflt || e.c; }
 const EQ = {bb:'Barbell', db:'Dumbbells', m:'Machine', c:'Kabel', bw:'Lichaamsgewicht', sm:'Smith', kb:'Kettlebell', bal:'Bal'};
@@ -491,6 +510,33 @@ function matchWeek(w){
 /* Intensiteit per run (grof: gemiddelde HF per sessie, of tempo als HF ontbreekt). */
 const EASY_RX = /easy|rustig|recovery|herstel|lange duur|shake|loslopen|z2/i;
 function easyHr(){ return Number(S.settings.easyHr) || 145; }
+/* R3b (besluit Yorick 27 december 2026): één definitie van de hartslaggrens per sessie, voor alle schermen.
+   {doel:[laag, hoog] | null, waarschuw, max, min, per, bron, basis}. Volgorde van bronnen:
+   1. tgt.hr in het plan (bron 'coach'): {doel:[165,171], waarschuw:171, max:173, per:'eind blok'};
+   2. de plantekst (bron 'plan'): "HF ≤ 145" en "HF < 140" (gemiddeld), "HF eind blok 165–171", "HF eind blok max 171", "HF mag oplopen tot 165–172";
+   3. afgeleid van je bevestigde drempels (bron 'afgeleid'), zichtbaar als "afgeleid, niet bevestigd door je coach".
+   De app verzint geen nieuwe grens: 3 is dezelfde rekenregel als vóór R3b, nu op één plek. Waarschuwen gebeurt op 'waarschuw', anders op 'max'. */
+function hrPlan(s){ const t = s && s.tgt && s.tgt.hr;
+  if(t && (t.doel || t.max != null || t.waarschuw != null)){ const doel = Array.isArray(t.doel) ? t.doel.map(Number) : null, max = t.max != null ? Number(t.max) : doel ? doel[1] : null;
+    return {doel, waarschuw: t.waarschuw != null ? Number(t.waarschuw) : null, max, per: t.per || 'eind blok', bron:'coach', basis:'vastgelegd door je coach'}; }
+  const d = (s && s.detail) || '', P = [
+    [/HF\s*eind\s*blok\s*max\.?\s*(\d{3})/i, m => ({max:+m[1], per:'eind blok'})],
+    [/HF\s*eind\s*blok\s*(\d{3})\s*[–-]\s*(\d{3})/i, m => ({doel:[+m[1], +m[2]], max:+m[2], per:'eind blok'})],
+    [/HF\s*mag\s*oplopen\s*tot\s*(\d{3})\s*[–-]\s*(\d{3})/i, m => ({doel:[+m[1], +m[2]], max:+m[2], per:'eind blok'})],
+    [/HF\s*[≤<]\s*(\d{3})/, m => ({max:+m[1], per:'gemiddeld'})]];
+  let best = null; for(const [rx, f] of P){ const m = d.match(rx); if(m && (!best || m.index < best.i)) best = {i:m.index, o:f(m)}; }
+  return best ? Object.assign({doel:null, waarschuw:null}, best.o, {bron:'plan', basis:'uit de tekst van je plan'}) : null; }
+function sessHr(s, k){ const p = hrPlan(s); if(p) return p;
+  k = k || (typeof sessKind === 'function' ? sessKind(s) : ''); const lt = typeof lthrOf === 'function' ? lthrOf() : Number(setting('lthr'));
+  const ab = 'afgeleid van je bevestigde LTHR ('+lt+'), niet bevestigd door je coach';
+  if(k === 'drempel' && lt) return {doel:[lt-8, lt-1], waarschuw:null, max:lt, per:'eind blok', bron:'afgeleid', basis:ab};
+  if(['easy','lang','herstel','fietsz2'].includes(k)) return {doel:null, waarschuw:null, max: k === 'fietsz2' ? Math.min(140, easyHr()) : easyHr(), per:'hele sessie', bron:'afgeleid', basis:'je rustig-grens uit Meer, Drempels'};
+  if(k === 'interval' && lt) return {doel:null, waarschuw:null, max:null, min:lt-3, per:'eind rep', bron:'afgeleid', basis:ab};
+  return null; }
+const hrWarn = H => H ? (H.waarschuw != null ? H.waarschuw : H.max) : null;
+/* korte weergave: "165–171 · max 173" of "≤ 145" */
+function hrText(H){ if(!H) return ''; if(H.min != null && H.max == null) return '> '+H.min;
+  return H.doel ? H.doel[0]+'–'+H.doel[1]+(H.max != null && H.max !== H.doel[1] ? ' · max '+H.max : '') : '≤ '+H.max; }
 function runClass(a){ if(!RUNS.includes(a.sport) || !a.sec) return null; const tp = Number(setting('tpace'))||263;
   if(a.hr) return a.hr <= easyHr() ? 'rustig' : a.hr >= 160 ? 'hard' : 'matig';
   if(!a.km) return null; const p = a.sec/a.km; return p >= tp*1.17 ? 'rustig' : p <= tp*1.05 ? 'hard' : 'matig'; }
@@ -561,7 +607,7 @@ function planVsDone(s, a){ if(!a || !['run','bike'].includes(s.t)) return ''; co
   else if(s.min && (a.el||a.sec)){ const mm = (a.el||a.sec)/60; rows.push(['Duur', s.min+' min', Math.round(mm)+' min', mm >= s.min*0.85 && mm <= s.min*1.2]); }
   const pp = planPace(s); const iv = /×/.test(s.title) || (s.zwo && s.zwo.some(b => b.rep));
   if(s.t==='run' && pp && !iv && a.km && a.sec){ const p = a.sec/a.km; rows.push(['Tempo', fmtPace(pp[0])+'–'+fmtPace(pp[1]), fmtPace(p)+'/km', p >= pp[0]-10 && p <= pp[1]+15]); }
-  const hm = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/); if(hm && okHr(a.hr)) rows.push(['Hartslag', '≤ '+hm[1], Math.round(a.hr)+' gem.', a.hr <= Number(hm[1])+2]);
+  const H = hrPlan(s); if(H && H.per === 'gemiddeld' && H.max && okHr(a.hr)) rows.push(['Hartslag', '≤ '+H.max, Math.round(a.hr)+' gem.', a.hr <= H.max+2]);   /* R3b: zelfde grens als de voorbereiding */
   const wm = (s.detail||'').match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(s.t==='bike' && wm && okW(a.w)) rows.push(['Vermogen', wm[1]+'–'+wm[2]+' W', a.w+' W', a.w >= wm[1]*0.95 && a.w <= wm[2]*1.05]);
   if(!rows.length) return '';
   return '<div class="cmp"><span class="h"></span><span class="h">Plan</span><span class="h">Gedaan</span>'+rows.map(([l,p,d,ok]) => '<span>'+l+'</span><span>'+p+'</span><b class="'+(ok?'good':'off')+'">'+d+(ok?' ✓':'')+'</b>').join('')+'</div>'; }
@@ -693,7 +739,7 @@ function weekStats(w){
   const a = w.start, b = addDays(w.start,6), m = matchWeek(w), items = weekItems(w);
   const st = {runPlan:0, runDone:0, vertPlan:w.vert||0, vertDone:0, minPlan:0, secDone:0, sessPlan:0, sessDone:0, load:0, groups:{}, rd:[], sl:[]};
   st.easyFlags = []; st.intv = [];
-  for(const it of items){ const s = it.s; if(['rest','mobility'].includes(s.t)) continue; const dn = S.done[s.id]||{};
+  for(const it of items){ const s = it.s; if(CALM.includes(s.t)) continue; const dn = S.done[s.id]||{};
     if(dn.skip){ st.skipped = (st.skipped||0)+1; continue; }
     st.sessPlan++; if(dn.d || m.by[s.id] || dn.inst) st.sessDone++;   /* v4.64: anders gedaan telt als uitgevoerd (bewust aangepast) */
     if(['run','race'].includes(s.t)) st.runPlan += altKm(s, dn.alt);
@@ -705,7 +751,8 @@ function weekStats(w){
   for(const c of manualUnlinked(a,b,m)){ st.secDone += c.sec||0; if(['run','trail'].includes(c.sport)) st.runDone += c.km||0; st.vertDone += c.hm||0;
     if(c.rpe && c.sec && !(c.sid && (S.done[c.sid]||{}).rpe)) st.load += c.rpe*c.sec/60; }
   for(const x of S.sets) if(work(x) && x.date>=a && x.date<=b && (x.rir==null || x.rir<=4)){ const g = EXN(x.code).g || 'overig'; st.groups[g] = (st.groups[g]||0)+1; }
-  for(const [g, n] of Object.entries(plannedSetsTicked(a))) st.groups[g] = (st.groups[g]||0)+n;
+  { const pt = plannedSetsTicked(a); for(const [g, n] of Object.entries(pt.bev)) st.groups[g] = (st.groups[g]||0)+n; }   /* R3b: geschatte sets tellen niet mee */
+  st.setKinds = setKinds(a);
   for(let i=0;i<7;i++){ const y = dailyOf(addDays(a,i)); if(y.rd!=null) st.rd.push(y.rd); if(y.sl!=null) st.sl.push(y.sl); }
   st.split = intensitySplit(actsIn(a,b));
   return st;
@@ -734,13 +781,13 @@ function statsCard(w){
 /* ---------- weekstrip ---------- */
 function dayStatus(date){
   const w = weekByStart(mondayOf(date)); if(!w) return 'rest'; const m = matchWeek(w);
-  const its = weekItems(w).filter(i => i.date===date && !['rest','mobility'].includes(i.s.t)); if(!its.length) return 'rest';
+  const its = weekItems(w).filter(i => i.date===date && !CALM.includes(i.s.t)); if(!its.length) return 'rest';
   let done = 0, alt = 0, skip = 0; for(const i of its){ const st = S.done[i.s.id]||{}; if(st.skip) skip++; else if(st.d || m.by[i.s.id]) done++; else if(st.alt || st.inst) alt++; }
   if(done === its.length) return 'ok'; if(skip === its.length) return 'miss';
   if(date < today()){ return done+alt ? 'part' : 'miss'; } if(alt && !done) return 'alt'; return done ? 'part' : 'todo';
 }
 /* geplande belasting per sessie: minuten × intensiteit (ruwe schatting, alleen voor de vorm van de week) */
-function sessLoad(s){ if(['rest','mobility'].includes(s.t) || s.rt) return 0; const k = typeof sessKind==='function' ? sessKind(s) : s.t;
+function sessLoad(s){ if(CALM.includes(s.t) || s.rt) return 0; const k = typeof sessKind==='function' ? sessKind(s) : s.t;
   const min = s.min || (s.km ? s.km*5.6 : s.t==='strength' ? 60 : 45);
   const f = {race:2, drempel:1.6, interval:1.7, heuvel:1.6, fietskwal:1.4, hyrox:1.6, lang:1.15, strength:1.1, plyo:0.9, easy:1, herstel:0.5, sport:0.6, activatie:0.7, fietsz2:0.75, swim:0.8}[k] ?? 1; return min*f; }
 function weekStrip(start, sel, mode){

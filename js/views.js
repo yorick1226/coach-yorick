@@ -4,7 +4,7 @@
 function glance(s){ const d = s.detail || ''; const p = [];
   if(s.tgt && s.tgt.pace) p.push(fmtPace(s.tgt.pace[0])+'–'+fmtPace(s.tgt.pace[1])+'/km');
   else { const m = d.match(/\d:\d\d\s*[–-]\s*\d:\d\d\s*\/km/) || d.match(/@\s*(\d:\d\d\s*[–-]\s*\d:\d\d)/); if(m) p.push((m[1]||m[0]).replace(/\s/g,'').replace(/\/km$/,'')+'/km'); }
-  const hr = d.match(/HF\s*[≤<]\s*\d{3}/); if(hr) p.push(hr[0].replace(/\s/g,' '));
+  const hr = hrPlan(s); if(hr) p.push('HF '+hrText(hr));   /* R3b */
   const w = d.match(/≈?\s*\d{2,3}\s*[–-]\s*\d{2,3}\s*W\b/); if(w) p.push(w[0].replace('≈','').replace(/\s/g,''));
   const L = (s.ex||[]).concat(s.bl||[]); if(L.length && !p.length){ const r = L.map(e => e.rir).filter(x => x > 0); p.push((s.bl ? s.bl.length+' blokken' : L.length+' oef.')+(r.length ? ' · RIR '+Math.min(...r)+(Math.max(...r)!==Math.min(...r)?'–'+Math.max(...r):'') : '')); }
   if(s.zwo) p.push('Zwift-workout');
@@ -50,7 +50,7 @@ function sessBody(it, m, opt, inCard){ const s = it.s, st = S.done[s.id] || {}, 
         +(ik==='klim' ? '<div class="row nw"><input class="num" type="text" inputmode="numeric" placeholder="HF" data-ijhr="'+s.id+'" value="'+esc(d0.ijhr||'')+'"><span class="small" style="align-self:center">gem. HF min 10–20 (borstband)</span></div>' : '')
         +(mx ? '<div class="small" style="margin-top:4px">'+esc(ijkLine(mx))+'</div>' : '')+'</div>'; } }
   const quick = [];
-  if(!top && !skip && !['rest','mobility'].includes(s.t) && !s.rt) quick.push('<button class="btn sm'+(hasEx(s)||done?'':' pri')+'" data-brief="'+s.id+'">Bekijk voorbereiding</button>');
+  if(!top && !skip && !CALM.includes(s.t) && !s.rt) quick.push('<button class="btn sm'+(hasEx(s)||done?'':' pri')+'" data-brief="'+s.id+'">Bekijk voorbereiding</button>');
   if(!top && hasEx(s) && !skip) quick.push('<button class="btn sm pri" data-logger="'+s.id+'">Logger</button>');
   const sst = sessStatus(it, m.by[s.id]);
   if(!top && sst && (sst.k === 'onbekend' || (sst.k === 'gemist' && st.miss))) quick.push('<button class="btn sm" data-miss="'+s.id+'">'+(st.miss ? 'Toch niet zeker' : 'Niet gedaan')+'</button>');   /* R3b */
@@ -157,7 +157,7 @@ function rtSteps(r){ const st = [];
 function rtList(r){ return '<ol class="small" style="margin:6px 0 0 18px;padding:0">'+r.items.map(it => { const ei = exInfo(it); return '<li style="margin:4px 0">'+esc(ei.n)+' · '+esc(it.sec ? (it.sets?it.sets+' × ':'')+it.sec+' s' : (it.sets?it.sets+' × ':'')+(it.reps||''))+(it.side?' per kant':'')+' <a href="'+VID(ei.q)+'" target="_blank" rel="noopener">▶ video</a></li>'; }).join('')+'</ol>'; }
 function rtDone(date, key){ return !!((S.rt[date]||{})[key]); }
 function setRt(date, key, on){ const x = S.rt[date] || (S.rt[date] = {}); if(on) x[key] = Date.now(); else delete x[key]; enqueue('routine', date, date, x); }
-function wuFor(s){ if(s.rt || s.t==='rest' || s.t==='mobility' || s.t==='swim') return null; const t = (s.title||'').toLowerCase();
+function wuFor(s){ if(s.rt || s.t==='rest' || s.t==='walk' || s.t==='mobility' || s.t==='swim') return null; const t = (s.title||'').toLowerCase();
   if(s.t==='race') return ['WU_RACE','CD_RUN'];
   if(s.t==='run'){ if(!/easy|herstel/.test(t) && /drempel|interval|×|tempo|heuvel|vo2|fartlek|marathontempo|\bmp\b|progressie/.test(t)) return ['WU_RUNQ','CD_RUN'];
     if(/lang|duur/.test(t) || (s.km||0) >= 18 || (s.min||0) >= 100) return ['WU_LONG','CD_LONG']; return ['WU_RUNE','CD_RUN']; }
@@ -180,7 +180,7 @@ function staticWeek(mon){ const out = {}; for(let i=0;i<7;i++){ const dd = addDa
 const FOCUS_TG = {HEUP:['heupbuiger','bil'], ENKEL:['kuit'], ACHTER:['hamstring','bil'], THOR:[]};
 function dayKind(list){ const w = it => (wuFor(it.s)||[])[0] || '';
   return {q: list.some(i => ['WU_RUNQ','WU_PLYO','WU_RACE'].includes(w(i))), lower: list.some(i => w(i)==='WU_LOWER' || i.s.t==='hyrox' || sessEx(i.s).some(e => ['SQ','RDL','LP','BSS','HSQ','FSQ','SMS'].includes(cOf(i.s.id, e)))),
-    long: list.some(i => ['WU_LONG','WU_RACE'].includes(w(i))), easy: list.some(i => ['WU_RUNE','WU_BIKE'].includes(w(i))), upper: list.some(i => w(i)==='WU_UPPER'), n: list.filter(i => !['rest','mobility'].includes(i.s.t)).length}; }
+    long: list.some(i => ['WU_LONG','WU_RACE'].includes(w(i))), easy: list.some(i => ['WU_RUNE','WU_BIKE'].includes(w(i))), upper: list.some(i => w(i)==='WU_UPPER'), n: list.filter(i => !CALM.includes(i.s.t)).length}; }
 function weekCount(d, key){ const mon = mondayOf(d); let n = 0; for(let i=0;i<7;i++) if((S.rt[addDays(mon,i)]||{})[key]) n++; return n; }
 /* v4.57: in het nieuwe ontwerp alleen de rugroutine, en alleen als je onderrugpijn ≥ 4 invult (of hem al deed vandaag) */
 function v6RugCard(d){ const id = chooseRug(d), on = rtDone(d, id); if(backPain(d) < 4 && !on) return '';
@@ -301,7 +301,7 @@ function rToday(){
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
   else if(!items.length && !dayPlanned(d)) h += '<div class="card" id="unplanned" data-plan="open"><b>'+UNPLANNED[0]+'</b><div class="small">'+UNPLANNED[1]+'</div><div class="row"><button class="btn" data-tab="check">Weekcheck-in</button></div></div>';
-  else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !['rest','mobility'].includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }
+  else if(!items.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const di = dayItems(dd).filter(x => !CALM.includes(x.s.t)); if(di.length) nx = [dd, di[0].s]; }
     h += '<div class="restday" id="restday"><b>Rustdag</b><div class="small">Herstel is training: dit is wanneer je sterker wordt. Routines staan hieronder.'+(nx ? '<br>Volgende training: '+fmtDay(nx[0])+', '+esc(nx[1].title)+'.' : '')+'</div></div>'; }
   { const vd = v6 ? v6Day(d, items, m) : null; if(vd) h += vd; else for(const it of items) h += sessCard(it, m, {hero:true}); }
   for(const a of m.extra.filter(x => x.date===d)) h += '<div class="strava"><b>Niet gepland (Strava):</b> '+esc(a.name)+'<div>'+actLine(a)+'</div></div>';

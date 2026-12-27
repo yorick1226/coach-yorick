@@ -208,6 +208,15 @@ console.log(JSON.stringify(R));
     ok((used | alts) <= set(plan["exercises"]), f"alle gebruikte oefening- en alternatiefcodes bestaan {sorted((used|alts) - set(plan['exercises']))}")
     starts = [w["start"] for w in plan["weeks"]]
     ok(starts == sorted(starts) and len(starts) == len(set(starts)), "weken uniek en op volgorde")
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import plan_schema   # R3b punt 7
+    perr, pwarn = plan_schema.check(plan)
+    for x in pwarn: print("  ! " + x + " (waarschuwing, blokkeert niets)")
+    ok(not perr, f"planschema: types, weken, dagen en grenzen kloppen {perr[:3]}")
+    bad = json.loads(json.dumps(plan)); bad["weeks"][0]["days"][0]["s"][0]["t"] = "wandel"; bad["weeks"][0]["days"][0]["s"][0]["tgt"] = {"hr": {"doel": [171, 165]}}
+    bad["weeks"].append({"id": "2099-W01", "start": "2098-12-29", "status": "definitief", "days": []}); bad["weeks"].append({"id": "2099-W02", "start": "2099-01-05", "status": "concept", "days": []})
+    be, bw = plan_schema.check(bad, today=__import__("datetime").date(2099, 1, 1))
+    ok(len(be) == 3 and any("wandel" in x for x in be) and any("doel" in x for x in be) and any("zonder dagen" in x for x in be) and len(bw) == 1,
+       f"planschema vangt type, grens en lege definitieve week; lege conceptweek alleen een waarschuwing ({be}, {bw})")
     pplan = json.loads((prev/"plan.json").read_text())
     gone = set(pplan["exercises"]) - set(plan["exercises"])
     ok(not gone, f"geen oefeningcodes verdwenen {sorted(gone)}")
@@ -555,6 +564,37 @@ def r3b_tests(pg):
     pg.evaluate("go(() => { ui.tab = 'log'; ui.sid = '2026-11-17-a'; })"); pg.wait_for_timeout(150)
     ok("Kies een sessie" in pg.inner_text("#view"), "R3b: een sessie zonder oefeningen opent als keuzelijst")
     tab(pg, "vandaag")
+    # R3b deel 2: één hartslaggrens, wandelen als actief herstel, krachtvolume in vier soorten
+    r = pg.evaluate("""(async () => { const out = {}, keepS = JSON.stringify(S.settings), keepD = JSON.stringify(S.done), keepSets = S.sets.slice(), keepQ = S.queue.length;
+      const dr = {id:'2099-01-01-a', t:'run', title:'Drempel 4 × 8 min', detail:'4 × 8 min · HF eind blok max 171', tgt:{pace:[275, 280]}};
+      const lims = x => briefLims(x, sessKind(x)).find(r => r[0] === 'Hartslag');
+      out.plan = [hrPlan(dr).max, hrPlan(dr).per, lims(dr)[1], fill(KIND.drempel.ok, dr).includes('171'), fill(KIND.drempel.ok, dr).includes('173'), briefRules(dr, '2099-01-01', 'drempel').some(r => /HF boven 171/.test(r[0]))];
+      const co = Object.assign({}, dr, {tgt:{pace:[275, 280], hr:{doel:[165, 171], waarschuw:171, max:173}}});
+      out.coach = [sessHr(co).bron, lims(co)[1], briefRules(co, '2099-01-01', 'drempel').some(r => /HF boven 171/.test(r[0])), fill(KIND.drempel.ok, co).includes('173')];
+      const bare = Object.assign({}, dr, {detail:'4 × 8 min'}); out.derived = [sessHr(bare).bron, /afgeleid/.test(lims(bare)[2])];
+      out.easy = [hrPlan({detail:'HF ≤ 145 · RPE 2'}).max, hrPlan({detail:'HF ≤ 145 · RPE 2'}).per, hrPlan({detail:'HF eind blok 165–171'}).doel.join('-'), hrPlan({detail:'geen grens'})];
+      /* wandelen */
+      const wk = {id:'2099-01-02-a', t:'walk', title:'Wandelen 45–60 min', min:50};
+      out.walk = [sessStatus({s:wk, date:'2000-01-01'}), TYPE_LABEL.walk, !!wuFor(wk), CALM.includes('walk')];
+      await hmLaad(); const mag = v => VW.mag('KUIT_NA', {vandaag:v}).ok;
+      out.walkVW = [mag([wk]), mag([{t:'rest', title:'Rust'}]), mag([{t:'walk', title:'Bergtocht', min:240}]), mag([{t:'run', title:'Drempel 4 × 8', km:12}])];
+      /* krachtvolume */
+      const mon = '2026-11-16', w = weekByStart(mon), ks = weekItems(w).filter(i => hasEx(i.s)).map(i => i.s.id);
+      const keepA = STRAVA.activities; STRAVA.activities = []; S.sets = keepSets.filter(x => !(x.date >= mon && x.date <= addDays(mon, 6))); S.done = {};
+      const k0 = setKinds(mon); out.k0 = [sumK(k0.reg), sumK(k0.bev), sumK(k0.sch), sumK(k0.plan) > 0];
+      S.done[ks[0]] = {d:true}; const k1 = setKinds(mon); out.k1 = [sumK(k1.reg), sumK(k1.bev) > 0, sumK(k1.sch)];
+      S.done[ks[0]] = {d:true, alt:'Kort'}; const k2 = setKinds(mon); out.k2 = [sumK(k2.bev), sumK(k2.sch) > 0, Object.values(weekGroupSets(mon)).reduce((p, v) => p+v, 0)];
+      out.line = setKindsLine(k1); STRAVA.activities = keepA;
+      S.settings = JSON.parse(keepS); S.done = JSON.parse(keepD); S.sets = keepSets; S.queue.splice(keepQ); save(); return out; })()""")
+    ok(r["plan"] == [171, "eind blok", "≤ 171", True, False, True], f"R3b: 'HF eind blok max 171' geeft overal 171 (voorbereiding, geslaagd als, als-dan) ({r['plan']})")
+    ok(r["coach"] == ["coach", "165–171 · max 173", True, True], f"R3b: tgt.hr van de coach: doel, waarschuwing en maximum apart ({r['coach']})")
+    ok(r["derived"] == ["afgeleid", True], f"R3b: zonder grens in het plan zichtbaar afgeleid ({r['derived']})")
+    ok(r["easy"] == [145, "gemiddeld", "165-171", None], f"R3b: plantekst herkend, niets verzonnen ({r['easy']})")
+    ok(r["walk"] == [None, "Wandelen", False, True], f"R3b: wandelen is actief herstel, geen training ({r['walk']})")
+    ok(r["walkVW"] == [True, True, False, False], f"R3b: kuitroutine mag na een wandeling, niet na een lange tocht of drempel ({r['walkVW']})")
+    ok(r["k0"][:3] == [0, 0, 0] and r["k0"][3], f"R3b: zonder registratie of vinkje alleen gepland ({r['k0']})")
+    ok(r["k1"][0] == 0 and r["k1"][1] and r["k1"][2] == 0 and "bevestigd zonder registratie" in r["line"], f"R3b: afgevinkt zonder sets = bevestigd, niet geregistreerd ({r['k1']}, {r['line']})")
+    ok(r["k2"][0] == 0 and r["k2"][1] and r["k2"][2] == 0, f"R3b: geschatte sets tellen niet mee in het weekdoel ({r['k2']})")
 
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
