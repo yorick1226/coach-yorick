@@ -4133,17 +4133,18 @@
    "start": "2026-12-28",
    "status": "definitief",
    "phase": "Basis & kracht · week 4/4 · deload",
-   "focus": "Deload na een week van 55 km: lopen ±33 km, kracht één volledige sessie op halve sets, Hyrox do-avond gecontroleerd. Fiets ma terug.",
+   "focus": "Deload na een week van 55 km: lopen ±33 km, KICKR wo-ochtend, kracht één volledige sessie op halve sets, Hyrox do-avond gecontroleerd.",
    "days": [
     {
      "date": "2026-12-28",
      "s": [
       {
-       "id": "2026-12-28-a",
-       "t": "bike",
-       "title": "KICKR Z2 60 min (avond)",
-       "min": 60,
-       "detail": "60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · RPE 3.\nDe fiets viel de laatste 4 weken 5 van de 5 keer weg. Een deloadweek is het moment om hem terug te zetten: lage belasting, geen loopimpact. Lukt hij weer niet, zeg dan waarom; dan plannen we hem anders of niet."
+       "id": "2026-12-28-b",
+       "t": "run",
+       "title": "Easy 7 km (ochtend, optioneel)",
+       "km": 7,
+       "min": 42,
+       "detail": "5:45–6:05/km · RPE 2. Echt rustig. Lukt de ochtend niet, laat hem vallen: niet inhalen."
       }
      ]
     },
@@ -4170,12 +4171,11 @@
      "date": "2026-12-30",
      "s": [
       {
-       "id": "2026-12-30-a",
-       "t": "run",
-       "title": "Easy 7 km (ochtend)",
-       "km": 7,
-       "min": 42,
-       "detail": "5:45–6:05/km · RPE 2. Echt rustig: vorige week gingen de lange runs sneller dan gepland."
+       "id": "2026-12-30-c",
+       "t": "bike",
+       "title": "KICKR Z2 60 min (ochtend)",
+       "min": 60,
+       "detail": "60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · RPE 3.\nVervangt in deze deloadweek een rustige run: geen loopimpact. De fiets viel de laatste 4 weken 5 van de 5 keer weg; lukt hij weer niet, zeg dan waarom."
       },
       {
        "id": "2026-12-30-b",
@@ -4369,7 +4369,7 @@
     }
    ],
    "vert": 50,
-   "note": "Definitief. Ma alleen avond, di alleen ochtend, vr 1 jan reisdag naar Berlijn (geen training), za–zo Berlijn: lopen samen met Eva, gym onzeker.\nHarde dag: do-avond Hyrox. Lopen ±33 km + de loopstukken van Hyrox (vorige week 55,6 km; gem. vorige 3 weken ±46).\nDeload = minder volume, niet minder techniek: korte snelheid op di blijft.",
+   "note": "Definitief. Ma beperkt (ochtend run optioneel), di alleen ochtend, vr 1 t/m ma 4 jan Berlijn: lopen samen met Eva, geen fiets, gym onzeker.\nHarde dag: do-avond Hyrox. Lopen ±33 km + de loopstukken van Hyrox (vorige week 55,6 km; gem. vorige 3 weken ±46).\nDeload = minder volume, niet minder techniek: korte snelheid op di blijft.",
    "review": {
     "changes": [
      [
@@ -4383,6 +4383,10 @@
      [
       "Do-avond Hyrox met vriend, vr reisdag, weekend Berlijn",
       "Hyrox als enige harde sessie, op RPE 7–8; vr rust; za en zo rustig lopen met Eva."
+     ],
+     [
+      "KICKR ma en di niet handig; vr t/m ma Berlijn",
+      "KICKR naar wo-ochtend in plaats van de rustige run; die run naar ma-ochtend (optioneel)."
      ]
     ]
    }
