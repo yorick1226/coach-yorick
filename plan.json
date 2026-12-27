@@ -4131,10 +4131,265 @@
   {
    "id": "2026-W53",
    "start": "2026-12-28",
-   "status": "concept",
-   "phase": "Basis 2 · week 3/3",
-   "focus": "Hyrox-specifiek: stations + 1 km-runs op racetempo. Volume iets omlaag na kerst.",
-   "days": []
+   "status": "definitief",
+   "phase": "Basis & kracht · week 4/4 · deload",
+   "focus": "Deload na een week van 55 km: lopen ±33 km, kracht één volledige sessie op halve sets, Hyrox do-avond gecontroleerd. Fiets ma terug.",
+   "days": [
+    {
+     "date": "2026-12-28",
+     "s": [
+      {
+       "id": "2026-12-28-a",
+       "t": "bike",
+       "title": "KICKR Z2 60 min (avond)",
+       "min": 60,
+       "detail": "60–70% FTP (≈ 130–160 W) · HF < 140 · cadans 85–95 · RPE 3.\nDe fiets viel de laatste 4 weken 5 van de 5 keer weg. Een deloadweek is het moment om hem terug te zetten: lage belasting, geen loopimpact. Lukt hij weer niet, zeg dan waarom; dan plannen we hem anders of niet."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-29",
+     "s": [
+      {
+       "id": "2026-12-29-a",
+       "t": "run",
+       "title": "8 km met 6 × 1 min op 10 km-tempo (ochtend)",
+       "km": 8,
+       "min": 45,
+       "tgt": {
+        "pace": [
+         255,
+         262
+        ]
+       },
+       "detail": "WU 2,5 km rustig + 4 strides\n6 × 1 min @ 4:15–4:22/km · 1 min dribbel\nUitlopen tot 8 km · RPE 6\nKort en scherp voor het gevoel van 10 km-tempo richting Vondelpark (17 jan). Niet sneller dan 4:15: dit is techniek, geen test."
+      }
+     ]
+    },
+    {
+     "date": "2026-12-30",
+     "s": [
+      {
+       "id": "2026-12-30-a",
+       "t": "run",
+       "title": "Easy 7 km (ochtend)",
+       "km": 7,
+       "min": 42,
+       "detail": "5:45–6:05/km · RPE 2. Echt rustig: vorige week gingen de lange runs sneller dan gepland."
+      },
+      {
+       "id": "2026-12-30-b",
+       "t": "strength",
+       "title": "Full body deload (avond, RIR 3)",
+       "min": 50,
+       "detail": "Halve sets, zelfde gewichten als vorige week of iets lichter, RIR 3. Doel: kracht vasthouden, niet opbouwen.\nGeen hip thrust of glute bridge deze week (rug). Voel je de onderrug bij RDL, ga dan naar de lichtste optie of laat hem weg.\nOpwarmen: 5 min fiets + rugroutine.",
+       "bl": [
+        {
+         "g": "quads",
+         "lbl": "Quads · zwaar",
+         "s": 2,
+         "lo": 5,
+         "hi": 5,
+         "rir": 3,
+         "rest": 180,
+         "opts": [
+          "SQ",
+          "FSQ",
+          "HSQ",
+          "SMS"
+         ],
+         "log": true
+        },
+        {
+         "g": "hamstrings",
+         "lbl": "Heup · hinge",
+         "s": 2,
+         "lo": 6,
+         "hi": 8,
+         "rir": 3,
+         "rest": 150,
+         "opts": [
+          "RDL",
+          "GBB"
+         ],
+         "log": true
+        },
+        {
+         "g": "borst",
+         "lbl": "Borst · zwaar",
+         "s": 2,
+         "lo": 6,
+         "hi": 8,
+         "rir": 3,
+         "rest": 150,
+         "opts": [
+          "BP",
+          "DBB",
+          "MCP",
+          "SMI"
+         ],
+         "log": true
+        },
+        {
+         "g": "rug",
+         "lbl": "Rug · verticaal",
+         "s": 2,
+         "lo": 5,
+         "hi": 8,
+         "rir": 3,
+         "rest": 150,
+         "opts": [
+          "PU",
+          "CHU",
+          "LPD"
+         ],
+         "log": true
+        },
+        {
+         "g": "rug",
+         "lbl": "Rug · roeien",
+         "s": 2,
+         "lo": 8,
+         "hi": 10,
+         "rir": 3,
+         "rest": 120,
+         "opts": [
+          "CSR",
+          "SRW",
+          "MROW"
+         ]
+        },
+        {
+         "g": "kuiten",
+         "lbl": "Kuiten",
+         "s": 2,
+         "lo": 10,
+         "hi": 12,
+         "rir": 2,
+         "rest": 60,
+         "opts": [
+          "CR",
+          "SLCR",
+          "LPC"
+         ]
+        },
+        {
+         "g": "scheen",
+         "lbl": "Scheen",
+         "s": 2,
+         "lo": 15,
+         "hi": 20,
+         "rir": 2,
+         "rest": 45,
+         "opts": [
+          "TIB"
+         ]
+        },
+        {
+         "g": "core",
+         "lbl": "Core · anti-rotatie",
+         "s": 2,
+         "lo": 8,
+         "hi": 10,
+         "rir": 3,
+         "rest": 45,
+         "opts": [
+          "DBG",
+          "PAL",
+          "SPL"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "date": "2026-12-31",
+     "s": [
+      {
+       "id": "2026-12-31-a",
+       "t": "mobility",
+       "title": "Rug- en heuproutine 15 min (ochtend)",
+       "min": 15,
+       "detail": "Bird dog 2 × 8 per kant · dead bug 2 × 8 · side plank 2 × 20 s · curl-up 2 × 8 · 90/90 en couch stretch 1 min per kant.\nRustig tempo, geen pijn. Dit is de routine die vorige week 0 keer is gedaan."
+      },
+      {
+       "id": "2026-12-31-b",
+       "t": "hyrox",
+       "title": "Hyrox-training met vriend (avond)",
+       "min": 60,
+       "detail": "Enige harde sessie van de week. RPE 7–8, niet volle bak: de stations goed uitvoeren, lopen tussendoor rond drempeltempo (4:35–4:45), niet sneller.\nLunges en sled licht houden als de onderrug opspeelt.\nDaarna oud & nieuw: vrijdag is rust, dus geen probleem."
+      }
+     ]
+    },
+    {
+     "date": "2027-01-01",
+     "s": [
+      {
+       "id": "2027-01-01-a",
+       "t": "rest",
+       "title": "Reisdag naar Berlijn: rust",
+       "min": 0,
+       "detail": "Geen training. Wandelen telt."
+      }
+     ]
+    },
+    {
+     "date": "2027-01-02",
+     "s": [
+      {
+       "id": "2027-01-02-a",
+       "t": "run",
+       "title": "Easy 12 km met Eva (Berlijn)",
+       "km": 12,
+       "min": 75,
+       "detail": "Haar tempo, RPE 2–3. Langer dan 12 km hoeft niet: dit is een deloadweek.\nCheck je hartslagmeter: op 19 en 27 dec gaf hij onzin. Borstband nat maken, en vervang de batterij als het weer gebeurt."
+      },
+      {
+       "id": "2027-01-02-b",
+       "t": "mobility",
+       "title": "Core en mobiliteit 20 min (optioneel, hotel)",
+       "min": 20,
+       "detail": "Geen gym nodig: rugroutine (zie do) + 3 × 10 push-ups + 3 × 30 s side plank per kant."
+      }
+     ]
+    },
+    {
+     "date": "2027-01-03",
+     "s": [
+      {
+       "id": "2027-01-03-a",
+       "t": "run",
+       "title": "Easy 6 km (optioneel, met Eva)",
+       "km": 6,
+       "min": 36,
+       "detail": "RPE 2. Voel je je moe na de reis, laat hem vallen: niet inhalen."
+      }
+     ]
+    }
+   ],
+   "vert": 50,
+   "note": "Definitief. Ma alleen avond, di alleen ochtend, vr 1 jan reisdag naar Berlijn (geen training), za–zo Berlijn: lopen samen met Eva, gym onzeker.\nHarde dag: do-avond Hyrox. Lopen ±33 km + de loopstukken van Hyrox (vorige week 55,6 km; gem. vorige 3 weken ±46).\nDeload = minder volume, niet minder techniek: korte snelheid op di blijft.",
+   "review": {
+    "changes": [
+     [
+      "Vorige week 55,6 km (+40% op het gemiddelde van 3 weken), lange duur werd een progressieve HM",
+      "Deload: lopen ±33 km, geen lange duur boven 12 km, kracht op halve sets."
+     ],
+     [
+      "Vraag om een kleine deload vóór nieuwjaar",
+      "Akkoord: het past als week 4/4 van het basisblok. Vanaf 4 jan weer opbouwen (lange duur 23–24 km)."
+     ],
+     [
+      "Do-avond Hyrox met vriend, vr reisdag, weekend Berlijn",
+      "Hyrox als enige harde sessie, op RPE 7–8; vr rust; za en zo rustig lopen met Eva."
+     ],
+     [
+      "Onderrug bij glute bridge (wo)",
+      "Geen hip thrust of bridge deze week; rugroutine 3×; pijn in de ochtendcheck invullen, niet alleen in het dagboek."
+     ]
+    ]
+   }
   },
   {
    "id": "2027-W01",
