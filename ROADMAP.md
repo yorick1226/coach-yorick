@@ -126,6 +126,10 @@ Schaal: meerwaarde en complexiteit hoog / middel / laag. Kosten: alle pakketten 
     - **I4 en I5** (v4.70.0) zijn op 26 december door Yorick goedgekeurd om te bouwen ("allemaal akkoord"). Op 26 december met akkoord van Yorick op main gezet.
       - I4 (B4b): houdoefeningen worden pas 10 s langer als je daar na een routine ja op zegt, niet meer vanzelf na 6 keer.
       - I5: de schakelaar is weg; de ingang staat in Meer bij Routines en onder Weergave.
+    - **Herstel & Mobiliteit 2.0** (opdracht van Yorick, 27 december). Inventarisatie in `proto/hm2/HERSTEL-AUDIT-TRACEABILITY.md`. Yorick koos voor splitsen ("Ja, zo splitsen"):
+      - **P0a** (v4.73.0): tijd- en doseringsfouten, zonder regelwijziging.
+      - **P0b**: veiligheidsregels en pijnflow eerst ter goedkeuring (`proto/hm2/P0B-VEILIGHEIDSREGELS-VOORSTEL.md`), daarna achter een vlag die uit staat tot een professionele review.
+      - P1 en P2 pas na akkoord per fase.
     - **Herstel op Vandaag** (v4.72.0, gebouwd op 26 december op verzoek van Yorick, voorstel A en 1): warming-up en cooldown bij de sessie, en een kaart "Herstel vandaag" met de keuze van de module (`advies3`). De regels van `advies3` (V1, P1, P3, P4, H4, B1, D1, F1, I1, K1; M1 vuurt in de app niet) heeft Yorick op 26 december goedgekeurd ("Akkoord, dev en main").
     - **Nog open:** een fysio of trainer kijkt de belastingsklassen en de indeling van de lichaamsgebieden na (B3a, B8a). Tot dan meldt de module dat het nog niet is nagekeken.
     - Dit traject staat los van de volgorde R3–R18. Yorick heeft het expliciet gevraagd, dus het gaat voor op die volgorde (`CLAUDE.md`, bij tegenstrijdigheid).
