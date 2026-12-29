@@ -1195,6 +1195,20 @@ def veilig_checks(b, srv, cur, FIXED, label):
     ok("data-rtstart" not in r1 and "Open meldingen" in r1 and "5/10" in r1, f"{label}: K4 nieuwe rugklacht 5/10: rugkaart zonder startknop, met reden; schaal /10")
     pg.evaluate("S.settings.veilig2 = false"); ok("data-rtstart" in pg.evaluate("v6RugCard(today())"), f"{label}: K4 vlag uit: rugkaart met startknop")
     pg.evaluate("S.veilig = VEILIG.leeg(); setPains(today(), {}); save()")
+    # v4.74.3: progressie (F1) gekoppeld aan de vraag na 6 keer (B4b)
+    def prog(vlag, meld=None, klik=()):
+        pg.evaluate("rpClose(); S.settings.veilig2 = "+("true" if vlag else "false")+"; S.veilig = VEILIG.leeg(); S.mobLvl = {ENKEL: {l: 0, n: 0, h: []}}; window.mobVraag = () => true"+(("; VEILIG.meld(S, "+meld+")") if meld else ""))
+        pg.evaluate("rpStart('MOB_ENKEL_A', 'MOB_ENKEL_A', today()); rpFinish()"); pg.wait_for_timeout(100)
+        for k, w in klik: pg.click(f'#rp [data-vlg="prog"][data-k="{k}"][data-w="{w}"]')
+        return pg.inner_text("#rp"), pg.locator("#rp [data-mobja]").count()
+    tx, ja = prog(False); ok(ja == 1 and "Eerst twee vragen" not in tx, f"{label}: B4b vlag uit: vraag zoals in productie")
+    tx, ja = prog(True); ok(ja == 0 and "Eerst twee vragen" in tx, f"{label}: F1 vlag aan: eerst reserve en ochtend, nog geen voorstel")
+    tx, ja = prog(True, klik=(("reserve", "ruim"), ("ochtend", "gelijk"))); ok(ja == 1 and "10 seconden langer" in tx and "meet de app niet" in tx, f"{label}: F1 ruim over en ochtend gelijk: voorstel 10 s langer, met wat de app niet meet")
+    pg.click("#rp [data-mobja]"); ok(pg.evaluate("S.mobLvl.ENKEL.l") == 1, f"{label}: F1 alleen na jouw ja verandert het niveau")
+    tx, ja = prog(True, klik=(("reserve", "net"), ("ochtend", "gelijk"))); ok(ja == 0 and "reserve" in tx, f"{label}: F1 net gehaald: geen voorstel, met reden")
+    tx, ja = prog(True, klik=(("reserve", "ruim"), ("ochtend", "weet"))); ok(ja == 0 and "ochtend" in tx, f"{label}: F1 ochtend onbekend: geen voorstel")
+    tx, ja = prog(True, meld="{plek: 'Kuit L', gebied: 'onderbeen', score: 1, nieuw: false}", klik=(("reserve", "ruim"), ("ochtend", "gelijk"))); ok(ja == 0 and "klacht in dit gebied" in tx, f"{label}: F1 bekende kuitklacht 1/10: geen voorstel voor enkel & kuit")
+    pg.evaluate("rpClose(); S.settings.veilig2 = true; S.veilig = VEILIG.leeg(); delete window.mobVraag; save()")
     ok(not errs, f"{label}: geen JS-fouten {errs[:3]}"); ctx.close()
 
 # ---------- v4.73 (P0a): tijd en dosering uit de tekst van het plan, geen verzonnen herhalingen ----------

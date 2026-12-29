@@ -240,6 +240,7 @@ function rpFinish(){ const p = ui.rp; setRt(p.date, p.key, true); for(const pt o
   if(ss && !(S.done[ss.s.id]||{}).d) setDone(ss.s.id, {d:true, min:String(p.r.min)});
   beep();
   const f = [p.key].concat(p.r.parts || []).map(k => (k.match(/^MOB_([A-Z]+)_[A-C]$/) || [])[1]).find(x => x && mobVraag(x, p.date));
+  if(f && typeof veiligProgAan === 'function' && veiligProgAan()){ ui.vprog = {f}; veiligProgVraag(f, p); clearInterval(ui.rpInt); return; }   /* v4.74.3: met de vlag aan eerst de voorwaarden van F1 */
   if(f){ const F = (PLAN.mobFocus || {})[f] || {n: f.toLowerCase()}, e = (S.mobLvl || {})[f] || {l:0};
     $('rp').innerHTML = '<div class="rpask" role="dialog" aria-label="Langer houden?"><h3>'+esc(p.r.n)+' afgerond ✓</h3><p><b>Langer houden bij '+esc(F.n)+'?</b> Je hebt dit gebied '+MOB_STAP+' keer gedaan sinds je laatste keuze. Deed het geen pijn, dan worden de houdoefeningen 10 seconden langer (nu '+(e.l ? '+'+10*e.l+' s' : 'standaard')+').</p>'
       + '<div class="row"><button class="btn pri" data-mobja="'+f+'">Ja, 10 s langer</button><button class="btn" data-mobnee="'+f+'">Nog niet</button></div><p class="small">Deed het pijn, kies dan "nog niet". Na '+MOB_STAP+' keer vraagt de app het opnieuw.</p></div>';

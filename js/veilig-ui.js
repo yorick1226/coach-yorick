@@ -63,7 +63,23 @@ function veiligLijst(){ const v = S.veilig || VEILIG.leeg(), b = v.blok.filter(x
     + '<select data-door="'+x.id+'"><option value="zorgverlener">beoordeeld door een zorgverlener</option><option value="zelf">zelf</option></select><input data-tekst="'+x.id+'" placeholder="wat is er afgesproken"><button class="btn" data-vlg="herb" data-id="'+x.id+'">Herbeoordelen</button></div>'; }
   for(const x of m) h += '<div class="vlg-it"><b>'+esc(x.plek || 'signaal')+'</b> '+(x.score == null ? 'score onbekend' : x.score+'/10')+(x.nieuw ? ', nieuw' : '')+'<p class="small">'+esc(x.ts.slice(0, 10))+'</p><input data-tekst="'+x.id+'" placeholder="waarom is het over"><button class="btn" data-vlg="over" data-id="'+x.id+'">Klacht is over</button></div>';
   h += '<p class="small">Herbeoordelen is geen medische vrijgave. Een acuut signaal sluit pas als een zorgverlener het heeft beoordeeld.</p><div class="row"><button class="btn" data-vlg="dicht">Sluiten</button></div>'; vlgSheet(h); }
+/* v4.74.3 (F1 gekoppeld aan B4b): met de vlag aan vraagt de app na 6 keer eerst twee dingen die hij zelf niet meet,
+   en stelt hij pas daarna 10 s langer voor. De grootte van de stap (+10 s, max. +20 s) is ongewijzigd. De app past niets zelf aan. */
+const MOB_GEB = {HEUP: ['heup'], ENKEL: ['onderbeen'], THOR: ['boven'], ACHTER: ['heup', 'romp']};
+function veiligProgAan(){ return typeof VEILIG !== 'undefined' && VEILIG.aan(S); }
+function veiligProgH(f, d, v){ const w = typeof weekByStart === 'function' ? weekByStart(mondayOf(d)) : null;
+  return {gebieden: MOB_GEB[f] || null, vergelijkbaar: MOB_STAP, reserve: v.reserve, ochtend: v.ochtend === 'weet' ? null : v.ochtend, fase: w && /taper/i.test(w.phase || '') ? 'taper' : null}; }
+function veiligProgVraag(f, p){ const v = ui.vprog || (ui.vprog = {f}); if(v.f !== f) ui.vprog = {f}; const V = ui.vprog, F = (PLAN.mobFocus || {})[f] || {n: f.toLowerCase()};
+  const knop = (k, w, t) => '<button class="btn'+(V[k] === w ? ' pri' : '')+'" data-vlg="prog" data-k="'+k+'" data-w="'+w+'">'+t+'</button>';
+  let h = '<div class="rpask" role="dialog" aria-label="Langer houden?"><h3>'+esc(p.r.n)+' afgerond ✓</h3><p><b>Langer houden bij '+esc(F.n)+'?</b> Eerst twee vragen; dit meet de app niet zelf.</p>'
+    + '<p class="small">Hoeveel had je over aan het eind?</p><div class="row">'+knop('reserve', 'ruim', 'Ruim over')+knop('reserve', 'net', 'Net gehaald')+knop('reserve', 'zwaar', 'Te zwaar')+'</div>'
+    + '<p class="small">De ochtend na de vorige keer?</p><div class="row">'+knop('ochtend', 'gelijk', 'Gelijk of beter')+knop('ochtend', 'slechter', 'Slechter')+knop('ochtend', 'weet', 'Weet ik niet')+'</div>';
+  if(V.reserve && V.ochtend){ const o = VEILIG.progressie(veiligCtx(), veiligProgH(f, p.date, V)), e = (S.mobLvl || {})[f] || {l: 0};
+    h += o.mag ? '<p>Voorstel: de houdoefeningen 10 seconden langer (nu '+(e.l ? '+'+10*e.l+' s' : 'standaard')+'). Verder blijft alles gelijk.</p><p class="small">'+esc(o.let)+'</p><div class="row"><button class="btn pri" data-mobja="'+f+'">Ja, 10 s langer</button><button class="btn" data-mobnee="'+f+'">Nog niet</button></div>'
+      : '<p>Nu nog niet: '+esc(o.why.join('; '))+'.</p><p class="small">De app vraagt het na '+MOB_STAP+' keer opnieuw.</p><div class="row"><button class="btn pri" data-mobnee="'+f+'">Oké</button></div>'; }
+  $('rp').innerHTML = h+'</div>'; }
 document.addEventListener('click', e => { const t = e.target.closest('[data-vlg]'); if(!t) return; const a = t.dataset.vlg;
+  if(a === 'prog'){ e.preventDefault(); if(ui.vprog && ui.rp){ ui.vprog[t.dataset.k] = t.dataset.w; veiligProgVraag(ui.vprog.f, ui.rp); } return; }
   if(a === 'vlag'){ S.settings.veilig2 = t.checked; save(); if(typeof rerender === 'function') rerender(); return; }
   e.preventDefault(); if(a === 'dicht') vlgDicht(); else if(a === 'form') veiligForm(); else if(a === 'bewaar') veiligBewaar(); else if(a === 'lijst') veiligLijst();
   else if(a === 'herb' || a === 'over'){ const id = t.dataset.id, tx = (document.querySelector('[data-tekst="'+id+'"]') || {}).value || '';

@@ -46,7 +46,7 @@ Het zijn bekende alarmsignalen, maar ik heb er in deze sessie geen Nederlandse b
 | # | Regel | Soort | Code | Test | Status |
 |---|---|---|---|---|---|
 | A1 | Eén functie voor elke start. Gekoppeld: module (advies, handmatig, favoriet, bibliotheek, directe link), Vandaag (warming-up en cooldown), pijn tijdens een routine. | product | `VEILIG.evalueer` in `js/veilig.js`; `veiligPoort` in `js/veilig-ui.js`, aangeroepen in `play()` (`js/hm/hm-app.js`) en `rpStart()` (`js/views.js`) | I1, I7, I8 | getest |
-| A1b | Ook gekoppeld: <ul><li>een losse oefening uit de bibliotheek, een favoriet of een alternatief (`data-ex`, via dezelfde `play()`);</li><li>hervatten na pauze of vergrendelen (`SP.resume`): alleen de stappen die nog komen;</li><li>herstel van een opgeslagen stand (`SP.herstel`).</li></ul> **Nog niet:** progressievoorstellen (B4b loopt via `mobVraag`). | product | `js/hm/speler3.js`, `veiligPoort(rt, bron, {vanaf, stil})` | I9, I10 | getest |
+| A1b | Ook gekoppeld: <ul><li>een losse oefening uit de bibliotheek, een favoriet of een alternatief (`data-ex`, via dezelfde `play()`);</li><li>hervatten na pauze of vergrendelen (`SP.resume`): alleen de stappen die nog komen;</li><li>herstel van een opgeslagen stand (`SP.herstel`).</li></ul> | product | `js/hm/speler3.js`, `veiligPoort(rt, bron, {vanaf, stil})` | I9, I10 | getest |
 | A2 | Volgorde: URGENT > BLOCK_LOCAL > NEED_INFO > MODIFY > OPTIONAL | product | `zet()` in `evalueer` | node: I2 | getest |
 | A3 | "Geen gemeld alarmsignaal is geen medische vrijgave." Niet bij een gemeld alarm. | product | `veiligToon` | screenshot 2 | getest |
 | A4 | Een blokkade verdwijnt niet door middernacht, een update, herladen of een nieuwe week. Hij staat in `S.veilig.blok` zonder datumgrens. | product | `S.veilig` | I11 (browser: herladen en 9 dagen later) | getest |
@@ -132,7 +132,7 @@ De pijnscore beslist nooit alleen. Mee tellen: nieuw of bekend, plek, aard, verl
 
 | # | Regel | Code | Status |
 |---|---|---|---|
-| F1 | Een voorstel alleen bij: <ul><li>geen open blokkade of klacht;</li><li>minstens 2 vergelijkbare uitvoeringen;</li><li>ruime reserve;</li><li>een bekende reactie de ochtend erna, die niet slechter is;</li><li>geen taper.</li></ul> Hooguit één ding. De app past nooit zelf aan. De app meet geen uitvoering of bewegingskwaliteit. | `VEILIG.progressie` | logica getest. **Niet gekoppeld:** B4b (`mobVraag`) draait nog in productie. |
+| F1 | Een voorstel alleen bij: <ul><li>geen open blokkade of klacht;</li><li>minstens 2 vergelijkbare uitvoeringen;</li><li>ruime reserve;</li><li>een bekende reactie de ochtend erna, die niet slechter is;</li><li>geen taper.</li></ul> Hooguit één ding. De app past nooit zelf aan. De app meet geen uitvoering of bewegingskwaliteit. | `VEILIG.progressie`, `veiligProgVraag` (`js/veilig-ui.js`), `rpFinish` (`js/views.js`) | **gekoppeld in v4.74.3.** Met de vlag aan stelt de app eerst twee vragen (reserve en de ochtend erna). De stap blijft +10 s, zoals goedgekeurd in B4b; de "5 s" uit de tekst van F1 is niet doorgevoerd, omdat dat de dosis zou wijzigen. Getest. |
 
 ### G. Gegevens en privacy
 

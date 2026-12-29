@@ -294,7 +294,13 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - K5: Coach zet het alarm bovenaan als-dan.
     - Nieuw: `VEILIG.dag()` (puur) en `veiligOordeel`, `veiligKort`, `veiligDag` in `js/veilig-ui.js`.
     - Ook met de vlag uit: de tekstfout "Onderrug x/8" is "/10" (de schaal was altijd 0–10).
-  - Nog open: B4b-progressie is nog niet gekoppeld; O1: past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
+  - v4.74.3 (cache `coach-v150`): F1 gekoppeld aan B4b, op verzoek van Yorick (29 december).
+    - Met de vlag aan vraagt de app na 6 keer eerst "hoeveel had je over" en "de ochtend na de vorige keer". Dat meet de app niet zelf.
+    - Pas als alles klopt volgt het voorstel: geen open blokkade, geen klacht in het gebied, ruim over, ochtend gelijk of beter, geen taper.
+    - De stap blijft +10 s (max. +20 s), zoals goedgekeurd in B4b. Alleen jouw ja verandert het niveau.
+    - Mobiliteitsgebied → lichaamsgebied: HEUP→heup, ENKEL→onderbeen, THOR→boven, ACHTER→heup en romp (productkeuze).
+    - Vlag uit: de vraag is ongewijzigd.
+  - Nog open: O1: past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.
   - **Nu** is alleen een kaal aantal (`10×`) een aantal herhalingen. Andere tekst gaat ongewijzigd naar de speler, die houdtijd, afstand en minuten zelf leest (`repsParse`). Tekst zonder telbare dosis wordt een aanwijzing zonder timer.

@@ -100,7 +100,8 @@ const VEILIG = (() => {
   /* progressie: alleen een voorstel, en alleen als alles bekend en rustig is. De app past nooit zelf iets aan. */
   function progressie(ctx, h){ const why = [];
     if((ctx.blok || []).some(b => b.open)) why.push('er is een open blokkade');
-    if((ctx.meld || []).some(m => m.open !== false && (!h.gebied || m.gebied === h.gebied || !m.gebied))) why.push('er is een klacht in dit gebied');
+    const G = h && (h.gebieden || (h.gebied ? [h.gebied] : null));   /* v4.74.3: een mobiliteitsgebied kan meer lichaamsgebieden raken */
+    if((ctx.meld || []).some(m => m.open !== false && (!G || !m.gebied || G.includes(m.gebied)))) why.push('er is een klacht in dit gebied');
     if(!h || (h.vergelijkbaar || 0) < 2) why.push('minder dan 2 vergelijkbare uitvoeringen');
     if(!h || h.reserve !== 'ruim') why.push('reserve onbekend of niet ruim');
     if(!h || h.ochtend == null) why.push('reactie de ochtend erna onbekend');
