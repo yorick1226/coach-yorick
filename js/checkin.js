@@ -339,8 +339,10 @@ function rMeer(){
   h += '<textarea id="x_out" readonly style="margin-top:10px;min-height:120px" placeholder="Hier verschijnt de export."></textarea>';
   h += v6On() ? '<div class="small">Zonder sleutels en Sheet-URL.</div>' : '<div class="small">De back-upcode bevat geen sleutels en geen Sheet-URL. Op een nieuw toestel vul je die na herstel opnieuw in onder Instellingen.</div>';
   h += '<div class="small">Laatste back-up: '+(st.lastBackup?fmtDay(iso(new Date(st.lastBackup))):'nooit')+'</div></div>';
-  /* v4.63 (privacy fase 0): de agenda stond openbaar op de site en gaat niet meer mee in de uitrol. Een privé-route volgt. */
-  h += '<div class="card" id="ics_off"><h3>Agenda</h3><div class="mut">Het agenda-abonnement staat uit, omdat je schema daarmee openbaar online stond. Had je je al geabonneerd? Dan blijven de oude afspraken staan maar komen er geen nieuwe bij; je kunt het abonnement in je agenda-app verwijderen. Een afgeschermde agenda volgt later.</div></div>';
+  /* v4.75 (besluit Yorick 27 december 2026): het agenda-abonnement staat weer op de site, gebouwd bij de uitrol uit plan.json. */
+  h += '<div class="card" id="ics_card"><h3>Agenda</h3><div class="mut">Eén keer abonneren; je agenda werkt zichzelf bij. Een iPhone ververst periodiek, dus een nieuwe week kan een paar uur later verschijnen. Had je je al geabonneerd? Dan loopt dat abonnement gewoon weer door.</div>';
+  h += '<div class="row"><a class="btn pri" id="ics_sub" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+esc(base.replace(/^https?:/,'webcal:'))+'ics/all.ics">Abonneer op trainingsagenda</a></div>';
+  h += '<div class="small">Let op: de agenda is openbaar, net als je schema op de site. Iedereen met het adres kan hem lezen.</div></div>';
   h += '<div class="card"><h3>Herstellen</h3><div class="mut">Plak een back-upcode (begint met YC1:).</div><textarea id="r_in" style="margin-top:8px"></textarea>';
   h += '<div class="row"><button class="btn '+(ui.restoreArmed?'bad':'warn')+'" id="r_go">'+(ui.restoreArmed?'Bevestig: alles vervangen':'Herstel back-up')+'</button></div>';
   if(st.sheetUrl) h += '<div class="row"><button class="btn" id="r_sheet">'+(ui.sheetArmed?'Bevestig: vervangen door Sheet-data':'Herstel uit Google Sheet')+'</button></div>';

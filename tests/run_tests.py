@@ -1038,7 +1038,8 @@ def features(pg, shots=True, v6=False):
     try: pg.evaluate("parseBackup('YC1:'+btoa('{}'))"); ok(False, "lege code geweigerd")
     except Exception: ok(True, "lege code geweigerd")
     tab(pg, "meer"); ok(pg.is_visible("#r_undo"), "‘herstel ongedaan maken’ beschikbaar")
-    ok(pg.locator("#ics_sub").count() == 0 and pg.is_visible("#ics_off"), "agenda-abonnement uit sinds v4.63 (stond openbaar), met uitleg")
+    href = pg.get_attribute("#ics_sub", "href") or ""
+    ok(pg.locator("#ics_off").count() == 0 and href.startswith("webcal:") and href.endswith("/ics/all.ics") and "openbaar" in pg.inner_text("#ics_card"), f"agenda-abonnement weer aan (besluit 27 december), webcal-link en melding dat hij openbaar is ({href})")
     if shots: pg.screenshot(path=str(OUT/"meer.png"))
     # Herstel uit Google Sheet (gemockt)
     sheet = {"set": [{"id": "s1", "date": "2026-11-17", "data": json.dumps({"id": "s1", "date": "2026-11-17", "sid": "2026-11-17-b", "code": "SQ", "kg": 70, "reps": 5, "ts": 1})}],
