@@ -68,3 +68,12 @@ test('elke plek van de pijnkaart heeft een gebied, behalve Anders (dan vraagt de
 test('een melding met alleen een signaal is na herbeoordeling geen open klacht', () => {
   const S = S0(); V.meld(S, {signalen: ['borst']}); V.herbeoordeel(S, S.veilig.blok[0].id, {door: 'zorgverlener', tekst: 'huisarts: niets acuuts'});
   assert.equal(V.evalueer(S.veilig, RT).status, 'OPTIONAL'); });
+test('K2/K3: dag() geeft open alarmsignalen en gebieden, los van readiness of plan', () => {
+  const S = S0(); assert.deepEqual(V.dag(S.veilig), {alarm: [], zorg: null, gebieden: []});
+  V.meld(S, {signalen: ['trombose']}); V.meld(S, {plek: 'Scheen L', gebied: 'onderbeen', signalen: ['bot']});
+  const d = V.dag(S.veilig); assert.equal(d.alarm.length, 1); assert.equal(d.zorg, 'hap'); assert.deepEqual(d.gebieden, ['onderbeen']); });
+test('K3: achillesklacht zonder grenzen telt als gebied; midden met grenzen niet', () => {
+  const S = S0(); V.meld(S, {plek: 'Achilles/hiel L', gebied: 'onderbeen', score: 2, nieuw: false, achilles: 'midden', grenzen: 'max 3/10'});
+  assert.deepEqual(V.dag(S.veilig).gebieden, []);
+  V.meld(S, {plek: 'Achilles/hiel R', gebied: 'onderbeen', score: 2, nieuw: true, achilles: 'onbekend'});
+  assert.deepEqual(V.dag(S.veilig).gebieden, ['onderbeen']); });

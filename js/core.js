@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.74.1';
+const APP_VERSION = '4.74.2';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -633,11 +633,15 @@ const dailyOf = d => S.daily[d] || {};
 function baseline(d, k){ const v = []; for(let i=1;i<=60;i++){ const y = dailyOf(addDays(d,-i)); if(y[k]!=null) v.push(y[k]); }
   if(v.length < 21) return null; const m = v.reduce((a,b)=>a+b,0)/v.length; const sd = Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/(v.length-1)); return {m, sd:Math.max(sd, 3), n:v.length}; }
 function advice(d){
-  const x = dailyOf(d); if(x.rd==null && x.sl==null && x.legs==null && x.pain==null) return null;
+  const x = dailyOf(d), vd = (d === today() && typeof veiligDag === 'function') ? veiligDag() : null;   /* v4.74.2 K2/K3: alleen met de vlag veilig2 aan */
+  const vAlarm = !!(vd && vd.alarm.length), vGeb = vd ? vd.gebieden : [];
+  if(x.rd==null && x.sl==null && x.legs==null && x.pain==null && !vAlarm && !vGeb.length) return null;
   const prev = []; for(let i=1;i<=7;i++){ const y = dailyOf(addDays(d,-i)); if(y.rd!=null) prev.push(y.rd); }
   const av = prev.length ? prev.reduce((a,b)=>a+b,0)/prev.length : null; const why = [];
   let lvl = 'groen'; const up = l => { if(l==='rood' || (l==='oranje' && lvl==='groen')) lvl = l; };
   const bR = baseline(d,'rd'), bS = baseline(d,'sl'); let basis = 'vaste grenzen (60/70) tot er 21 ochtendchecks zijn';
+  if(vAlarm){ up('rood'); why.push('open alarmsignaal: '+vd.alarm.map(a => a.t.charAt(0).toLowerCase()+a.t.slice(1)).join('; ')); }
+  if(vGeb.length) why.push('niet belasten op: '+vGeb.join(', ')+' (open melding)');
   if(x.pain!=null && x.pain>=4){ up('rood'); why.push('pijn '+x.pain+'/10'+(x.pains?' ('+Object.entries(x.pains).filter(([,v])=>v>=4).map(([k])=>k).join(', ')+')':'')); }
   if(x.rd!=null){ if(bR){ basis = 'jouw baseline: readiness '+Math.round(bR.m)+' ± '+Math.round(bR.sd)+' ('+bR.n+' dagen)';
       if(x.rd < bR.m-2*bR.sd || x.rd<55){ up('rood'); why.push('readiness '+x.rd+' (ver onder jouw normaal)'); } else if(x.rd < bR.m-bR.sd){ up('oranje'); why.push('readiness '+x.rd+' (onder jouw normaal)'); } }
@@ -648,6 +652,7 @@ function advice(d){
   const txt = {groen:'Plan uitvoeren zoals geschreven.',
     oranje:'Plan uitvoeren, maar kwaliteit op de onderkant van de tempo’s en RPE max. 1 lager. Voelt de warming-up zwaar: kwaliteit vervangen door easy.',
     rood:'Kwaliteit vandaag schrappen: 30–45 min easy (fiets/zwem) of rust. Bij pijn ≥ 4: niet belasten op die plek en melden in de notitie.'}[lvl];
+  if(vAlarm) return {lvl, txt:'Niet trainen. Volg het zorgadvies bij je melding'+(vd.zorg ? ' ('+VEILIG.ZORG[vd.zorg].n.toLowerCase()+')' : '')+'.', why, basis};
   return {lvl, txt, why, basis};
 }
 

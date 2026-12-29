@@ -109,7 +109,7 @@ De pijnscore beslist nooit alleen. Mee tellen: nieuw of bekend, plek, aard, verl
 | V1 in `js/hm/data3.js` (kaart Herstel vandaag) | pijn ≥ 4: geen extra routine | ongewijzigd; de poort beslist bij de start | Bij een vlag die aan staat V1 laten vervallen ten gunste van de poort, zodat de kaart en de start hetzelfde zeggen. |
 | Rugbanner `js/views.js:210` | onderrug ≥ 4: rug & core A (McGill) | ongewijzigd | E1 raakt deze tekst; aanpassen na jouw akkoord. |
 
-**Deze drie wijzig ik niet zonder jouw aparte akkoord.**
+**Afgestemd in v4.74.2 (K1–K5, goedgekeurd op 29 december 2026), zie `VOORSTEL-AFSTEMMING-PIJNREGELS.md`.** V1 en Coach blijven gelden; met de vlag aan komt de poort erbovenop.
 
 ### D. Achillespees
 
@@ -167,7 +167,7 @@ De pijnscore beslist nooit alleen. Mee tellen: nieuw of bekend, plek, aard, verl
 | 12 | Achilles nieuw of onbekend | node | ✓ |
 | 13 | Erger de ochtend erna | node | ✓ |
 | 14 | Strava of Oura ontbreekt | node | ✓ (zijn geen invoer) |
-| 15 | Tegenstrijdige onderdelen | browser | ✓ voor ochtendcheck en poort; **Coach en V1: zie C** |
+| 15 | Tegenstrijdige onderdelen | browser | ✓ ochtendcheck, Coach, Herstel vandaag en de rugkaart (K1–K5) |
 | 16 | Progressie zonder bewijs | node | ✓ |
 | 17 | Back-up en herstel | browser | opslag ✓; terugzetten uit de Sheet niet getest |
 | 18 | Offline | sw.js | bestanden staan in de cache-lijst; offline niet apart getest |

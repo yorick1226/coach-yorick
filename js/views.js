@@ -182,9 +182,10 @@ function dayKind(list){ const w = it => (wuFor(it.s)||[])[0] || '';
 function weekCount(d, key){ const mon = mondayOf(d); let n = 0; for(let i=0;i<7;i++) if((S.rt[addDays(mon,i)]||{})[key]) n++; return n; }
 /* v4.57: in het nieuwe ontwerp alleen de rugroutine, en alleen als je onderrugpijn ≥ 4 invult (of hem al deed vandaag) */
 function v6RugCard(d){ const id = chooseRug(d), on = rtDone(d, id); if(backPain(d) < 4 && !on) return '';
-  const r = rtDef(id, d);
-  return '<div class="card" id="rtcard"><b>Rug &amp; core</b><div class="small">'+(backPain(d) >= 4 ? 'Onderrug '+backPain(d)+'/8: side plank op je knieën, geen hamstringstretch. ' : '')+esc(r.n)+', ~'+(r.min||7)+' min. Medisch advies gaat voor.</div>'
-    + '<div class="row"><button class="btn sm'+(on?'':' pri')+'" data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+d+'">'+(on?'✓ Gedaan, opnieuw':'Start routine')+'</button></div></div>'; }
+  const r = rtDef(id, d), vo = typeof veiligOordeel === 'function' ? veiligOordeel(id, d) : null;
+  return '<div class="card" id="rtcard"><b>Rug &amp; core</b><div class="small">'+(backPain(d) >= 4 ? 'Onderrug '+backPain(d)+'/10: side plank op je knieën, geen hamstringstretch. ' : '')+esc(r.n)+', ~'+(r.min||7)+' min. Medisch advies gaat voor.</div>'
+    + (vo && vo.stop && !on ? '<div class="small vlg-kort">'+esc(veiligKort(vo))+' <button class="btn sm" data-vlg="lijst">Open meldingen</button></div></div>'   /* v4.74.2 K4: de poort zegt nee, dus geen startknop */
+    : '<div class="row"><button class="btn sm'+(on?'':' pri')+'" data-rtstart="'+id+'" data-rtkey="'+id+'" data-rtdate="'+d+'">'+(on?'✓ Gedaan, opnieuw':'Start routine')+'</button></div></div>'); }
 function routinesCard(d, items){
   const bp = backPain(d); const act = items.filter(i => !isSkipped(i.s.id)); const K = dayKind(act); const tips = PLAN.recoveryTips || {};
   const cm = chooseMob(d); const late = K.q || K.lower; const Y = dayItems(addDays(d,-1)); const KY = dayKind(Y); const ad = advice(d); const x = dailyOf(d);
@@ -207,7 +208,8 @@ function routinesCard(d, items){
   if(!rows.length){ let nx = null; for(let i=1;i<=7 && !nx;i++){ const dd = addDays(d,i); const l = dailyList(dd); if(l.length) nx = [dd, rtDef(l[0], dd)]; }
     h += '<div class="small" style="margin-top:4px">Vandaag geen vaste routine'+(nx && nx[1] ? ' · volgende: '+fmtDay(nx[0])+', '+esc(nx[1].n.replace(/ \(.*\)/,''))+' '+nx[1].min+'′' : '')+'</div>'; }
   if(recs.length) h += '<div class="rtchips" style="margin-top:8px">'+recs.map(([key, icon, n, min, rid]) => { const on = rtDone(d, key); return rid && !on ? '<button class="rtchip" data-rtstart="'+rid+'" data-rtkey="'+key+'" data-rtdate="'+d+'">'+icon+' '+esc(n)+' '+min+'′ ▶</button>' : '<button class="rtchip'+(on?' on':'')+'" data-rtchk="'+key+'" data-rtdate="'+d+'">'+(on?'✓ ':icon+' ')+esc(n)+' '+min+'′</button>'; }).join('')+'</div>';
-  if(bp >= 4) h += '<div class="banner rood" style="margin:8px 0 0">Onderrug '+bp+'/8: rug & core A (McGill), side plank op je knieën, geen hamstringstretch. RDL en squat wisselen (knop in de sessie).</div>';
+  const vb = bp >= 4 && typeof veiligOordeel === 'function' ? veiligOordeel(chooseRug(d), d) : null;   /* v4.74.2 K4 */
+  if(bp >= 4) h += '<div class="banner rood" style="margin:8px 0 0">Onderrug '+bp+'/10: rug & core A (McGill), side plank op je knieën, geen hamstringstretch. RDL en squat wisselen (knop in de sessie).'+(vb && vb.stop ? ' <span class="vlg-kort">Rugroutine: '+esc(veiligKort(vb))+'</span>' : '')+'</div>';
   const sw = staticWeek(mondayOf(d)); const goal = PLAN.staticGoal || {}; const lt = (S.mob||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).pop();
   h += '<details style="margin-top:6px"><summary class="small">Rekken deze week: '+Object.keys(goal).map(t => t.replace('heupbuiger','heup')+' '+Math.round(sw[t]||0)+'/'+goal[t]).join(' · ')+' min'+((!lt || diffD(d, lt.date) >= 28) ? ' · 📏 test open' : '')+'</summary>';
   if(!lt || diffD(d, lt.date) >= 28) h += '<div class="rtrow"><div class="nm"><b>📏 Mobiliteitstest</b><div class="small">5 min · elke 4 weken · '+(lt?'laatste '+fmtDay(lt.date):'nulmeting')+'</div></div><button class="btn sm" data-mobtest="1">Open</button></div>';

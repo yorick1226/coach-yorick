@@ -57,9 +57,10 @@ function briefRules(s, d, k){ const r = []; const lt = lthrOf(); const isT = d==
   if(['easy','lang'].includes(k)) r.push(['Benen zwaar of spierpijn', k==='lang' ? 'Korter (−25%), tempo blijft rustig' : 'Zelfde duur fietsen in Z2', ''], ['Hartslag boven '+easyHr()+' bij rustig tempo', 'Wandelpauze van 1 min, daarna verder', '']);
   if(['run','race','hyrox'].includes(s.t)) r.push(['Harde wind of warm', 'Stuur op hartslag en gevoel; tempo mag 5–10 s/km trager', '']);
   const pains = Object.entries(y.pains||{}).filter(([,v]) => v >= 4);
+  const vd = isT && typeof veiligDag === 'function' ? veiligDag() : null, va = !!(vd && vd.alarm.length);   /* v4.74.2 K5: alleen met de vlag veilig2 aan */
   r.push(['Pijn die tijdens de sessie erger wordt'+(isT && pains.length ? ' (vandaag '+pains.map(([l,v]) => l+' '+v).join(', ')+')' : ''), 'Stoppen of omzetten naar fietsen; geen pijn wegtrainen', hit(isT && pains.length)]);
   const al = altOptions(s); if(al.length && QUALK.includes(k)) r.push(['Geen tijd of geen heuvel/loopband', al[0], '']);
-  return (s.ifthen||[]).map(x => [x[0], x[1], '']).concat(r).slice(0, 5); }
+  return (va ? [['Open alarmsignaal (zie Meer, open meldingen)', 'Niet trainen; volg het zorgadvies bij je melding', hit(true)]] : []).concat((s.ifthen||[]).map(x => [x[0], x[1], '']), r).slice(0, 5); }   /* K5: alarm altijd bovenaan, valt nooit weg door slice */
 function rBrief(){ const f = sessById(ui.sid);
   if(f && v6On()) return v6Session(f);
   $('htitle').textContent = 'Training vooraf';

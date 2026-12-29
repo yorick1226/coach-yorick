@@ -89,6 +89,14 @@ const VEILIG = (() => {
     for(const b of lok) if(!b.gebied){ zet('NEED_INFO'); out.vraag.push('gebied'); }
     out.stop = out.status === 'URGENT' || out.status === 'BLOCK_LOCAL' || out.status === 'NEED_INFO';
     return out; }
+  /* v4.74.2 (K2, K3): wat de ochtendcheck van de poort moet weten. Pure functie: open alarmsignalen (alles stopt)
+     en gebieden met een open blokkade of een achillesklacht zonder vastgelegde grenzen. */
+  function dag(ctx){ const open = (ctx && ctx.blok || []).filter(b => b.open), out = {alarm: [], zorg: null, gebieden: []};
+    for(const b of open){ const s = SIG[b.sig]; if(!s) continue;
+      if(s.globaal){ out.alarm.push({sig: b.sig, t: s.t, extra: s.extra || s.uitleg || null}); if(s.zorg && (!out.zorg || ZORG[s.zorg].r < ZORG[out.zorg].r)) out.zorg = s.zorg; }
+      else if(b.gebied && !out.gebieden.includes(b.gebied)) out.gebieden.push(b.gebied); }
+    for(const m of (ctx && ctx.meld || [])) if(m.open !== false && m.achilles && !(m.grenzen && m.achilles === 'midden') && !out.gebieden.includes('onderbeen')) out.gebieden.push('onderbeen');
+    return out; }
   /* progressie: alleen een voorstel, en alleen als alles bekend en rustig is. De app past nooit zelf iets aan. */
   function progressie(ctx, h){ const why = [];
     if((ctx.blok || []).some(b => b.open)) why.push('er is een open blokkade');
@@ -118,6 +126,6 @@ const VEILIG = (() => {
     return {ok: true, let: 'Vastgelegd. Dit is geen medische vrijgave: volg wat je behandelaar zei.'}; }
   function sluitMelding(S, mid, tekst){ const m = st(S).meld.find(x => x.id === mid); if(!m || !tekst) return false; m.open = false; m.dicht = {ts: new Date().toISOString(), tekst}; return true; }
   const aan = S => !!(S && S.settings && S.settings.veilig2);
-  return {ZORG, SIG, EX, PLEK, profiel, evalueer, progressie, meld, herbeoordeel, sluitMelding, aan, leeg};
+  return {ZORG, SIG, EX, PLEK, profiel, evalueer, dag, progressie, meld, herbeoordeel, sluitMelding, aan, leeg};
 })();
 if(typeof module !== 'undefined') module.exports = VEILIG;

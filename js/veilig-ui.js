@@ -6,6 +6,14 @@
 function veiligCtx(){ const v = S.veilig || VEILIG.leeg(), d = today(), p = (dailyOf(d) || {}).pains || {};
   const meld = v.meld.slice(); for(const [plek, score] of Object.entries(p)) if(!meld.some(m => m.open !== false && m.plek === plek)) meld.push({plek, score, gebied: VEILIG.PLEK[plek] || null, bron: 'ochtendcheck', open: true});
   return {meld, blok: v.blok}; }
+/* v4.74.2 (K1, K4): oordeel van de poort over een routine uit het plan, zonder iets te tonen. null = vlag uit of onbekende routine. */
+function veiligOordeel(id, d){ if(typeof VEILIG === 'undefined' || !VEILIG.aan(S)) return null; const r = typeof rtDef === 'function' ? rtDef(id, d || today()) : null; return r ? VEILIG.evalueer(veiligCtx(), r) : null; }
+function veiligKort(o){ if(!o) return '';
+  if(o.status === 'URGENT') return 'Open alarmsignaal'+(o.zorg ? ': '+VEILIG.ZORG[o.zorg].n.toLowerCase() : '')+'.';
+  if(o.status === 'NEED_INFO') return 'Eerst een vraag over je klacht.';
+  const st = o.stappen.find(s => s.s === 'BLOCK' && s.r.length); return st ? 'Niet vandaag: '+st.r[0]+'.' : ''; }
+/* v4.74.2 (K2, K3, K5): wat de ochtendcheck en Coach van de poort moeten weten. null = vlag uit. */
+function veiligDag(){ if(typeof VEILIG === 'undefined' || !VEILIG.aan(S)) return null; return VEILIG.dag(veiligCtx()); }
 /* opt.vanaf: alleen de stappen vanaf dit item (hervatten: wat al gedaan is, blokkeert niet); opt.stil: geen melding bij 'aangepast' */
 function veiligPoort(rt, bron, opt){ if(typeof VEILIG === 'undefined' || !VEILIG.aan(S)) return true; opt = opt || {};
   const rest = opt.vanaf ? Object.assign({}, rt, {items: (rt.items || []).slice(opt.vanaf)}) : rt;

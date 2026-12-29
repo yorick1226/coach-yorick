@@ -286,7 +286,15 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
   - Opslag: `S.veilig = {meld, blok}`; `migrate()` alleen uitgebreid. Een blokkade heeft geen datumgrens. Alleen een herbeoordeling sluit hem; een acuut signaal alleen met "zorgverlener".
   - Besluit van Yorick (27 december): akkoord onder voorwaarden. Activeren pas na een professionele review en zijn expliciete akkoord. Per regel: `proto/hm2/VEILIGHEID-P0B.md`.
   - v4.74.1 (cache `coach-v148`): ook door de poort: een losse oefening (`data-ex`: bibliotheek, favoriet, alternatief), hervatten (`SP.resume`, alleen de stappen die nog komen) en herstel (`SP.herstel`). Tests I9 en I10.
-  - Nog open: B4b-progressie is nog niet gekoppeld; V1, `coach.js` en de rugbanner zijn ongewijzigd (apart te beslissen).
+  - v4.74.2 (cache `coach-v149`), K1–K5, akkoord van Yorick op 29 december (`proto/hm2/VOORSTEL-AFSTEMMING-PIJNREGELS.md`). Alleen met de vlag aan, de strengste regel wint, geen bestaande grens veranderd:
+    - K1: Herstel vandaag raadt geen routine aan die de poort tegenhoudt; V1 blijft.
+    - K2: een open alarmsignaal maakt de ochtendcheck rood met "niet trainen".
+    - K3: een gebiedsblokkade noemt het gebied, de kleur blijft gelijk.
+    - K4: rugkaart en rugbanner vragen de poort.
+    - K5: Coach zet het alarm bovenaan als-dan.
+    - Nieuw: `VEILIG.dag()` (puur) en `veiligOordeel`, `veiligKort`, `veiligDag` in `js/veilig-ui.js`.
+    - Ook met de vlag uit: de tekstfout "Onderrug x/8" is "/10" (de schaal was altijd 0–10).
+  - Nog open: B4b-progressie is nog niet gekoppeld; O1: past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.
   - **Nu** is alleen een kaal aantal (`10×`) een aantal herhalingen. Andere tekst gaat ongewijzigd naar de speler, die houdtijd, afstand en minuten zelf leest (`repsParse`). Tekst zonder telbare dosis wordt een aanwijzing zonder timer.
