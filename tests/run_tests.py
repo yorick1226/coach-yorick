@@ -1185,6 +1185,8 @@ def veilig_checks(b, srv, cur, FIXED, label):
     ok(s0[0].startswith("Open alarmsignaal") and len(s0) == 5, f"{label}: K5 Coach zet het open alarmsignaal bovenaan als-dan, ook bij vijf eigen regels")
     pg.evaluate("S.veilig = VEILIG.leeg(); VEILIG.meld(S, {plek: 'Scheen L', gebied: 'onderbeen', signalen: ['bot']})"); a2 = pg.evaluate("advice(today())")
     ok(a2["lvl"] == a0["lvl"] and any("niet belasten op: onderbeen" in w for w in a2["why"]), f"{label}: K3 botpijn: ochtendcheck noemt het gebied, kleur gelijk")
+    t2 = pg.evaluate("advice(today()).txt"); c2 = pg.evaluate("['run', 'strength_lower'].map(t => briefRules({id: 'x', t, title: 't'}, today(), 'easy').map(r => r[0]).join('|'))")
+    ok("Behalve: open melding voor onderbeen" in t2 and all("Open melding voor onderbeen" in c for c in c2), f"{label}: v4.74.5 gebiedsblokkade: ochtendcheck zegt niet kaal 'zoals geschreven', Coach noemt het gebied bij hardlopen en kracht")
     pg.evaluate("S.veilig = VEILIG.leeg(); VEILIG.meld(S, {plek: 'Kuit L', gebied: 'onderbeen', score: 2, nieuw: true})")
     h1 = pg.evaluate("hmDagHtml(today(), {kop: 'Test', tekst: '', items: [{rt: 'MOB_ENKEL_A', wanneer: 'vanavond'}]})")
     ok('data-hmrt="MOB_ENKEL_A"' not in h1 and "Niet vandaag" in h1, f"{label}: K1 nieuwe kuitklacht 2/10: Herstel vandaag raadt de enkelroutine niet aan en zegt waarom")

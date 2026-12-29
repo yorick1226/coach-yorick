@@ -100,3 +100,7 @@ test('Ontbrekende gegevens: klacht zonder score en zonder nieuw/bekend vraagt ee
 test('Progressie: optionele appregel, nooit bij een open alarm, ook niet met alles ruim', () => {
   const S = S0(); V.meld(S, {signalen: ['ziek']}); const p = V.progressie(S.veilig, {gebieden: ['heup'], vergelijkbaar: 6, reserve: 'ruim', ochtend: 'gelijk'});
   assert.equal(p.mag, false); });
+test('v4.74.5: levensgevaar heeft een eigen 112-route; signaal 13 vraagt niet beide klachten tegelijk', () => {
+  const S = S0(); V.meld(S, {signalen: ['levens']}); const o = V.evalueer(S.veilig, RT); assert.equal(o.status, 'URGENT'); assert.equal(o.zorg, '112');
+  assert.match(V.SIG.levens.t, /bewusteloos/); assert.match(V.SIG.levens.t, /benauwd/);
+  assert.match(V.SIG.spier.t, /urine, of /); assert.doesNotMatch(V.SIG.spier.t, /urine en /); });

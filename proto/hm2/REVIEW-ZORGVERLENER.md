@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versie van de regels** | 4.74.4 (codetabel `SIG` in `js/veilig.js`) |
+| **Versie van de regels** | 4.74.5 (codetabel `SIG` in `js/veilig.js`) |
 | **Datum van dit document** | 29 december 2026 |
 | **Status in de app** | uitgeschakeld; gaat pas aan na uw oordeel en mijn eigen akkoord |
 | **Geldigheid van uw oordeel** | **alleen voor deze versie.** Verandert er later een regel, dan vraag ik opnieuw om een oordeel voor die regel. |
@@ -48,6 +48,7 @@ Ik vink een signaal zelf aan. De app stopt dan alle trainingen en oefeningen en 
 
 | # | Tekst in de app | Niveau | Soort en bron | ✓ / ✗ / opmerking |
 |---|---|---|---|---|
+| L | Levensgevaar: iemand is bewusteloos of reageert bijna niet, ademt bijna niet meer of is zo benauwd dat ademen bijna niet lukt, of de huid wordt blauw-paars. Extra tekst: bel 112 of laat iemand bellen; bij twijfel ook 112. | 112 | R: Spoed: wie bel je ("bij levensgevaar: bel 112"); Astma: erg benauwd (28 jul 2026); Zonnesteek (14 dec 2026: langer dan 2 minuten niet reageren). De criteria komen deels van de astmapagina en zijn hier algemeen toegepast. | |
 | 1 | Nu pijn of een zware druk op je borst die niet weggaat als je rustig zit | 112 | R: Pijn op de borst (16 nov 2026) | |
 | 2 | Je ademt opeens snel of moeilijk, of ademen doet pijn | Direct | R: Pijn op de borst (16 nov 2026); Longembolie (20 jul 2026) | |
 | 3 | Flauwgevallen tijdens het sporten, of langer dan 3 minuten bewusteloos geweest | Direct | R: Flauwvallen (28 jul 2026) | |
@@ -60,13 +61,17 @@ Ik vink een signaal zelf aan. De app stopt dan alle trainingen en oefeningen en 
 | 10 | Veel pijn in een gewricht en je voelt je ziek of hebt koorts | Direct | R: Bacteriële gewrichtsontsteking (22 jun 2023) | |
 | 11 | Na een val of klap op je hoofd: even bewusteloos geweest, steeds overgeven, dubbel zien of niet goed praten, of hoofdpijn die steeds erger wordt. Extra tekst: bewusteloos of een aanval na de klap, dan belt iemand anders 112. | Direct | R: Val of klap op je hoofd (17 feb 2025) | |
 | 12 | Na inspanning in de warmte: in de war, steeds overgeven, of bijna niet reageren | 112 | R, met een tegenstrijdigheid: Zonnesteek (14 dec 2026) zegt 112, Warm weer (25 jun 2026) zegt bij verwardheid direct de huisarts. De app kiest het strengste. | |
-| 13 | Na zware inspanning: hele donkere urine en ongewoon hevige spierpijn of zwakte | Direct | **V:** geen Thuisarts-pagina gevonden. Een Amerikaanse bron (CDC/NIOSH) zegt "direct medische hulp"; die heb ik alleen via een zoekresultaat gezien. | |
+| 13 | Na zware inspanning: hele donkere (cola- of theekleurige) urine, **of** spierpijn, zwakte of zwelling die veel erger is dan je van die inspanning verwacht | Direct | **V:** geen Thuisarts-pagina gevonden. Een Amerikaanse bron (CDC/NIOSH) zegt "direct medische hulp"; die heb ik alleen via een zoekresultaat gezien. | |
 | 14 | Koorts of griepachtig ziek: geen training | — | A. Thuisarts Koorts (2 nov 2026) zegt wanneer je belt, niet of je mag trainen. | |
 | 15 | Nieuwe plaatselijke pijn op een bot (scheen, voet, heup of lies), erger bij lopen of springen, of ook in rust | Afspraak | R: Scheenbeenklachten (7 jul 2026); Kleine breuk in scheen- of kuitbeen (5 nov 2024): "gaat alleen over door rust" | |
 | 16 | Nieuwe of toenemende tintelingen, uitstraling of een doof gevoel | Afspraak | A | |
 | 17 | Pijn in rust of 's nachts die aanhoudt | Afspraak | A | |
 
-**Gewijzigd ten opzichte van de vorige versie:**
+**Gewijzigd in 4.74.5:**
+- **L (nieuw):** een eigen 112-route voor bewusteloosheid, ernstige benauwdheid en andere levensgevaar. Signaal 2 (direct de huisarts) blijft voor ademklachten die niet zo ernstig zijn.
+- **13:** de klachten mogen ook los van elkaar voorkomen ("of" in plaats van "en").
+
+**Gewijzigd in 4.74.4:**
 - **Borst (1, 2):** benauwdheid is apart gezet. Thuisarts noemt bij snel of moeilijk ademen direct de huisarts, niet 112.
 - **Trombose (4):** de extra tekst noemt geen 112 meer bij benauwdheid. Thuisarts zegt bij die klachten direct de huisarts of de huisartsen-spoedpost.
 - **Neurologische uitval (6, 7):** gesplitst in beroerte (112) en krachtverlies bij rugpijn (direct de huisarts).
@@ -142,12 +147,12 @@ Alleen mijn "ja" verandert iets. De app meet uitvoering en kwaliteit niet.
 
 ## 6. Waar de regels gelden, en de open vragen
 
-| Onderdeel | Open alarmsignaal (1–14) | Klacht of gebiedsblokkade (15–17, P1–P8, A1–A5) |
+| Onderdeel | Open alarmsignaal (L en 1–14) | Klacht of gebiedsblokkade (15–17, P1–P8, A1–A5) |
 |---|---|---|
 | Warming-up, cooldown, herstel, mobiliteit | gestopt | gestopt voor dat gebied |
-| Ochtendcheck (dagadvies) | rood: "Niet trainen. Volg het zorgadvies." | bij signaal 15–17 of een achillesklacht: noemt het gebied, de kleur blijft gelijk. Bij pijn vanaf 4/10: rood (bestaande regel). |
-| Coach (als-dan-regels bij de training) | bovenaan: "Niet trainen" | geen aanpassing |
-| **Hardlopen en krachttraining zelf** | geadviseerd: niet trainen. De app blokkeert het vastleggen niet. | **geen aanpassing; zie V1** |
+| Ochtendcheck (dagadvies) | rood: "Niet trainen. Volg het zorgadvies." | bij signaal 15–17 of een achillesklacht: noemt het gebied, met "belast dat gebied niet, ook niet in je training; twijfel je, sla dat deel over". De kleur blijft gelijk. Bij pijn vanaf 4/10: rood (bestaande regel). |
+| Coach (als-dan-regels bij hardlopen en kracht) | bovenaan: "Niet trainen" | bovenaan: "dat gebied niet belasten; twijfel je, sla dat deel over" (sinds 4.74.5) |
+| **Hardlopen en krachttraining zelf** | geadviseerd: niet trainen. De app blokkeert het vastleggen niet. | het schema verandert niet, maar ochtendcheck en Coach zeggen nu hetzelfde: niet belasten. **Of de looptraining dan helemaal moet vervallen: zie V1.** |
 
 **V1. Hardlopen en andere impact bij een nieuwe onderbeenklacht.** Nu verandert het advies voor de looptraining pas bij pijn vanaf 4/10. Dat geldt ook bij:
 - mogelijke botpijn (signaal 15);
@@ -162,13 +167,29 @@ Mijn voorstel (A): bij mogelijke botpijn en bij een nieuwe of onbekende achilles
 |---|
 | |
 
+**Bekende rest van een tegenstrijdigheid:** de warming-upknop bij een training blijft zichtbaar. Tik je erop, dan legt de poort uit waarom die oefeningen vandaag niet kunnen.
+
 **V2.** Is een gewone afspraak het juiste niveau bij mogelijke botpijn (signaal 15)?
 
 | ✓ / ✗ / opmerking |
 |---|
 | |
 
-## 7. Wat getest is (technisch, niet medisch)
+## 7. Sportmedische vragen die alleen een arts kan beantwoorden
+
+Dit zijn de vragen die na deze versie nog openstaan. De rest van de regels is vooral een kwestie van "akkoord of niet".
+
+1. **V1:** moet de app hardlopen, sprongen en andere impact afraden bij mogelijke botpijn, bij een nieuwe of onbekende achillesklacht, of bij een nieuwe klacht van 1–3/10 in het onderbeen?
+2. **V2:** is een gewone afspraak het juiste niveau bij mogelijke botpijn (signaal 15), of moet dat sneller?
+3. **Signaal 13 (mogelijke rabdomyolyse):** is "direct de huisarts" juist, en is de formulering specifiek genoeg om gewone spierpijn na een wedstrijd niet mee te tellen?
+4. **Signaal 6 (beroerte):** is 112 de juiste keuze, waar Thuisarts ook de huisarts noemt?
+5. **Signaal 12 (hitte):** 112 of direct de huisarts? Twee Thuisarts-pagina's verschillen hierin.
+6. **Signaal L:** zijn de 112-criteria, die deels van de astmapagina komen, algemeen bruikbaar?
+7. **Achillespees (A1–A5):** past de indeling naar plek (aanhechting, midden of onbekend) bij hoe u een nieuwe klacht bij een hardloper zou beoordelen? En is A5 (ook geen rustig inlopen) niet te streng?
+8. **Pijngrenzen 3 en 5 (P3–P5):** zijn dit redelijke uitgangspunten voor een app, of liever een andere grens?
+9. **Hervatten:** wat moet ik vastleggen na uw beoordeling (bijvoorbeeld "rustig opbouwen, maximaal 3/10 tijdens en de ochtend erna")?
+
+## 8. Wat getest is (technisch, niet medisch)
 
 De regels zijn automatisch getest (Node en browser). Onder meer:
 - ontbrekende score;
@@ -177,11 +198,13 @@ De regels zijn automatisch getest (Node en browser). Onder meer:
 - readiness 99 met een open alarm (de dag blijft rood);
 - een blokkade die blijft na herladen en 9 dagen later;
 - zelf sluiten van een acuut signaal (geweigerd);
-- hervatten na beoordeling door een zorgverlener (mag weer; vastgelegd wie het beoordeelde).
+- hervatten na beoordeling door een zorgverlener (mag weer; vastgelegd wie het beoordeelde);
+- levensgevaar (L) geeft 112;
+- bij een gebiedsblokkade zeggen ochtendcheck en Coach hetzelfde, bij hardlopen en bij kracht.
 
 Dit zegt alleen dat de app doet wat hier staat, niet dat het medisch juist is.
 
-## 8. Bronnen
+## 9. Bronnen
 
 Thuisarts.nl (NHG), gelezen op 29 december 2026. Tussen haakjes de "aangepast op"-datum.
 
@@ -199,6 +222,8 @@ Thuisarts.nl (NHG), gelezen op 29 december 2026. Tussen haakjes de "aangepast op
 - Hoe herken ik een zonnesteek (14 dec 2026), https://www.thuisarts.nl/zonnesteek/hoe-herken-ik-zonnesteek
 - Wat kan ik doen bij warm weer (25 jun 2026), https://www.thuisarts.nl/omgaan-met-warm-weer/wat-kan-ik-doen-bij-warm-weer
 - Ik heb koorts (2 nov 2026), https://www.thuisarts.nl/koorts/ik-heb-koorts
+- Spoed: wie bel je (geen datum op de pagina), https://www.thuisarts.nl/spoed-wie-bel-je
+- Ik heb astma en voel me erg benauwd (28 jul 2026), https://www.thuisarts.nl/astma-bij-volwassenen/ik-heb-astma-en-voel-me-erg-benauwd-wat-moet-ik-doen
 - Ik heb scheenbeenklachten (7 jul 2026), https://www.thuisarts.nl/scheenbeenklachten/ik-heb-scheenbeenklachten
 - Kleine breuk in scheenbeen of kuitbeen door sporten of werken (5 nov 2024), https://www.thuisarts.nl/pijn-in-onderbeen-bij-sporten-of-werken/ik-heb-kleine-breuk-in-mijn-scheenbeen-of-kuitbeen-door
 
@@ -207,9 +232,9 @@ Overig:
 - Pringels e.a., BJSM 2025, doi 10.1136/bjsports-2024-109138. Alleen de samenvatting gelezen.
 - CDC/NIOSH, Signs and symptoms of rhabdomyolysis, https://www.cdc.gov/niosh/rhabdo/signs-symptoms. Alleen via een zoekresultaat gezien.
 
-## 9. Oordeel
+## 10. Oordeel
 
-Dit oordeel geldt alleen voor **versie 4.74.4** van deze regels, zoals in dit document beschreven.
+Dit oordeel geldt alleen voor **versie 4.74.5** van deze regels, zoals in dit document beschreven.
 
 - [ ] De regels kunnen zo aan.
 - [ ] De regels kunnen aan na de aanpassingen die ik hierboven heb aangegeven.

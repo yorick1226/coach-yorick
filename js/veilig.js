@@ -18,6 +18,7 @@ const VEILIG = (() => {
   const SIG = {
     /* v4.74.4: getoetst aan Thuisarts (NHG), gelezen op 29 december 2026. bron = pagina en "aangepast op"-datum; zonder bron = appregel.
        soort: 'alarm' = medisch alarmsignaal volgens die bron; 'appregel' = conservatieve keuze van de app; 'voorstel' = geen Nederlandse bron gevonden. */
+    levens: {t: 'Levensgevaar: iemand is bewusteloos of reageert bijna niet, ademt bijna niet meer of is zo benauwd dat ademen bijna niet lukt, of de huid wordt blauw-paars', zorg: '112', globaal: true, soort: 'alarm', extra: 'Bel 112, of laat iemand anders bellen. Bij twijfel over levensgevaar ook 112.', bron: 'Thuisarts, Spoed: wie bel je; Astma: erg benauwd (28 jul 2026); Zonnesteek (14 dec 2026)'},
     borst: {t: 'Nu pijn of een zware druk op je borst die niet weggaat als je rustig zit', zorg: '112', globaal: true, soort: 'alarm', bron: 'Thuisarts, Pijn op de borst (16 nov 2026)'},
     adem: {t: 'Je ademt opeens snel of moeilijk, of ademen doet pijn', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Pijn op de borst (16 nov 2026); Longembolie (20 jul 2026)'},
     flauw: {t: 'Flauwgevallen tijdens het sporten, of langer dan 3 minuten bewusteloos geweest', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Flauwvallen (28 jul 2026)'},
@@ -30,7 +31,7 @@ const VEILIG = (() => {
     gewricht: {t: 'Veel pijn in een gewricht en je voelt je ziek of hebt koorts', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Bacteriële gewrichtsontsteking (22 jun 2023)'},
     hoofd: {t: 'Na een val of klap op je hoofd: even bewusteloos geweest, steeds overgeven, dubbel zien of niet goed praten, of hoofdpijn die steeds erger wordt', zorg: 'hap', globaal: true, soort: 'alarm', extra: 'Bewusteloos of een aanval na de klap: iemand anders belt 112.', bron: 'Thuisarts, Val of klap op je hoofd (17 feb 2025)'},
     hitte: {t: 'Na inspanning in de warmte: in de war, steeds overgeven, of bijna niet reageren', zorg: '112', globaal: true, soort: 'alarm', bron: 'Thuisarts, Zonnesteek (14 dec 2026); Warm weer (25 jun 2026) noemt bij verwardheid de huisarts'},
-    spier: {t: 'Na zware inspanning: hele donkere urine en ongewoon hevige spierpijn of zwakte', zorg: 'hap', globaal: true, soort: 'voorstel', bron: 'geen Thuisarts-pagina gevonden'},
+    spier: {t: 'Na zware inspanning: hele donkere (cola- of theekleurige) urine, of spierpijn, zwakte of zwelling die veel erger is dan je van die inspanning verwacht', zorg: 'hap', globaal: true, soort: 'voorstel', bron: 'geen Thuisarts-pagina gevonden; CDC/NIOSH Rhabdomyolysis signs and symptoms (alleen via zoekresultaat gezien)'},
     ziek: {t: 'Koorts of griepachtig ziek', zorg: null, globaal: true, soort: 'appregel', uitleg: 'Bij koorts geen training en geen extra routine.', bron: 'appregel; Thuisarts Koorts (2 nov 2026) voor wanneer je belt'},
     bot: {t: 'Nieuwe, plaatselijke pijn op een bot (scheen, voet, heup of lies) die erger wordt bij lopen of springen, of ook in rust', zorg: 'regulier', globaal: false, soort: 'alarm', bron: 'Thuisarts, Scheenbeenklachten (7 jul 2026); Kleine breuk in scheen- of kuitbeen (5 nov 2024)'},
     neuro: {t: 'Nieuwe of toenemende tintelingen, uitstraling of een doof gevoel', zorg: 'regulier', globaal: false, soort: 'appregel', bron: 'appregel'},

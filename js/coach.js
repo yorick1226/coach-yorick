@@ -60,7 +60,8 @@ function briefRules(s, d, k){ const r = []; const lt = lthrOf(); const isT = d==
   const vd = isT && typeof veiligDag === 'function' ? veiligDag() : null, va = !!(vd && vd.alarm.length);   /* v4.74.2 K5: alleen met de vlag veilig2 aan */
   r.push(['Pijn die tijdens de sessie erger wordt'+(isT && pains.length ? ' (vandaag '+pains.map(([l,v]) => l+' '+v).join(', ')+')' : ''), 'Stoppen of omzetten naar fietsen; geen pijn wegtrainen', hit(isT && pains.length)]);
   const al = altOptions(s); if(al.length && QUALK.includes(k)) r.push(['Geen tijd of geen heuvel/loopband', al[0], '']);
-  return (va ? [['Open alarmsignaal (zie Meer, open meldingen)', 'Niet trainen; volg het zorgadvies bij je melding', hit(true)]] : []).concat((s.ifthen||[]).map(x => [x[0], x[1], '']), r).slice(0, 5); }   /* K5: alarm altijd bovenaan, valt nooit weg door slice */
+  const vg = !va && vd && vd.gebieden.length ? [['Open melding voor '+vd.gebieden.join(', '), 'Dat gebied niet belasten; twijfel je of deze sessie dat doet, sla dat deel over', hit(true)]] : [];   /* v4.74.5 */
+  return (va ? [['Open alarmsignaal (zie Meer, open meldingen)', 'Niet trainen; volg het zorgadvies bij je melding', hit(true)]] : vg).concat((s.ifthen||[]).map(x => [x[0], x[1], '']), r).slice(0, 5); }   /* K5: alarm altijd bovenaan, valt nooit weg door slice */
 function rBrief(){ const f = sessById(ui.sid);
   if(f && v6On()) return v6Session(f);
   $('htitle').textContent = 'Training vooraf';

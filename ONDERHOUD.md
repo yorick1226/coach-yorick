@@ -306,6 +306,11 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - Niveaus gewijzigd: trombose noemt geen 112 meer, verzwikken van direct naar vandaag, hoofdletsel volgens de Thuisarts-criteria.
     - Nieuwe tests: meerdere alarmen, hervatten na een zorgverlener, readiness 99 overrulet niet, elke bron aanwezig.
     - Netwerk: de omgeving coach-yorick staat nu thuisarts.nl, richtlijnen.nhg.org, jospt.org en bjsm.bmj.com toe. De laatste twee weigeren automatische toegang.
+  - v4.74.5 (cache `coach-v152`):
+    - Nieuw signaal `levens` (112): bewusteloos, bijna niet ademen, blauw-paarse huid. Bron: Thuisarts.
+    - Signaal 13 met "of" in plaats van "en".
+    - Bij een gebiedsblokkade zegt de ochtendcheck niet meer kaal "zoals geschreven", en Coach noemt het gebied bij elke sessie. Dit lost een tegenstrijdigheid op en beslist V1 niet.
+    - De sportmedische vragen staan in het reviewdocument §7.
   - Nog open: O1 (nu V1 in het reviewdocument): past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.

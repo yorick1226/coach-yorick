@@ -1,7 +1,7 @@
 'use strict';
 /* ==== VASTE AFSPRAKEN — zie ONDERHOUD.md. NOOIT WIJZIGEN: KEY, oefeningcodes, bestaande QSETS-versies. ==== */
 const KEY = 'yorick-coach';
-const APP_VERSION = '4.74.4';
+const APP_VERSION = '4.74.5';
 const SCHEMA = 2;
 
 /* Check-in vragen per versie. Een bestaande versie NOOIT aanpassen; voeg een nieuwe versie toe. */
@@ -653,6 +653,7 @@ function advice(d){
     oranje:'Plan uitvoeren, maar kwaliteit op de onderkant van de tempo’s en RPE max. 1 lager. Voelt de warming-up zwaar: kwaliteit vervangen door easy.',
     rood:'Kwaliteit vandaag schrappen: 30–45 min easy (fiets/zwem) of rust. Bij pijn ≥ 4: niet belasten op die plek en melden in de notitie.'}[lvl];
   if(vAlarm) return {lvl, txt:'Niet trainen. Volg het zorgadvies bij je melding'+(vd.zorg ? ' ('+VEILIG.ZORG[vd.zorg].n.toLowerCase()+')' : '')+'.', why, basis};
+  if(vGeb.length) return {lvl, txt: txt+' Behalve: open melding voor '+vGeb.join(', ')+'. Belast dat gebied niet, ook niet in je training; twijfel je, sla dat deel over.', why, basis};   /* v4.74.5: geen "zoals geschreven" naast een gebiedsblokkade */
   return {lvl, txt, why, basis};
 }
 
