@@ -34,7 +34,7 @@ Elke regel heeft een soort:
 **Wat ik wel en niet heb gelezen:**
 - Thuisarts: de volledige pagina's gelezen.
 - NHG-Standaarden: niet afzonderlijk gelezen. Thuisarts zegt dat de teksten met die standaarden zijn gemaakt.
-- JOSPT en BJSM: alleen de samenvatting. Zie §3.
+- JOSPT 2024 en Pringels 2025: volledig gelezen (pdf's van Yorick). Zie §3.
 
 **Zorgniveaus in de app:**
 - **112:** direct 112.
@@ -102,24 +102,55 @@ Ik vink een signaal zelf aan. De app stopt dan alle trainingen en oefeningen en 
 
 ## 3. Achillespees
 
-| # | Regel | Soort | ✓ / ✗ / opmerking |
-|---|---|---|---|
-| A1 | Klacht bij de hiel (aanhechting), plek onbekend of acuut: geen kuitrek, geen diepe of gewogen enkelbuiging, geen heel-drops en geen sprongen | O (Pringels) en A | |
-| A2 | Klacht in het midden van de pees zonder afgesproken grenzen: zoals A1 | A | |
-| A3 | Klacht in het midden met afgesproken grenzen: volgens de behandelaar | O (JOSPT) | |
-| A4 | Geen eigen revalidatieschema; de app verwijst naar een behandelaar | A | |
-| A5 | Bij een nieuwe of onbekende achillesklacht ook geen rustig inlopen en geen loopscholing in de warming-up (bewust streng) | A | |
+Beide publicaties zijn op 29 december 2026 volledig gelezen, inclusief tabellen, bijlagen en de beslisboom. Yorick leverde de pdf's aan.
 
-**De twee publicaties:**
-- **JOSPT 2024** (Midportion Achilles tendinopathy CPG, revisie 2024; doi 10.2519/jospt.2024.0302).
-  - Toepassingsgebied: alleen klachten in het midden van de pees (midportion), niet bij de aanhechting.
-  - Inhoud: behandelrichtlijn voor clinici, met uitleg en belasten als kern.
-  - Beperking: geen regel voor een app.
-- **Pringels e.a. 2025** (BJSM 59(9):640–650; doi 10.1136/bjsports-2024-109138).
-  - Toepassingsgebied: chronische insertionele klachten (langer dan 3 maanden) bij 42 sporters.
-  - Bevinding: een programma met minder compressie (geen diepe dorsiflexie, geen kuitrek) deed het beter.
-  - Beperking: klein onderzoek, alleen chronische klachten, niet over te zetten op acute klachten.
-- **Wat ik niet heb kunnen doen:** de volledige teksten lezen. Beide uitgevers weigeren automatische toegang. Wat hier staat, komt uit de samenvattingen.
+| # | Regel | Soort, en wat de publicaties erover zeggen | ✓ / ✗ / opmerking |
+|---|---|---|---|
+| A1a | Klacht bij de hiel (aanhechting): geen kuitrek, geen diepe of gewogen enkelbuiging, geen heel-drops en geen sprongen | **O (Pringels).** Klopt met de onderdelen van de groep met weinig compressie: beperkte dorsiflexie, geen kuitrek en hakverhoging. In beide groepen werd peesbelastende sport pas in de laatste fase hervat. Beperking: daar werd wel actief belast onder wekelijkse begeleiding; de app laat alleen weg. | |
+| A1b | Plek onbekend of acuut: zoals A1a | **A.** Geen van beide publicaties gaat over acute klachten of klachten met een onbekende plek. Wel past het bij de JOSPT-beslisboom: eerst medische screening en een differentiaaldiagnose. Die noemt onder meer een gedeeltelijke peesruptuur en een stressfractuur van hielbeen of scheenbeen. | |
+| A2 | Klacht in het midden van de pees zonder afgesproken grenzen: zoals A1 | **A, strenger dan de richtlijn.** JOSPT: volledige rust is niet nodig en je gaat door binnen je pijngrens (graad B). Rekken mag bij een beperkte enkelbuiging (graad C). De app blokkeert toch, omdat hij de plek, de prikkelbaarheid en een ruptuur niet kan beoordelen. **Zie vraag 7.** | |
+| A3 | Klacht in het midden met afgesproken grenzen: volgens de behandelaar | **O (JOSPT).** Belasten "zo hoog als verdragen" is de eerste keus (graad A), minstens 3 keer per week (graad E). | |
+| A4 | Geen eigen revalidatieschema; de app verwijst naar een behandelaar | **A.** Beide publicaties beschrijven een behandeling die een behandelaar op maat maakt en bijstuurt. | |
+| A5 | Bij een nieuwe of onbekende achillesklacht ook geen rustig inlopen en geen loopscholing in de warming-up | **A, strenger dan de richtlijn** voor klachten in het midden (zie A2). Bij een klacht aan de aanhechting past het bij Pringels: geen peesbelastende sport in de eerste drie fasen. **Zie vraag 7.** | |
+
+**JOSPT 2024.** Chimenti e.a., J Orthop Sports Phys Ther 2024;54(12):CPG1–CPG32, doi 10.2519/jospt.2024.0302.
+- **Toepassingsgebied:**
+  - alleen klachten in het midden van de pees (2–6 cm boven de aanhechting), geen insertionele klachten;
+  - voor insertionele klachten verwijst de richtlijn naar de Nederlandse multidisciplinaire richtlijn (de Vos e.a., BJSM 2021);
+  - alleen fysiotherapeutische behandeling; medicijnen, operatie en shockwave vallen erbuiten;
+  - mensen "zonder vermoede kwetsbaarheid van de pees".
+- **Onderbouwing:** een systematische review van onderzoek van november 2017 tot maart 2024. Bij elke aanbeveling staat een graad, van A (sterk bewijs) tot F (mening van experts).
+- **Beperkingen:**
+  - het onderzoek gaat vooral over klachten van langer dan 3 maanden bij actieve mensen; voor acute klachten is het "beperkt" te generaliseren;
+  - de richtlijn noemt geen pijngrens in cijfers, alleen "binnen je pijngrens";
+  - pijn meten op een schaal van 0–10 is een advies van experts (graad F).
+- **Klinische relevantie voor de app:**
+  - de richtlijn raadt volledige rust af;
+  - ze maakt onderscheid tussen hoge prikkelbaarheid (roodheid, warmte, zwelling, pijn bij gewoon lopen: lichte belasting) en lage prikkelbaarheid (pijn pas na springen of hardlopen: zware belasting).
+
+  De app kan die indeling niet zelf maken.
+
+**Pringels e.a. 2025.** Br J Sports Med 2025;59:640–650, doi 10.1136/bjsports-2024-109138.
+- **Toepassingsgebied:**
+  - een gerandomiseerd onderzoek bij 42 sporters (18–60 jaar, minstens 2 keer per week een loopsport) met chronische insertionele klachten van 3 maanden tot 3 jaar;
+  - de diagnose was bevestigd met onderzoek en echo;
+  - uitgesloten: klachten in het midden van de pees en een eerdere ruptuur.
+- **Onderbouwing:**
+  - na 12 weken scoorde de groep met weinig compressie 12,9 punten beter op de VISA-A (95%-BI 6,2–19,6);
+  - na 24 weken 10,4 punten beter (95%-BI 3,7–17,1);
+  - het verschil dat klinisch telt, is 10 punten.
+- **Beperkingen:**
+  - klein onderzoek;
+  - de deelnemers wisten in welke groep ze zaten;
+  - de onderdelen (minder dorsiflexie, geen rek, hakverhoging, uitleg) zijn niet los onderzocht;
+  - de ondergrens van de betrouwbaarheidsintervallen ligt onder het verschil dat klinisch telt;
+  - de resultaten gelden niet voor acute of prikkelbare klachten, of voor mensen die niet sporten;
+  - beide programma's werden wekelijks begeleid door een fysiotherapeut.
+- **Klinische relevantie voor de app:**
+  - het steunt A1a;
+  - de doorgroeiregel in het onderzoek was: pijn onder de 5/10 tijdens de oefening, een uur erna en de volgende ochtend, geen toename van week tot week, en minstens 2 weken per fase. Dat lijkt op P5 en P6, maar het is een regel binnen een begeleid programma, geen gevalideerde grens voor een app.
+
+**Niet gelezen:** de Nederlandse multidisciplinaire richtlijn achillespeestendinopathie (de Vos e.a., Br J Sports Med 2021;55:1125–1134), waar beide publicaties naar verwijzen. Die past waarschijnlijk het best bij een Nederlandse beoordelaar.
 
 ## 4. Rug, zenuw en comfort
 
@@ -185,7 +216,7 @@ Dit zijn de vragen die na deze versie nog openstaan. De rest van de regels is vo
 4. **Signaal 6 (beroerte):** is 112 de juiste keuze, waar Thuisarts ook de huisarts noemt?
 5. **Signaal 12 (hitte):** 112 of direct de huisarts? Twee Thuisarts-pagina's verschillen hierin.
 6. **Signaal L:** zijn de 112-criteria, die deels van de astmapagina komen, algemeen bruikbaar?
-7. **Achillespees (A1–A5):** past de indeling naar plek (aanhechting, midden of onbekend) bij hoe u een nieuwe klacht bij een hardloper zou beoordelen? En is A5 (ook geen rustig inlopen) niet te streng?
+7. **Achillespees (A1–A5):** past de indeling naar plek (aanhechting, midden of onbekend) bij hoe u een nieuwe klacht bij een hardloper zou beoordelen? A2 en A5 zijn strenger dan JOSPT, dat volledige rust afraadt bij klachten in het midden van de pees. Is dat terecht zolang de app de plek en de prikkelbaarheid niet kent, of moet de app bij een bekende, rustige klacht in het midden van de pees licht belasten toestaan?
 8. **Pijngrenzen 3 en 5 (P3–P5):** zijn dit redelijke uitgangspunten voor een app, of liever een andere grens?
 9. **Hervatten:** wat moet ik vastleggen na uw beoordeling (bijvoorbeeld "rustig opbouwen, maximaal 3/10 tijdens en de ochtend erna")?
 
@@ -228,8 +259,9 @@ Thuisarts.nl (NHG), gelezen op 29 december 2026. Tussen haakjes de "aangepast op
 - Kleine breuk in scheenbeen of kuitbeen door sporten of werken (5 nov 2024), https://www.thuisarts.nl/pijn-in-onderbeen-bij-sporten-of-werken/ik-heb-kleine-breuk-in-mijn-scheenbeen-of-kuitbeen-door
 
 Overig:
-- JOSPT 2024, doi 10.2519/jospt.2024.0302. Alleen de samenvatting gelezen.
-- Pringels e.a., BJSM 2025, doi 10.1136/bjsports-2024-109138. Alleen de samenvatting gelezen.
+- Chimenti e.a., Achilles pain, stiffness, and muscle power deficits: midportion Achilles tendinopathy revision – 2024. J Orthop Sports Phys Ther 2024;54(12):CPG1–CPG32, doi 10.2519/jospt.2024.0302. Volledig gelezen.
+- Pringels e.a., Effectiveness of reducing tendon compression in the rehabilitation of insertional Achilles tendinopathy: a randomised clinical trial. Br J Sports Med 2025;59:640–650, doi 10.1136/bjsports-2024-109138. Volledig gelezen.
+- de Vos e.a., Dutch multidisciplinary guideline on Achilles tendinopathy. Br J Sports Med 2021;55:1125–1134, doi 10.1136/bjsports-2020-103867. Niet gelezen; genoemd in beide publicaties.
 - CDC/NIOSH, Signs and symptoms of rhabdomyolysis, https://www.cdc.gov/niosh/rhabdo/signs-symptoms. Alleen via een zoekresultaat gezien.
 
 ## 10. Oordeel

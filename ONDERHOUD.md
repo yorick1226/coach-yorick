@@ -311,6 +311,7 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - Signaal 13 met "of" in plaats van "en".
     - Bij een gebiedsblokkade zegt de ochtendcheck niet meer kaal "zoals geschreven", en Coach noemt het gebied bij elke sessie. Dit lost een tegenstrijdigheid op en beslist V1 niet.
     - De sportmedische vragen staan in het reviewdocument §7.
+    - Na v4.74.5, alleen documentatie: JOSPT 2024 en Pringels 2025 volledig gelezen (pdf's van Yorick, niet in de repo). Reviewdocument §3 herzien: A1 gesplitst in A1a (O) en A1b (A); A2 en A5 als strenger dan JOSPT benoemd (vraag 7). Geen wijziging in de regels of de code.
   - Nog open: O1 (nu V1 in het reviewdocument): past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.
