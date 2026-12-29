@@ -104,3 +104,8 @@ test('v4.74.5: levensgevaar heeft een eigen 112-route; signaal 13 vraagt niet be
   const S = S0(); V.meld(S, {signalen: ['levens']}); const o = V.evalueer(S.veilig, RT); assert.equal(o.status, 'URGENT'); assert.equal(o.zorg, '112');
   assert.match(V.SIG.levens.t, /bewusteloos/); assert.match(V.SIG.levens.t, /benauwd/);
   assert.match(V.SIG.spier.t, /urine, of /); assert.doesNotMatch(V.SIG.spier.t, /urine en /); });
+test('v4.74.6: hartklachten bij inspanning (direct), beroerte en hoofd volgens Thuisarts aangevuld', () => {
+  const S = S0(); V.meld(S, {signalen: ['hart']}); const o = V.evalueer(S.veilig, RT); assert.equal(o.status, 'URGENT'); assert.equal(o.zorg, 'hap');
+  assert.match(V.SIG.hart.extra, /112/);
+  assert.match(V.SIG.beroerte.t, /zien of slikken/); assert.match(V.SIG.beroerte.t, /duizelig/);
+  assert.match(V.SIG.hoofd.t, /1 meter/); assert.match(V.SIG.hoofd.t, /bloedverdunners/); });

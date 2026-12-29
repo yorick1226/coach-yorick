@@ -312,6 +312,10 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - Bij een gebiedsblokkade zegt de ochtendcheck niet meer kaal "zoals geschreven", en Coach noemt het gebied bij elke sessie. Dit lost een tegenstrijdigheid op en beslist V1 niet.
     - De sportmedische vragen staan in het reviewdocument §7.
     - Na v4.74.5, alleen documentatie: JOSPT 2024 en Pringels 2025 volledig gelezen (pdf's van Yorick, niet in de repo). Reviewdocument §3 herzien: A1 gesplitst in A1a (O) en A1b (A); A2 en A5 als strenger dan JOSPT benoemd (vraag 7). Geen wijziging in de regels of de code.
+  - v4.74.6 (cache `coach-v153`), na een AI-review (geen medische beoordeling; niet in de repo omdat er een naam in staat):
+    - Nieuw signaal `hart` (direct de huisarts): hartklachten tijdens of vlak na het sporten. Bron: Thuisarts Hartkloppingen en Hartkramp.
+    - `beroerte` en `hoofd` aangevuld met de Thuisarts-criteria die ontbraken.
+    - V1 en V2 aangescherpt als voorstel; trombose met "of", compartimentsyndroom en hyponatriëmie als vraag voor de arts. Niet gebouwd.
   - Nog open: O1 (nu V1 in het reviewdocument): past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.
