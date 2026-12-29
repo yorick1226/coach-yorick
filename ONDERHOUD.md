@@ -300,7 +300,13 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - De stap blijft +10 s (max. +20 s), zoals goedgekeurd in B4b. Alleen jouw ja verandert het niveau.
     - Mobiliteitsgebied → lichaamsgebied: HEUP→heup, ENKEL→onderbeen, THOR→boven, ACHTER→heup en romp (productkeuze).
     - Vlag uit: de vraag is ongewijzigd.
-  - Nog open: O1: past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
+  - v4.74.4 (cache `coach-v151`), externe review van `REVIEW-ZORGVERLENER.md` verwerkt (29 december):
+    - Alarmsignalen getoetst aan Thuisarts (NHG). Elk signaal heeft in `SIG` nu `soort` (alarm, appregel of voorstel) en `bron`.
+    - Nieuwe signaalcodes: `adem` en `beroerte`.
+    - Niveaus gewijzigd: trombose noemt geen 112 meer, verzwikken van direct naar vandaag, hoofdletsel volgens de Thuisarts-criteria.
+    - Nieuwe tests: meerdere alarmen, hervatten na een zorgverlener, readiness 99 overrulet niet, elke bron aanwezig.
+    - Netwerk: de omgeving coach-yorick staat nu thuisarts.nl, richtlijnen.nhg.org, jospt.org en bjsm.bmj.com toe. De laatste twee weigeren automatische toegang.
+  - Nog open: O1 (nu V1 in het reviewdocument): past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.
   - **Nu** is alleen een kaal aantal (`10×`) een aantal herhalingen. Andere tekst gaat ongewijzigd naar de speler, die houdtijd, afstand en minuten zelf leest (`repsParse`). Tekst zonder telbare dosis wordt een aanwijzing zonder timer.

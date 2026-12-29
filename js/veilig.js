@@ -15,23 +15,26 @@ const VEILIG = (() => {
     hap: {n: 'Bel direct je huisarts', t: 'Bel nu je huisarts. Buiten kantoortijd: de huisartsenpost. Bij levensgevaar: 112.', r: 1},
     dag: {n: 'Vandaag nog beoordelen', t: 'Laat dit vandaag nog beoordelen: bel je huisarts, buiten kantoortijd de huisartsenpost.', r: 2},
     regulier: {n: 'Laat het beoordelen', t: 'Maak een afspraak bij je huisarts, sportarts of fysiotherapeut. Tot dan geen belasting voor dit gebied.', r: 3}};
-  /* soort: 'alarm' = medisch alarmsignaal (formulering nog door een zorgprofessional te toetsen); 'voorstel' = bron nog niet geverifieerd */
   const SIG = {
-    borst: {t: 'Nu pijn of druk op de borst, of ernstig benauwd', zorg: '112', globaal: true, soort: 'alarm'},
-    flauw: {t: 'Flauwgevallen tijdens of vlak na inspanning', zorg: 'hap', globaal: true, soort: 'alarm'},
-    trombose: {t: 'Onderbeen onverklaard dik, warm, rood of pijnlijk', zorg: 'hap', globaal: true, soort: 'alarm', extra: 'Ben je ook benauwd of heb je pijn bij het ademen: bel 112.', geenComfort: true},
-    cauda: {t: 'Sinds kort niet kunnen plassen of je ontlasting niet kunnen ophouden, of geen gevoel rond zitvlak of liezen', zorg: 'hap', globaal: true, soort: 'alarm'},
-    kracht: {t: 'Plotseling minder kracht in een been of voet', zorg: 'hap', globaal: true, soort: 'alarm'},
-    achilles: {t: 'Een knap of trap gevoeld achter de enkel, of plots niet meer kunnen afzetten of op je tenen staan', zorg: 'dag', globaal: true, soort: 'alarm'},
-    trauma: {t: 'Gevallen of verdraaid en nu niet kunnen steunen, iets staat scheef of wordt snel dik', zorg: 'hap', globaal: true, soort: 'alarm'},
-    gewricht: {t: 'Een heet, dik gewricht en koorts of je ziek voelen', zorg: 'hap', globaal: true, soort: 'alarm'},
-    hoofd: {t: 'Na een val of ongeluk op je hoofd: hoofdpijn, misselijk, suf of verward', zorg: 'hap', globaal: true, soort: 'voorstel'},
-    hitte: {t: 'Na inspanning in de warmte: verward, flauw of niet goed aanspreekbaar', zorg: '112', globaal: true, soort: 'voorstel'},
-    spier: {t: 'Na zware inspanning: hele donkere urine en ongewoon hevige spierpijn of zwakte', zorg: 'hap', globaal: true, soort: 'voorstel'},
-    ziek: {t: 'Koorts of griepachtig ziek', zorg: null, globaal: true, soort: 'product', uitleg: 'Bij koorts geen training en geen extra routine.'},
-    bot: {t: 'Nieuwe, plaatselijke pijn op een bot (scheen, voet, heup of lies) die erger wordt bij lopen of springen', zorg: 'regulier', globaal: false, soort: 'alarm'},
-    neuro: {t: 'Nieuwe of toenemende tintelingen, uitstraling of een doof gevoel', zorg: 'regulier', globaal: false, soort: 'alarm'},
-    nacht: {t: 'Pijn in rust of \u2019s nachts die aanhoudt', zorg: 'regulier', globaal: false, soort: 'alarm'}};
+    /* v4.74.4: getoetst aan Thuisarts (NHG), gelezen op 29 december 2026. bron = pagina en "aangepast op"-datum; zonder bron = appregel.
+       soort: 'alarm' = medisch alarmsignaal volgens die bron; 'appregel' = conservatieve keuze van de app; 'voorstel' = geen Nederlandse bron gevonden. */
+    borst: {t: 'Nu pijn of een zware druk op je borst die niet weggaat als je rustig zit', zorg: '112', globaal: true, soort: 'alarm', bron: 'Thuisarts, Pijn op de borst (16 nov 2026)'},
+    adem: {t: 'Je ademt opeens snel of moeilijk, of ademen doet pijn', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Pijn op de borst (16 nov 2026); Longembolie (20 jul 2026)'},
+    flauw: {t: 'Flauwgevallen tijdens het sporten, of langer dan 3 minuten bewusteloos geweest', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Flauwvallen (28 jul 2026)'},
+    trombose: {t: 'Je kuit is dik, glanst, doet pijn en is warmer dan normaal', zorg: 'hap', globaal: true, soort: 'alarm', extra: 'Ademen gaat ook moeilijker of doet pijn? Zeg dat meteen als je belt: dit kan een bloedprop in een long zijn.', geenComfort: true, bron: 'Thuisarts, Trombosebeen (6 jul 2026); Longembolie (20 jul 2026)'},
+    cauda: {t: 'Je kunt niet meer plassen terwijl je moet, je kunt je plas of poep niet ophouden, of je hebt een doof gevoel rond je anus of geslachtsdelen', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Pijn in je onderrug (15 jun 2026); Rug-hernia (24 dec 2026)'},
+    beroerte: {t: 'Opeens een scheve mond, niet goed kunnen praten, of een arm of been minder goed kunnen gebruiken (ook als het weer overgaat)', zorg: '112', globaal: true, soort: 'alarm', extra: 'Schrijf op hoe laat het begon.', bron: 'Thuisarts, Beroerte herkennen (1 dec 2026); Verlamde arm of been'},
+    kracht: {t: 'Rugpijn of uitstralende pijn en opeens minder kracht in je been: op je tenen of hakken staan lukt niet', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Rug-hernia (24 dec 2026)'},
+    achilles: {t: 'Iets voelen knappen in je achillespees, plotselinge pijn bij één stap, een kuiltje in de pees, of niet meer op je tenen kunnen staan', zorg: 'dag', globaal: true, soort: 'alarm', bron: 'Thuisarts, Achillespees-blessure (25 mrt 2026)'},
+    trauma: {t: 'Gevallen of verdraaid en nu niet op je voet kunnen staan, of geen 4 stappen kunnen zetten zonder hulp', zorg: 'dag', globaal: true, soort: 'alarm', bron: 'Thuisarts, Verzwikte enkel (4 jun 2026)'},
+    gewricht: {t: 'Veel pijn in een gewricht en je voelt je ziek of hebt koorts', zorg: 'hap', globaal: true, soort: 'alarm', bron: 'Thuisarts, Bacteriële gewrichtsontsteking (22 jun 2023)'},
+    hoofd: {t: 'Na een val of klap op je hoofd: even bewusteloos geweest, steeds overgeven, dubbel zien of niet goed praten, of hoofdpijn die steeds erger wordt', zorg: 'hap', globaal: true, soort: 'alarm', extra: 'Bewusteloos of een aanval na de klap: iemand anders belt 112.', bron: 'Thuisarts, Val of klap op je hoofd (17 feb 2025)'},
+    hitte: {t: 'Na inspanning in de warmte: in de war, steeds overgeven, of bijna niet reageren', zorg: '112', globaal: true, soort: 'alarm', bron: 'Thuisarts, Zonnesteek (14 dec 2026); Warm weer (25 jun 2026) noemt bij verwardheid de huisarts'},
+    spier: {t: 'Na zware inspanning: hele donkere urine en ongewoon hevige spierpijn of zwakte', zorg: 'hap', globaal: true, soort: 'voorstel', bron: 'geen Thuisarts-pagina gevonden'},
+    ziek: {t: 'Koorts of griepachtig ziek', zorg: null, globaal: true, soort: 'appregel', uitleg: 'Bij koorts geen training en geen extra routine.', bron: 'appregel; Thuisarts Koorts (2 nov 2026) voor wanneer je belt'},
+    bot: {t: 'Nieuwe, plaatselijke pijn op een bot (scheen, voet, heup of lies) die erger wordt bij lopen of springen, of ook in rust', zorg: 'regulier', globaal: false, soort: 'alarm', bron: 'Thuisarts, Scheenbeenklachten (7 jul 2026); Kleine breuk in scheen- of kuitbeen (5 nov 2024)'},
+    neuro: {t: 'Nieuwe of toenemende tintelingen, uitstraling of een doof gevoel', zorg: 'regulier', globaal: false, soort: 'appregel', bron: 'appregel'},
+    nacht: {t: 'Pijn in rust of \u2019s nachts die aanhoudt', zorg: 'regulier', globaal: false, soort: 'appregel', bron: 'appregel'}};
   /* plek uit de pijnkaart → gebied (zelfde indeling als VW.gebieden) */
   const PLEK = {'Kuit L': 'onderbeen', 'Kuit R': 'onderbeen', 'Scheen L': 'onderbeen', 'Scheen R': 'onderbeen', 'Achilles/hiel L': 'onderbeen', 'Achilles/hiel R': 'onderbeen',
     'Knie L': 'knie', 'Knie R': 'knie', 'Heup/lies': 'heup', 'Onderrug': 'romp', 'Voet': 'onderbeen', 'Schouder': 'boven'};

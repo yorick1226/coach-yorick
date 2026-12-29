@@ -1195,6 +1195,16 @@ def veilig_checks(b, srv, cur, FIXED, label):
     ok("data-rtstart" not in r1 and "Open meldingen" in r1 and "5/10" in r1, f"{label}: K4 nieuwe rugklacht 5/10: rugkaart zonder startknop, met reden; schaal /10")
     pg.evaluate("S.settings.veilig2 = false"); ok("data-rtstart" in pg.evaluate("v6RugCard(today())"), f"{label}: K4 vlag uit: rugkaart met startknop")
     pg.evaluate("S.veilig = VEILIG.leeg(); setPains(today(), {}); save()")
+    # v4.74.4 (externe review, punten 7 en 10): niets overrulet een alarm; hervatten pas na een zorgverlener
+    pg.evaluate("rpClose(); S.settings.veilig2 = true; S.veilig = VEILIG.leeg(); setPains(today(), {}); S.daily[today()] = Object.assign(S.daily[today()] || {}, {rd: 99, sl: 99, legs: 5, pain: 0}); VEILIG.meld(S, {signalen: ['trombose']}); save()")
+    a3 = pg.evaluate("advice(today())"); g3 = pg.evaluate("veiligPoort(rtDef('AVOND', today()), 'test')"); pg.evaluate("vlgDicht()")
+    ok(a3["lvl"] == "rood" and a3["txt"].startswith("Niet trainen") and g3 is False, f"{label}: review 7: readiness 99, slaap 99, benen 5: alarm blijft leidend in ochtendcheck en poort")
+    r3 = pg.evaluate("VEILIG.herbeoordeel(S, S.veilig.blok[0].id, {door: 'zelf', tekst: 'gaat beter'})")
+    ok(r3["ok"] is False and pg.evaluate("advice(today()).lvl") == "rood", f"{label}: review 10: zelf sluiten kan niet; dag blijft rood")
+    r4 = pg.evaluate("(() => { const r = VEILIG.herbeoordeel(S, S.veilig.blok[0].id, {door: 'zorgverlener', tekst: 'huisarts: geen trombose'}); save(); return r })()")
+    pg.reload(); pg.wait_for_selector("#tabs")
+    ok(r4["ok"] and pg.evaluate("advice(today()).lvl") != "rood" and pg.evaluate("veiligPoort(rtDef('AVOND', today()), 'test')") is True and pg.evaluate("S.veilig.blok[0].herb[0].door") == "zorgverlener", f"{label}: review 10: na beoordeling door een zorgverlener (ook na herladen) mag trainen en de routine weer; vastgelegd wie")
+    pg.evaluate("S.settings.veilig2 = true; S.veilig = VEILIG.leeg(); save()")
     # v4.74.3: progressie (F1) gekoppeld aan de vraag na 6 keer (B4b)
     def prog(vlag, meld=None, klik=()):
         pg.evaluate("rpClose(); S.settings.veilig2 = "+("true" if vlag else "false")+"; S.veilig = VEILIG.leeg(); S.mobLvl = {ENKEL: {l: 0, n: 0, h: []}}; window.mobVraag = () => true"+(("; VEILIG.meld(S, "+meld+")") if meld else ""))

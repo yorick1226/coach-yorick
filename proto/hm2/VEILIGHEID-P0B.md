@@ -54,7 +54,10 @@ Het zijn bekende alarmsignalen, maar ik heb er in deze sessie geen Nederlandse b
 | A6 | Onderscheid tussen: <ul><li>acuut alarm (`SIG` met `globaal`);</li><li>gebiedsbeperking (`SIG` zonder `globaal`, of een melding);</li><li>ontbrekende info (NEED_INFO);</li><li>bekende klacht met behandelbeleid (`grenzen`).</li></ul> | product | `SIG`, `meld` | I3–I5 | getest |
 | A7 | Readiness, Oura, Strava, het plan en progressie zijn geen invoer van de poort, dus ze kunnen een alarm niet overrulen. | product | de signatuur van `evalueer` | node "overrulen kan niet" | getest |
 
-### B. Alarmsignalen (`SIG` in `js/veilig.js`)
+### B. Alarmsignalen
+
+> **Bijgewerkt in v4.74.4 (29 december 2026), na een externe review.** De tabel hieronder is de oude versie. De geldende tekst, het zorgniveau en de bron per signaal staan in `REVIEW-ZORGVERLENER.md` §1 en in `SIG` in `js/veilig.js`. Die twee zijn dezelfde bron.
+ (`SIG` in `js/veilig.js`)
 
 **Zorgniveaus:**
 - **112:** direct levensgevaar;

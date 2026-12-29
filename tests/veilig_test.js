@@ -12,9 +12,9 @@ test('I1: ernstig actueel alarmsignaal → URGENT met 112, alles geblokkeerd', (
 test('I2: meerdere signalen → het dringendste zorgniveau wint', () => {
   const S = S0(); V.meld(S, {signalen: ['achilles', 'trombose', 'hitte']}); const o = V.evalueer(S.veilig, RT);
   assert.equal(o.zorg, '112'); assert.equal(o.redenen.length, 3); });
-test('B3: trombose blokkeert ook foamrollen, en noemt 112 bij benauwdheid', () => {
+test('B3: trombose blokkeert ook foamrollen, en wijst op een bloedprop in de long bij ademklachten (Thuisarts: direct huisarts)', () => {
   const S = S0(); V.meld(S, {signalen: ['trombose']}); const o = V.evalueer(S.veilig, RT);
-  assert.equal(stap(o, 'Foamroller kuiten').s, 'BLOCK'); assert.match(o.redenen[0].extra, /112/); });
+  assert.equal(stap(o, 'Foamroller kuiten').s, 'BLOCK'); assert.equal(o.zorg, 'hap'); assert.match(o.redenen[0].extra, /long/); });
 test('I3: nieuwe klacht met score 1 → geen belaste stap in dat gebied, licht alleen aangepast', () => {
   const S = S0(); V.meld(S, {plek: 'Kuit L', score: 1, nieuw: true}); const o = V.evalueer(S.veilig, RT);
   assert.equal(stap(o, 'pogo').s, 'BLOCK'); assert.equal(stap(o, 'anklerock').s, 'MODIFY'); assert.equal(stap(o, 'openbook').s, 'OPTIONAL'); assert.equal(o.status, 'BLOCK_LOCAL'); });
@@ -77,3 +77,26 @@ test('K3: achillesklacht zonder grenzen telt als gebied; midden met grenzen niet
   assert.deepEqual(V.dag(S.veilig).gebieden, []);
   V.meld(S, {plek: 'Achilles/hiel R', gebied: 'onderbeen', score: 2, nieuw: true, achilles: 'onbekend'});
   assert.deepEqual(V.dag(S.veilig).gebieden, ['onderbeen']); });
+
+// v4.74.4: tests uit de externe review (punt 10) en de bronnen per signaal (punt 2)
+test('Bronnen: elk signaal heeft een soort en een bron; alarm zonder bron bestaat niet', () => {
+  for(const [k, s] of Object.entries(V.SIG)){ assert.ok(['alarm', 'appregel', 'voorstel'].includes(s.soort), k); assert.ok(s.bron, k); if(s.soort === 'alarm') assert.match(s.bron, /Thuisarts/, k); } });
+test('Neurologische uitval: beroerte-signaal is 112, krachtverlies met rugpijn is direct de huisarts', () => {
+  const S = S0(); V.meld(S, {signalen: ['beroerte']}); assert.equal(V.evalueer(S.veilig, RT).zorg, '112');
+  const S2 = S0(); V.meld(S2, {signalen: ['kracht']}); assert.equal(V.evalueer(S2.veilig, RT).zorg, 'hap'); });
+test('Meerdere alarmsignalen tegelijk plus een gebiedsblokkade: URGENT, dringendste zorg, alles stopt', () => {
+  const S = S0(); V.meld(S, {signalen: ['achilles', 'adem', 'hoofd']}); V.meld(S, {plek: 'Scheen L', gebied: 'onderbeen', signalen: ['bot']});
+  const o = V.evalueer(S.veilig, RT); assert.equal(o.status, 'URGENT'); assert.equal(o.zorg, 'hap'); assert.equal(o.redenen.length, 3); assert.ok(o.stappen.every(s => s.s === 'BLOCK'));
+  const d = V.dag(S.veilig); assert.equal(d.alarm.length, 3); assert.deepEqual(d.gebieden, ['onderbeen']); });
+test('Hervatting na medische beoordeling: zelf sluiten kan niet, na een zorgverlener wel; blokkade weg, routine mag weer', () => {
+  const S = S0(); V.meld(S, {signalen: ['trombose']}); const b = S.veilig.blok[0];
+  assert.equal(V.herbeoordeel(S, b.id, {door: 'zelf', tekst: 'voelt beter'}).ok, false); assert.equal(V.evalueer(S.veilig, RT).status, 'URGENT');
+  assert.equal(V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: ''}).ok, false);
+  const r = V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: 'echo goed, huisarts: rustig opbouwen'}); assert.ok(r.ok); assert.match(r.let, /geen medische vrijgave/);
+  assert.notEqual(V.evalueer(S.veilig, RT).status, 'URGENT'); assert.equal(V.dag(S.veilig).alarm.length, 0); assert.equal(b.herb[0].door, 'zorgverlener'); });
+test('Ontbrekende gegevens: klacht zonder score en zonder nieuw/bekend vraagt eerst; nooit als 0 behandeld', () => {
+  const S = S0(); V.meld(S, {plek: 'Kuit L', gebied: 'onderbeen'}); const o = V.evalueer(S.veilig, {items: [{k: 'pogo'}]});
+  assert.equal(o.status, 'NEED_INFO'); assert.ok(o.vraag.includes('score')); });
+test('Progressie: optionele appregel, nooit bij een open alarm, ook niet met alles ruim', () => {
+  const S = S0(); V.meld(S, {signalen: ['ziek']}); const p = V.progressie(S.veilig, {gebieden: ['heup'], vergelijkbaar: 6, reserve: 'ruim', ochtend: 'gelijk'});
+  assert.equal(p.mag, false); });
