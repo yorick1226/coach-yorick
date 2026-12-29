@@ -136,7 +136,7 @@ function factsBlock(start){ const L = []; const t = today(); const end = addDays
     L.push('- IJkmomenten: '+(L2.length ? L2.join(' | ') : 'geen meting in de laatste 4 weken')); }
   { const sg = loadSignals(weekByStart(start)); L.push('- Signalen (§5a) deze week: '+(sg.length ? sg.map(x => x.txt).join(' ') : 'geen')); }
   { const w = weekByStart(start), m = matchWeek(w); let nd = 0, oc = 0; for(let d = start; d <= upto; d = addDays(d,1)){ nd++; const y = dailyOf(d); if(y.rd!=null || y.sl!=null || y.legs!=null || y.pain!=null || y.pains) oc++; }
-    let done = 0, rpe = 0, noLog = 0; for(const it of weekItems(w)){ const s = it.s, d = S.done[s.id]||{}; if(['rest','mobility'].includes(s.t) || d.skip || !(d.d || m.by[s.id])) continue; done++; if(d.rpe) rpe++;
+    let done = 0, rpe = 0, noLog = 0; for(const it of weekItems(w)){ const s = it.s, d = S.done[s.id]||{}; if(CALM.includes(s.t) || d.skip || !(d.d || m.by[s.id])) continue; done++; if(d.rpe) rpe++;
       if(hasEx(s) && !S.sets.some(x => x.sid===s.id && !x.del)) noLog++; }
     L.push('- Datakwaliteit deze week: ochtendcheck '+oc+'/'+nd+' dagen · RPE bij '+rpe+'/'+done+' gedane sessies · krachtsessies zonder gelogde sets '+noLog+' · Strava bijgewerkt '+(STRAVA.updated ? fmtDay(STRAVA.updated) : 'onbekend')+' · hartslag '+(HRSTATE.st==='ok' ? 'leesbaar' : HRSTATE.st)); }
   return L; }
@@ -184,7 +184,7 @@ function weekText(start){
     if(nt) L.push('    Dagboek: '+nt.replace(/\s*\n+\s*/g, ' / '));
     for(const it of its){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id];
       const mark = st.skip ? '[–]' : st.d ? '[x]' : (a || (EXPORT_SIDS && EXPORT_SIDS.has(s.id))) ? '[S]' : st.alt || st.inst ? '[A]' : '[ ]';
-      L.push(mark+' '+s.title+(s.km?' (gepland '+fmtN(s.km)+' km)':'')+(it.date!==it.orig?' · verplaatst van '+fmtDay(it.orig):'')+(st.skip?' · niet uitgevoerd: '+st.skip:'')+(st.alt?' · ALTERNATIEF: '+st.alt:'')+(st.inst?' · ANDERS GEDAAN: '+instLine(st.inst):'')+(st.rpe?' · RPE '+st.rpe:'')+(st.min?' · '+st.min+' min':'')+(st.note?' · "'+st.note+'"':''));
+      L.push(mark+' '+s.title+(s.km?' (gepland '+fmtN(s.km)+' km)':'')+(it.date!==it.orig?' · verplaatst van '+fmtDay(it.orig):'')+(st.skip?' · niet uitgevoerd: '+st.skip+' (bewust overgeslagen)':'')+(st.miss?' · niet gedaan (bevestigd)':'')+(st.alt?' · ALTERNATIEF: '+st.alt:'')+(st.inst?' · ANDERS GEDAAN: '+instLine(st.inst):'')+(st.rpe?' · RPE '+st.rpe:'')+(st.min?' · '+st.min+' min':'')+(st.note?' · "'+st.note+'"':''));
       const efx = easyFlag(s, a), ivx = intervalEval(s, a); if(efx) L.push('    ⚠ '+efx); if(ivx) L.push('    Interval: '+ivx.txt);
       if(a){ L.push('    Strava: '+actLine(a)); if(a.laps) L.push('    Ronden: '+a.laps.map(l => l.m+'m '+fmtSec(l.sec)+(l.hr?'@'+l.hr:'')).join(', ')); }
       const sets = S.sets.filter(x => x.sid===s.id && !x.del).sort((a,b)=>a.ts-b.ts);
@@ -201,6 +201,7 @@ function weekText(start){
   if(w && w.days.length){ const st = weekStats(w); L.push(''); L.push('WEEKCIJFERS (gepland → gedaan)');
     L.push('Sessies '+st.sessPlan+' → '+st.sessDone+' · Lopen '+fmtN(st.runPlan)+' → '+fmtN(st.runDone)+' km · Hoogtemeters '+st.vertPlan+' → '+Math.round(st.vertDone)+' · Tijd '+fmtH(st.minPlan*60)+' → '+fmtH(st.secDone)+' · sRPE '+Math.round(st.load));
     L.push('Krachtsets per groep: '+(Object.entries(st.groups).map(([g,n])=>g+' '+n).join(', ')||'–'));
+    L.push('Krachtsets naar soort: '+setKindsLine(st.setKinds)+' (geschat telt niet mee in het doel)');   /* R3b */
     if(st.rd.length||st.sl.length) L.push('Oura gemiddeld: readiness '+(avg(st.rd)??'–')+', slaap '+(avg(st.sl)??'–')); }
   const ci = S.checkins[wid];
   L.push(''); if(ci){ L.push('CHECK-IN (vragenset v'+ci.qv+')'); for(const q of QSETS[ci.qv]){ let v = ci.a[q.k];
@@ -338,8 +339,10 @@ function rMeer(){
   h += '<textarea id="x_out" readonly style="margin-top:10px;min-height:120px" placeholder="Hier verschijnt de export."></textarea>';
   h += v6On() ? '<div class="small">Zonder sleutels en Sheet-URL.</div>' : '<div class="small">De back-upcode bevat geen sleutels en geen Sheet-URL. Op een nieuw toestel vul je die na herstel opnieuw in onder Instellingen.</div>';
   h += '<div class="small">Laatste back-up: '+(st.lastBackup?fmtDay(iso(new Date(st.lastBackup))):'nooit')+'</div></div>';
-  /* v4.63 (privacy fase 0): de agenda stond openbaar op de site en gaat niet meer mee in de uitrol. Een privé-route volgt. */
-  h += '<div class="card" id="ics_off"><h3>Agenda</h3><div class="mut">Het agenda-abonnement staat uit, omdat je schema daarmee openbaar online stond. Had je je al geabonneerd? Dan blijven de oude afspraken staan maar komen er geen nieuwe bij; je kunt het abonnement in je agenda-app verwijderen. Een afgeschermde agenda volgt later.</div></div>';
+  /* v4.75 (besluit Yorick 27 december 2026): het agenda-abonnement staat weer op de site, gebouwd bij de uitrol uit plan.json. */
+  h += '<div class="card" id="ics_card"><h3>Agenda</h3><div class="mut">Eén keer abonneren; je agenda werkt zichzelf bij. Een iPhone ververst periodiek, dus een nieuwe week kan een paar uur later verschijnen. Had je je al geabonneerd? Dan loopt dat abonnement gewoon weer door.</div>';
+  h += '<div class="row"><a class="btn pri" id="ics_sub" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+esc(base.replace(/^https?:/,'webcal:'))+'ics/all.ics">Abonneer op trainingsagenda</a></div>';
+  h += '<div class="small">Let op: de agenda is openbaar, net als je schema op de site. Iedereen met het adres kan hem lezen.</div></div>';
   h += '<div class="card"><h3>Herstellen</h3><div class="mut">Plak een back-upcode (begint met YC1:).</div><textarea id="r_in" style="margin-top:8px"></textarea>';
   h += '<div class="row"><button class="btn '+(ui.restoreArmed?'bad':'warn')+'" id="r_go">'+(ui.restoreArmed?'Bevestig: alles vervangen':'Herstel back-up')+'</button></div>';
   if(st.sheetUrl) h += '<div class="row"><button class="btn" id="r_sheet">'+(ui.sheetArmed?'Bevestig: vervangen door Sheet-data':'Herstel uit Google Sheet')+'</button></div>';
@@ -349,7 +352,7 @@ function rMeer(){
   h += '<div class="row"><button class="btn'+(v6On()?' pri':'')+'" id="s_look" aria-pressed="'+v6On()+'">Nieuw ontwerp: '+(v6On()?'aan':'uit')+'</button></div>'
     /* v4.70 (I5): de schakelaar is weg, herstel en mobiliteit is gewoon onderdeel van de app (laadt pas als je het opent). */
     + '<div class="row"><button class="btn" id="hm_open">Herstel en mobiliteit openen</button></div>'
-    + '<label class="f"><input type="checkbox" data-vlg="vlag"'+(S.settings.veilig2 ? ' checked' : '')+'> Nieuwe veiligheidsregels (test; nog niet professioneel beoordeeld)</label>'
+    + '<label class="f"><input type="checkbox" data-vlg="vlag"'+(S.settings.veilig2 ? ' checked' : '')+'> Veiligheidsregels: advies bij klachten, en bellen bij een alarmsignaal</label>'
     + (S.settings.veilig2 ? '<div class="row"><button class="btn" data-vlg="form">Klacht of alarmsignaal melden</button><button class="btn" data-vlg="lijst">Open meldingen</button></div>' : '')+'</div>';
   h += thrCard();
   h += '<div class="card"><h3>Instellingen</h3><div class="small">Leeg = waarde uit het plan. Een waarde die je hier invult, telt als door jou bevestigd.</div>';

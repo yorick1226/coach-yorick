@@ -6,6 +6,7 @@ const lthrOf = () => Number(setting('lthr')) || (PLAN.athlete||{}).lthr || 173;
 const tpOf = () => Number(setting('tpace')) || (PLAN.athlete||{}).tpace || 275;
 function sessKind(s){ const ti = s.title||'', all = ti+' '+(s.detail||'');
   if(s.t==='race') return 'race';
+  if(s.t==='walk') return 'herstel';   /* R3b: actief herstel */
   if(s.t==='run'){
     if(/heuvel|bergop|hill/i.test(ti)) return 'heuvel';
     if(/drempel|threshold|tempoblok/i.test(ti)) return 'drempel';
@@ -44,7 +45,7 @@ const KIND = {
   mobility:{l:'Mobiliteit', rpe:'1–2', why:'Bewegingsruimte in enkels, heupen en rug: soepeler lopen en minder klachten.', ok:'Gedaan, zonder forceren.', cues:[]}
 };
 const QUALK = ['drempel','interval','heuvel','fietskwal','hyrox','race'];
-const fill = (t, s) => t.replace('{ez}', easyHr()).replace('{lt}', lthrOf()).replace('{pace}', (() => { const p = planPace(s); return p ? fmtPace(p[0])+'–'+fmtPace(p[1])+'/km' : 'het doeltempo'; })());
+const fill = (t, s) => t.replace('{ez}', easyHr()).replace('{lt}', (sessHr(s) || {}).max || lthrOf()).replace('{pace}', (() => { const p = planPace(s); return p ? fmtPace(p[0])+'–'+fmtPace(p[1])+'/km' : 'het doeltempo'; })());
 function prevOfKind(s, date){ const k = sessKind(s); let best = null;
   for(const w of PLAN.weeks){ if(w.start > date) break; const m = matchWeek(w);
     for(const it of weekItems(w)) if(it.date < date && it.s.id!==s.id && sessKind(it.s)===k && (m.by[it.s.id] || (S.done[it.s.id]||{}).d) && (!best || it.date > best.it.date)) best = {it, a:m.by[it.s.id]}; }
@@ -52,7 +53,7 @@ function prevOfKind(s, date){ const k = sessKind(s); let best = null;
 function briefRules(s, d, k){ const r = []; const lt = lthrOf(); const isT = d===today(); const y = dailyOf(d);
   const hit = c => c ? ' hit' : '';
   if(QUALK.includes(k) && k!=='race'){ const lo = y.rd!=null && y.rd < 65; r.push(['Readiness onder 65 of slecht geslapen'+(isT && y.rd!=null ? ' (vandaag '+y.rd+')' : ''), 'Easy 40 min, kwaliteit naar later in de week', hit(isT && lo)]); }
-  if(k==='drempel') r.push(['HF boven '+lt+' al in blok 1', '5 s/km langzamer, de rest van de sessie ook', '']);
+  if(k==='drempel') r.push(['HF boven '+(hrWarn(sessHr(s, k)) || lt)+' al in blok 1', '5 s/km langzamer, de rest van de sessie ook', '']);
   if(k==='interval') r.push(['Herhaling 2 al trager dan het doel', 'Herhalingen inkorten of 1 minder; geen gevecht', '']);
   if(['easy','lang'].includes(k)) r.push(['Benen zwaar of spierpijn', k==='lang' ? 'Korter (−25%), tempo blijft rustig' : 'Zelfde duur fietsen in Z2', ''], ['Hartslag boven '+easyHr()+' bij rustig tempo', 'Wandelpauze van 1 min, daarna verder', '']);
   if(['run','race','hyrox'].includes(s.t)) r.push(['Harde wind of warm', 'Stuur op hartslag en gevoel; tempo mag 5–10 s/km trager', '']);
@@ -60,8 +61,8 @@ function briefRules(s, d, k){ const r = []; const lt = lthrOf(); const isT = d==
   const vd = isT && typeof veiligDag === 'function' ? veiligDag() : null, va = !!(vd && vd.alarm.length);   /* v4.74.2 K5: alleen met de vlag veilig2 aan */
   r.push(['Pijn die tijdens de sessie erger wordt'+(isT && pains.length ? ' (vandaag '+pains.map(([l,v]) => l+' '+v).join(', ')+')' : ''), 'Stoppen of omzetten naar fietsen; geen pijn wegtrainen', hit(isT && pains.length)]);
   const al = altOptions(s); if(al.length && QUALK.includes(k)) r.push(['Geen tijd of geen heuvel/loopband', al[0], '']);
-  const vg = !va && vd && vd.gebieden.length ? [['Open melding voor '+vd.gebieden.join(', '), 'Dat gebied niet belasten; twijfel je of deze sessie dat doet, sla dat deel over', hit(true)]] : [];   /* v4.74.5 */
-  return (va ? [['Open alarmsignaal (zie Meer, open meldingen)', 'Niet trainen; volg het zorgadvies bij je melding', hit(true)]] : vg).concat((s.ifthen||[]).map(x => [x[0], x[1], '']), r).slice(0, 5); }   /* K5: alarm altijd bovenaan, valt nooit weg door slice */
+  const vg = !va && vd && vd.gebieden.length ? [['Open melding voor '+vd.gebieden.join(', '), 'Doe wat goed voelt; sla over wat pijn doet', hit(true)]] : [];   /* v4.74.5 */
+  return (va ? [['Open alarmsignaal (zie Meer, open meldingen)', 'Vandaag niet trainen; bel eerst even en kijk dan verder', hit(true)]] : vg).concat((s.ifthen||[]).map(x => [x[0], x[1], '']), r).slice(0, 5); }   /* K5: alarm altijd bovenaan, valt nooit weg door slice */
 function rBrief(){ const f = sessById(ui.sid);
   if(f && v6On()) return v6Session(f);
   $('htitle').textContent = 'Training vooraf';
@@ -79,11 +80,8 @@ function briefLessons(ps, pa, pp){ const k = sessKind(ps), out = []; if(!pa) ret
 /* grenzen voor een sessie: tempo, hartslag, vermogen, gevoel */
 function briefLims(s, k){ const K = KIND[k] || KIND.easy; const pp = planPace(s); const rpe = ((s.detail||'').match(/RPE\s*([\d–-]+)/)||[])[1] || K.rpe;
   const lim = []; if(pp) lim.push(['Tempo', fmtPace(pp[0])+'–'+fmtPace(pp[1]), 'per km']);
-  const hd = (s.detail||'').match(/HF\s*[≤<]\s*(\d{3})/); const lt = lthrOf();
-  if(hd) lim.push(['Hartslag', '≤ '+hd[1], 'gemiddeld']);
-  else if(k==='drempel') lim.push(['Hartslag', (lt-8)+'–'+(lt-1), 'eind blok']);
-  else if(['easy','lang','herstel','fietsz2'].includes(k)) lim.push(['Hartslag', '≤ '+(k==='fietsz2' ? Math.min(140, easyHr()) : easyHr()), 'hele sessie']);
-  else if(k==='interval') lim.push(['Hartslag', '> '+(lt-3), 'mag, eind rep']);
+  /* R3b: één hartslaggrens per sessie (sessHr), met de bron erbij */
+  const H = sessHr(s, k); if(H) lim.push(['Hartslag', hrText(H), (H.min != null && H.max == null ? 'mag, ' : '')+H.per+(H.bron === 'afgeleid' ? ', afgeleid' : H.bron === 'plan' ? ', uit je plan' : ', van je coach')]);
   const w = (s.detail||'').match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(w) lim.push(['Vermogen', w[1]+'–'+w[2], 'watt']);
   lim.push(['Gevoel', rpe, /RIR/.test(rpe) ? 'reps in reserve' : k==='drempel' ? 'korte zinnen' : k==='interval' ? 'losse woorden' : ['easy','lang','herstel','fietsz2'].includes(k) ? 'praattempo' : 'RPE']);
   return lim; }
@@ -171,8 +169,9 @@ function reviewHtml(a, compact){ const R = weekReview(a); if(!R) return ''; cons
     ['Sessies', st.sessDone+'/'+st.sessPlan, st.skipped ? st.skipped+' vervallen' : ''],
     ['Rustig / matig / hard', sp.tot ? pc('rustig')+'% rustig' : '–', 'doel ≥ 75% rustig', sp.tot ? splitBar(pc('rustig'), pc('matig'), pc('hard')) : ''],
     ['Trainingstijd', fmtH(st.secDone), 'plan '+fmtH(st.minPlan*60)]];
-  if(ls) rows.push(['Fitheid / vermoeidheid', Math.round(ls.ctl)+' / '+Math.round(ls.atl), (ls.ctl-ls.atl >= 0 ? 'fris' : 'vermoeid')+' ('+Math.round(ls.ctl-ls.atl)+')']);
-  const hs = Object.entries(st.groups).filter(([g]) => !['plyo','hyrox','overig'].includes(g)).reduce((p,[,v])=>p+v,0); if(hs) rows.push(['Krachtsets (hard)', String(hs), 'gelogd + afgevinkt']);
+  if(ls && !(ls.ctl >= 1 || ls.atl >= 1)) rows.push(['Fitheid / vermoeidheid', 'onvoldoende gegevens', 'geen trainingsbelasting bekend in de weken ervoor']);   /* R3b: geen 'fris (0)' zonder data */
+  else if(ls) rows.push(['Fitheid / vermoeidheid', Math.round(ls.ctl)+' / '+Math.round(ls.atl), (ls.ctl-ls.atl >= 0 ? 'fris' : 'vermoeid')+' ('+Math.round(ls.ctl-ls.atl)+')']);
+  const hs = Object.entries(st.groups).filter(([g]) => !['plyo','hyrox','overig'].includes(g)).reduce((p,[,v])=>p+v,0); if(hs || sumK(st.setKinds.plan)) rows.push(['Krachtsets (hard)', String(hs), setKindsLine(st.setKinds)]);
   h += '<div class="card" id="rvmeet"><span class="eyebrow">In cijfers</span>'+rows.map(([l,v,n,x]) => '<div class="kv"><span>'+l+(n?'<div class="small">'+n+'</div>':'')+'</span><b>'+v+'</b></div>'+(x||'')).join('')+'</div>';
   if(R.rd.some(x => x.rd!=null)){ const lo = R.rd.filter(x => x.rd!=null).sort((p,q)=>p.rd-q.rd)[0];
     h += '<div class="card" id="rvrec"><span class="eyebrow">Herstel per dag</span><div class="rdbars">'+R.rd.map((x,i) => '<div><i style="height:'+(x.rd!=null ? Math.max(8, x.rd) : 0)+'%;background:'+(x.rd==null ? 'transparent' : x.rd < 65 ? 'var(--warn)' : x.rd >= 80 ? 'var(--acc2)' : '#3b8f5c')+'"></i><b>'+(x.rd ?? '–')+'</b><span>'+DAYS[i]+'</span></div>').join('')+'</div>'

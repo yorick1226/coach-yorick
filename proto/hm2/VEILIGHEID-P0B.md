@@ -6,6 +6,7 @@ Versie 4.74.0, branch `claude/p0b-veiligheid`, 27 december 2026. Dit vervangt `P
 - **Aan of uit:** gebouwd achter de vlag `S.settings.veilig2`, die standaard **uit** staat. Staat hij uit, dan blijven de huidige productieregels gelden (`VW.mag`, V1 4/10, de rugregels en `js/coach.js`).
 - **Beoordeling:** geen enkele regel is professioneel beoordeeld. Alle formuleringen moeten nog door een huisarts of sportarts worden getoetst.
 - **Activeren:** de vlag gaat pas aan na die beoordeling en jouw akkoord.
+- **Update v4.76.0 (29 december 2026):** de vlag staat nu standaard aan. Yorick heeft op 29 december 2026 afgezien van een medische beoordeling. Bij een klacht adviseert de poort met de knop "Voelt goed, toch doen"; alleen alarmsignalen (URGENT) stoppen. De regels hieronder over BLOCK_LOCAL en NEED_INFO beschrijven nog de uitkomst van `evalueer`, maar de app laat je nu zelf kiezen. Zie `ONDERHOUD.md`, v4.76.0.
 
 ## 1. Bronnen: wat ik echt heb nagekeken
 

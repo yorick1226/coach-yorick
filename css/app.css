@@ -819,3 +819,6 @@ html[data-look="amethyst"] .pm.n{border-left-color:var(--line)}
 .vlg label.f:has(input[type=checkbox]){display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:6px 0;line-height:1.35}
 .vlg input[type=checkbox]{width:22px;height:22px;min-height:0;margin:1px 0 0;padding:0;flex:none;accent-color:var(--pur)}
 .vlg details{margin:4px 0 10px}.vlg summary{cursor:pointer;font-weight:600;padding:6px 0}
+/* R3b: onbekend (niet gesynchroniseerd, niet geregistreerd) als stippellijn, bewust overgeslagen als open rand; rood blijft voor pijn en veiligheid */
+.pill.u{background:transparent;color:var(--mut);border:1px dashed currentColor}
+.pill.s{background:transparent;color:var(--warn);border:1px solid currentColor}

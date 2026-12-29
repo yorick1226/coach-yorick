@@ -82,7 +82,7 @@ SP.clockStart = function(){ if(this.runAt == null && this.running()) this.runAt 
 SP.pause = function(reason){ if(this.ph().ph === 'done') return; this.clockStop(); if(this.cd != null){ this.cd = null; } if(!this.paused) this.note('pauze:'+reason); this.paused = true; this.reason = reason || 'gebruiker'; this.audio.hush(); this.release(); this.paint(); this.snap(); };
 SP.resume = function(){ if(this.sheet || this.ph().ph === 'done') return; if(!this.paused && this.cd == null) return;
   /* v4.74 (P0b, I10): hervatten na pauze, vergrendelen of een tabwissel gaat opnieuw door de veiligheidspoort (alleen met de vlag aan) */
-  if(window.veiligPoort && !window.veiligPoort(this.rt, 'hervatten', {vanaf: this.W[this.ph().w] ? this.W[this.ph().w].item : 0, stil: true})) return;
+  if(window.veiligPoort && !window.veiligPoort(this.rt, 'hervatten', {vanaf: this.W[this.ph().w] ? this.W[this.ph().w].item : 0, stil: true, door: () => this.resume()})) return;
   if(!this.started && this.ph().ph !== 'work'){ const pg = this.pijnRaakt(this.ph().w); if(pg){ this.openSheet('pijnvolg', {wi: this.ph().w, b: pg, eerst: true}); return; } } this.audio.init(s => this.pause(s === 'interrupted' ? 'onderbroken' : 'geluid'));
   if(!this.started){ this.started = true; this.t0 = Date.now(); }
   this.paused = false; if(this.ph().ph === 'work'){ this.cd = now() + 3000; this.lastCd = 4; } else { this.cd = null; this.clockStart(); } this.note('hervat'); this.ontgrendel(); this.lock(); this.paint(); };

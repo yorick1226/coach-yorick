@@ -39,7 +39,8 @@ def static_checks(cur: pathlib.Path, prev: pathlib.Path):
         with tempfile.TemporaryDirectory() as td:
             errs, names = bs.build(pathlib.Path(td)/"_site")
         ok(not errs, f"uitrol bevat alleen de app-schil en alles uit sw.js CORE {errs[:3]}")
-        ok(not [n for n in names if re.search(r"strava[^/]*\.json$|\.ics$|^(sync|tests)/|\.md$", n)], "geen strava.json, agenda, script, tests of documentatie in de uitrol")
+        ok(not [n for n in names if re.search(r"strava[^/]*\.json$|\.ics$|^(sync|tests)/|\.md$", n) and n != "ics/all.ics"], "geen strava.json, script, tests of documentatie in de uitrol; alleen ics/all.ics (v4.75)")
+        ok("ics/all.ics" in names, "agenda-abonnement ics/all.ics in de uitrol (v4.75)")
         ok("strava.json" not in (cur/"sw.js").read_text(), "service worker cachet geen strava.json")
     except Exception as e: ok(False, f"uitrol bouwen: {e}")
     # v4.65 (R2): het versleutelde schema hoort bij plan.json
@@ -208,6 +209,15 @@ console.log(JSON.stringify(R));
     ok((used | alts) <= set(plan["exercises"]), f"alle gebruikte oefening- en alternatiefcodes bestaan {sorted((used|alts) - set(plan['exercises']))}")
     starts = [w["start"] for w in plan["weeks"]]
     ok(starts == sorted(starts) and len(starts) == len(set(starts)), "weken uniek en op volgorde")
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import plan_schema   # R3b punt 7
+    perr, pwarn = plan_schema.check(plan)
+    for x in pwarn: print("  ! " + x + " (waarschuwing, blokkeert niets)")
+    ok(not perr, f"planschema: types, weken, dagen en grenzen kloppen {perr[:3]}")
+    bad = json.loads(json.dumps(plan)); bad["weeks"][0]["days"][0]["s"][0]["t"] = "wandel"; bad["weeks"][0]["days"][0]["s"][0]["tgt"] = {"hr": {"doel": [171, 165]}}
+    bad["weeks"].append({"id": "2099-W01", "start": "2098-12-29", "status": "definitief", "days": []}); bad["weeks"].append({"id": "2099-W02", "start": "2099-01-05", "status": "concept", "days": []})
+    be, bw = plan_schema.check(bad, today=__import__("datetime").date(2099, 1, 1))
+    ok(len(be) == 3 and any("wandel" in x for x in be) and any("doel" in x for x in be) and any("zonder dagen" in x for x in be) and len(bw) == 1,
+       f"planschema vangt type, grens en lege definitieve week; lege conceptweek alleen een waarschuwing ({be}, {bw})")
     pplan = json.loads((prev/"plan.json").read_text())
     gone = set(pplan["exercises"]) - set(plan["exercises"])
     ok(not gone, f"geen oefeningcodes verdwenen {sorted(gone)}")
@@ -366,7 +376,7 @@ def judge_tests(pg):
     ok(r["ivSlow"] in ("deels", "nee") and r["ivVerySlow"] != "ja" and r["ivOk"] == "ja", f"herhalingen te langzaam nooit bereikt ({r['ivSlow']}, {r['ivVerySlow']}, {r['ivOk']})")
     ok(r["bikeSpike"] == "onbekend", f"vermogen 4000 W telt als ontbrekend ({r['bikeSpike']})")
     ok("240" not in r["actLine"] and "4000" not in r["actLine"], f"onmogelijke hartslag en vermogen niet getoond ({r['actLine']})")
-    ok(r["st"] == "gemist,aangepast,aangepast,volledig,gemist,gepland,gedeeltelijk,gemist,null", f"vijf statussen ({r['st']})")
+    ok(r["st"] == "overgeslagen,aangepast,aangepast,volledig,onbekend,gepland,gedeeltelijk,onbekend,null", f"statussen: overgeslagen en onbekend apart van gemist, R3b ({r['st']})")
     ok(r["adj"].startswith("aangepast,") and r["adj"].endswith(",true,true") and not r["adj"].split(",")[1] == "ja", f"bewust aangepast is niet hetzelfde als het oorspronkelijke doel bereikt ({r['adj']})")
     ok(r["missNoGoal"], "gemiste sessie krijgt geen doeloordeel")
     ok(r["tickNoData"] in ("onbekend", "nee", "deels"), f"afgevinkt zonder meting: doel niet als bereikt of 'geen doel' ({r['tickNoData']})")
@@ -509,6 +519,83 @@ def r8b_tests(pg):
     ok(r["zon"] and r["zoff"], "R8b: zones per training alleen met bevestigde LTHR")
     ok(r["why"] == ["nog niet opgehaald door je Sheet-script", "hartslag per seconde nog niet opgehaald", "geen hartslag per seconde bij deze activiteit", ""], f"v4.71.1: zonder balk staat erbij waarom ({r['why']})")
     ok(r["card"] == 2 and r["skip"] == [1, 230] and r["take"] == [178, "trend uit trainingen", "bevestigd", 0], f"R8b: voorstel valt op in Coach; overnemen of niet nu ({r})")
+
+def r3b_tests(pg):
+    """R3b (27 december 2026): betrouwbaarheid. Onbekend is geen gemist, lege week is geen rustdag, logger kiest opnieuw."""
+    r = pg.evaluate("""(async () => { const keepA = STRAVA.activities, keepU = STRAVA.updated, keepS = JSON.stringify(S.settings), keepD = JSON.stringify(S.done), keepQ = S.queue.length, out = {};
+      const it = (id, d, extra) => ({s:Object.assign({id, t:'run', title:'Easy 5 km', km:5}, extra||{}), date:d});
+      const past = addDays(today(), -2), k = x => x ? x.k + (x.sub ? '/'+x.sub : '') : 'null';
+      STRAVA.updated = ''; Object.assign(S.settings, {strava:false, stravaLast:0, histLast:0, stravaBf:{}});
+      S.done = {}; out.noSync = k(sessStatus(it('x', past)));                               /* nooit gesynchroniseerd */
+      out.noSyncKracht = k(sessStatus(it('y', past, {t:'strength', title:'Kracht'})));         /* ook voor kracht (Strava WeightTraining) */
+      out.noSource = k(sessStatus(it('z', past, {t:'sport', title:'Padel'})));                /* geen bron die het kan weten */
+      Object.assign(S.settings, {strava:true, stravaLast:Date.now()});
+      out.synced = k(sessStatus(it('x', past)));                                              /* sync gelukt, niets gevonden: niet geregistreerd */
+      out.oldSync = k(sessStatus(it('x', addDays(today(), -40))));                            /* buiten het venster van de recente ronde */
+      Object.assign(S.settings, {histLast:Date.now(), stravaBf:{done:true, from:'2024-01-01'}}); out.hist = k(sessStatus(it('x', addDays(today(), -40))));
+      S.done = {x:{miss:true}, s:{skip:'Ziek'}, d:{d:true}};
+      out.miss = k(sessStatus(it('x', past))); out.skip = [k(sessStatus(it('s', past))), sessStatus(it('s', past)).l];
+      out.tick = [k(sessStatus(it('d', past))), sessStatus(it('d', past)).ml];
+      out.meas = [sessStatus(it('a', past), {km:5, sec:1500, hr:140}).ml, sessStatus(it('b', past), {km:5, sec:1500}).ml];
+      out.judgeUnk = judgeSess(it('q', past)).orig;
+      /* weekoordeel: in een week zonder gegevens nooit 'Bijsturen' */
+      Object.assign(S.settings, {strava:false, stravaLast:0, histLast:0}); S.done = {}; STRAVA.activities = [];
+      const mon = mondayOf(today()), ev = weekEval(addDays(mon, -7), addDays(mon, -1));
+      out.week = [ev.verdict, ev.dims.filter(x => x.state === 'afwijking').map(x => x.k).join(',')];
+      /* lege conceptweek: geen rustdag */
+      const ew = PLAN.weeks.find(w => w.status === 'concept' && !w.days.length);
+      out.empty = ew ? [dayPlanned(ew.start), UNPLANNED[0]] : null;
+      if(ew){ go(() => { ui.tab = 'vandaag'; ui.day = ew.start; }); await new Promise(r => setTimeout(r, 120));
+        out.emptyCard = [document.querySelectorAll('#unplanned').length, document.querySelectorAll('#restday').length]; ui.day = null; }
+      /* knop 'Niet gedaan' en terug */
+      STRAVA.activities = keepA; STRAVA.updated = keepU; S.settings = JSON.parse(keepS); S.done = JSON.parse(keepD); S.queue.splice(keepQ); save(); go(() => { ui.tab = 'vandaag'; }); return out; })()""")
+    ok(r["noSync"] == "onbekend/sync" and r["noSyncKracht"] == "onbekend/sync", f"R3b: zonder sync is een training niet gesynchroniseerd, niet gemist ({r['noSync']}, {r['noSyncKracht']})")
+    ok(r["noSource"] == "onbekend/reg" and r["synced"] == "onbekend/reg", f"R3b: sync gelukt maar niets gevonden = niet geregistreerd ({r['noSource']}, {r['synced']})")
+    ok(r["oldSync"] == "onbekend/sync" and r["hist"] == "onbekend/reg", f"R3b: dekking per datum: recent venster en complete geschiedenis ({r['oldSync']}, {r['hist']})")
+    ok(r["miss"] == "gemist" and r["skip"] == ["overgeslagen", "bewust overgeslagen"], f"R3b: alleen jij bevestigt niet gedaan; bewust overgeslagen apart ({r['miss']}, {r['skip']})")
+    ok(r["tick"] == ["volledig", "handmatig bevestigd"] and r["meas"] == ["gemeten en bevestigd", "gedeeltelijk gemeten"], f"R3b: uitvoering en meting apart ({r['tick']}, {r['meas']})")
+    ok(r["judgeUnk"] is None, f"R3b: onbekende sessie krijgt geen doeloordeel ({r['judgeUnk']})")
+    ok(r["week"][0] != "Bijsturen" and r["week"][1] == "", f"R3b: week zonder gegevens is nooit 'Bijsturen' en heeft geen afwijking ({r['week']})")
+    ok(r["empty"] == [False, "Nog niet gepland"] and r.get("emptyCard") == [1, 0], f"R3b: lege conceptweek is geen rustdag ({r['empty']}, {r.get('emptyCard')})")
+    # logger vanuit Meer opent nooit de laatst bekeken loopsessie
+    pg.evaluate("go(() => { ui.tab = 'brief'; ui.sid = '2026-11-17-a'; })"); pg.wait_for_timeout(150)
+    tab(pg, "meer"); pg.click('#view [data-tab="log"]'); pg.wait_for_timeout(150)
+    lg = pg.evaluate("({sid: ui.sid, t: ui.sid && sessById(ui.sid) ? sessById(ui.sid).s.t : null})")
+    ok(lg["t"] != "run", f"R3b: Krachtsessie loggen opent geen loopsessie ({lg})")
+    pg.evaluate("go(() => { ui.tab = 'log'; ui.sid = '2026-11-17-a'; })"); pg.wait_for_timeout(150)
+    ok("Kies een sessie" in pg.inner_text("#view"), "R3b: een sessie zonder oefeningen opent als keuzelijst")
+    tab(pg, "vandaag")
+    # R3b deel 2: één hartslaggrens, wandelen als actief herstel, krachtvolume in vier soorten
+    r = pg.evaluate("""(async () => { const out = {}, keepS = JSON.stringify(S.settings), keepD = JSON.stringify(S.done), keepSets = S.sets.slice(), keepQ = S.queue.length;
+      const dr = {id:'2099-01-01-a', t:'run', title:'Drempel 4 × 8 min', detail:'4 × 8 min · HF eind blok max 171', tgt:{pace:[275, 280]}};
+      const lims = x => briefLims(x, sessKind(x)).find(r => r[0] === 'Hartslag');
+      out.plan = [hrPlan(dr).max, hrPlan(dr).per, lims(dr)[1], fill(KIND.drempel.ok, dr).includes('171'), fill(KIND.drempel.ok, dr).includes('173'), briefRules(dr, '2099-01-01', 'drempel').some(r => /HF boven 171/.test(r[0]))];
+      const co = Object.assign({}, dr, {tgt:{pace:[275, 280], hr:{doel:[165, 171], waarschuw:171, max:173}}});
+      out.coach = [sessHr(co).bron, lims(co)[1], briefRules(co, '2099-01-01', 'drempel').some(r => /HF boven 171/.test(r[0])), fill(KIND.drempel.ok, co).includes('173')];
+      const bare = Object.assign({}, dr, {detail:'4 × 8 min'}); out.derived = [sessHr(bare).bron, /afgeleid/.test(lims(bare)[2])];
+      out.easy = [hrPlan({detail:'HF ≤ 145 · RPE 2'}).max, hrPlan({detail:'HF ≤ 145 · RPE 2'}).per, hrPlan({detail:'HF eind blok 165–171'}).doel.join('-'), hrPlan({detail:'geen grens'})];
+      /* wandelen */
+      const wk = {id:'2099-01-02-a', t:'walk', title:'Wandelen 45–60 min', min:50};
+      out.walk = [sessStatus({s:wk, date:'2000-01-01'}), TYPE_LABEL.walk, !!wuFor(wk), CALM.includes('walk')];
+      await hmLaad(); const mag = v => VW.mag('KUIT_NA', {vandaag:v}).ok;
+      out.walkVW = [mag([wk]), mag([{t:'rest', title:'Rust'}]), mag([{t:'walk', title:'Bergtocht', min:240}]), mag([{t:'run', title:'Drempel 4 × 8', km:12}])];
+      /* krachtvolume */
+      const mon = '2026-11-16', w = weekByStart(mon), ks = weekItems(w).filter(i => hasEx(i.s)).map(i => i.s.id);
+      const keepA = STRAVA.activities; STRAVA.activities = []; S.sets = keepSets.filter(x => !(x.date >= mon && x.date <= addDays(mon, 6))); S.done = {};
+      const k0 = setKinds(mon); out.k0 = [sumK(k0.reg), sumK(k0.bev), sumK(k0.sch), sumK(k0.plan) > 0];
+      S.done[ks[0]] = {d:true}; const k1 = setKinds(mon); out.k1 = [sumK(k1.reg), sumK(k1.bev) > 0, sumK(k1.sch)];
+      S.done[ks[0]] = {d:true, alt:'Kort'}; const k2 = setKinds(mon); out.k2 = [sumK(k2.bev), sumK(k2.sch) > 0, Object.values(weekGroupSets(mon)).reduce((p, v) => p+v, 0)];
+      out.line = setKindsLine(k1); STRAVA.activities = keepA;
+      S.settings = JSON.parse(keepS); S.done = JSON.parse(keepD); S.sets = keepSets; S.queue.splice(keepQ); save(); return out; })()""")
+    ok(r["plan"] == [171, "eind blok", "≤ 171", True, False, True], f"R3b: 'HF eind blok max 171' geeft overal 171 (voorbereiding, geslaagd als, als-dan) ({r['plan']})")
+    ok(r["coach"] == ["coach", "165–171 · max 173", True, True], f"R3b: tgt.hr van de coach: doel, waarschuwing en maximum apart ({r['coach']})")
+    ok(r["derived"] == ["afgeleid", True], f"R3b: zonder grens in het plan zichtbaar afgeleid ({r['derived']})")
+    ok(r["easy"] == [145, "gemiddeld", "165-171", None], f"R3b: plantekst herkend, niets verzonnen ({r['easy']})")
+    ok(r["walk"] == [None, "Wandelen", False, True], f"R3b: wandelen is actief herstel, geen training ({r['walk']})")
+    ok(r["walkVW"] == [True, True, False, False], f"R3b: kuitroutine mag na een wandeling, niet na een lange tocht of drempel ({r['walkVW']})")
+    ok(r["k0"][:3] == [0, 0, 0] and r["k0"][3], f"R3b: zonder registratie of vinkje alleen gepland ({r['k0']})")
+    ok(r["k1"][0] == 0 and r["k1"][1] and r["k1"][2] == 0 and "bevestigd zonder registratie" in r["line"], f"R3b: afgevinkt zonder sets = bevestigd, niet geregistreerd ({r['k1']}, {r['line']})")
+    ok(r["k2"][0] == 0 and r["k2"][1] and r["k2"][2] == 0, f"R3b: geschatte sets tellen niet mee in het weekdoel ({r['k2']})")
 
 def features(pg, shots=True, v6=False):
     """Alle functies van de huidige versie, in het oude (v6=False) of het nieuwe ontwerp (v6=True).
@@ -781,6 +868,7 @@ def features(pg, shots=True, v6=False):
     r6_tests(pg)
     r8_tests(pg)
     r8b_tests(pg)
+    r3b_tests(pg)
     pg.evaluate("go(() => { ui.tab='review'; ui.week='2026-11-09'; })"); pg.wait_for_selector("#review")
     judge_tests(pg)
     ok(pg.locator("#review .grade.app").count() == 0, "weekevaluatie: geen app-cijfer meer")
@@ -950,7 +1038,8 @@ def features(pg, shots=True, v6=False):
     try: pg.evaluate("parseBackup('YC1:'+btoa('{}'))"); ok(False, "lege code geweigerd")
     except Exception: ok(True, "lege code geweigerd")
     tab(pg, "meer"); ok(pg.is_visible("#r_undo"), "‘herstel ongedaan maken’ beschikbaar")
-    ok(pg.locator("#ics_sub").count() == 0 and pg.is_visible("#ics_off"), "agenda-abonnement uit sinds v4.63 (stond openbaar), met uitleg")
+    href = pg.get_attribute("#ics_sub", "href") or ""
+    ok(pg.locator("#ics_off").count() == 0 and href.startswith("webcal:") and href.endswith("/ics/all.ics") and "openbaar" in pg.inner_text("#ics_card"), f"agenda-abonnement weer aan (besluit 27 december), webcal-link en melding dat hij openbaar is ({href})")
     if shots: pg.screenshot(path=str(OUT/"meer.png"))
     # Herstel uit Google Sheet (gemockt)
     sheet = {"set": [{"id": "s1", "date": "2026-11-17", "data": json.dumps({"id": "s1", "date": "2026-11-17", "sid": "2026-11-17-b", "code": "SQ", "kg": 70, "reps": 5, "ts": 1})}],
@@ -1131,7 +1220,8 @@ def veilig_checks(b, srv, cur, FIXED, label):
         ok(r.returncode == 0, f"{label}: logica van de poort (node --test, I1–I6, I8, I9, I11–I13, I16, overrulen) " + (r.stdout.strip().splitlines()[-8:] and "") + ("" if r.returncode == 0 else r.stdout[-600:]))
     ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.clock.set_fixed_time(FIXED); srv.dir = cur; pg.goto(srv.url); pg.wait_for_selector("#tabs")
-    ok(pg.evaluate("S.settings.veilig2 === false && Array.isArray(S.veilig.meld) && veiligPoort({items:[{k:'pogo'}]}, 'test') === true"), f"{label}: vlag standaard uit; dan laat de poort alles door (productieregels blijven)")
+    ok(pg.evaluate("S.settings.veilig2 === true && Array.isArray(S.veilig.meld)"), f"{label}: v4.74.7 vlag standaard aan")
+    ok(pg.evaluate("(() => { S.settings.veilig2 = false; VEILIG.meld(S, {signalen: ['borst']}); const r = veiligPoort({items:[{k:'pogo'}]}, 'test'); S.veilig = VEILIG.leeg(); return r })()") is True, f"{label}: vlag uit in Meer: de poort laat alles door (productieregels blijven)")
     pg.evaluate("S.settings.veilig2 = true; VEILIG.meld(S, {signalen: ['borst']}); save()")
     pg.evaluate("hmOpenRt('NA_DUUR')"); pg.wait_for_selector("#hm [data-rt]", timeout=20000); pg.wait_for_timeout(300)
     if pg.locator('#hm [data-start]').count(): pg.click('#hm [data-start]')
@@ -1169,7 +1259,7 @@ def veilig_checks(b, srv, cur, FIXED, label):
     # I9: losse oefening uit bibliotheek, favoriet of alternatief (data-ex) gaat via dezelfde poort
     pg.evaluate("hmOpen()"); pg.wait_for_selector("#hm [data-rt]", timeout=20000)
     pg.evaluate("window.__sp = null; const b = document.createElement('button'); b.dataset.ex = 'pressup'; document.querySelector('#hm').appendChild(b); b.click()"); pg.wait_for_timeout(300)
-    ok(pg.locator("#vlg").count() == 1 and "behandelaar" in pg.inner_text("#vlg") and not pg.evaluate("!!window.__sp"), f"{label}: I9 losse oefening (bibliotheek, favoriet, alternatief) gaat door dezelfde poort")
+    ok(pg.locator("#vlg").count() == 1 and "fysio" in pg.inner_text("#vlg") and not pg.evaluate("!!window.__sp"), f"{label}: I9 losse oefening (bibliotheek, favoriet, alternatief) gaat door dezelfde poort")
     pg.evaluate("vlgDicht(); try { hmSluit() } catch(e){}")
     # C: ochtendcheck zonder nieuw of bekend → eerst een vraag, geen stille vrijgave
     pg.evaluate("vlgDicht(); S.veilig = VEILIG.leeg(); setPains(today(), {'Knie L': 3}); save()")
@@ -1180,27 +1270,35 @@ def veilig_checks(b, srv, cur, FIXED, label):
     pg.evaluate("S.settings.veilig2 = false"); a0 = pg.evaluate("advice(today())")
     ok(a0 and a0["lvl"] != "rood" and "Niet trainen" not in a0["txt"], f"{label}: K2 vlag uit: ochtendcheck ongewijzigd (alarm telt niet mee)")
     pg.evaluate("S.settings.veilig2 = true"); a1 = pg.evaluate("advice(today())")
-    ok(a1["lvl"] == "rood" and a1["txt"].startswith("Niet trainen") and any("alarmsignaal" in w for w in a1["why"]), f"{label}: K2 alarmsignaal + readiness 90: ochtendcheck rood, niet trainen")
+    ok(a1["lvl"] == "rood" and a1["txt"].startswith("Vandaag niet trainen") and any("alarmsignaal" in w for w in a1["why"]), f"{label}: K2 alarmsignaal + readiness 90: ochtendcheck rood, niet trainen")
     s0 = pg.evaluate("briefRules({id: 'x', t: 'run', title: 't', ifthen: [['a','b'],['c','d'],['e','f'],['g','h'],['i','j']]}, today(), 'easy').map(r => r[0])")
     ok(s0[0].startswith("Open alarmsignaal") and len(s0) == 5, f"{label}: K5 Coach zet het open alarmsignaal bovenaan als-dan, ook bij vijf eigen regels")
     pg.evaluate("S.veilig = VEILIG.leeg(); VEILIG.meld(S, {plek: 'Scheen L', gebied: 'onderbeen', signalen: ['bot']})"); a2 = pg.evaluate("advice(today())")
-    ok(a2["lvl"] == a0["lvl"] and any("niet belasten op: onderbeen" in w for w in a2["why"]), f"{label}: K3 botpijn: ochtendcheck noemt het gebied, kleur gelijk")
+    ok(a2["lvl"] == a0["lvl"] and any("rustig aan met: onderbeen" in w for w in a2["why"]), f"{label}: K3 botpijn: ochtendcheck noemt het gebied, kleur gelijk")
     t2 = pg.evaluate("advice(today()).txt"); c2 = pg.evaluate("['run', 'strength_lower'].map(t => briefRules({id: 'x', t, title: 't'}, today(), 'easy').map(r => r[0]).join('|'))")
-    ok("Behalve: open melding voor onderbeen" in t2 and all("Open melding voor onderbeen" in c for c in c2), f"{label}: v4.74.5 gebiedsblokkade: ochtendcheck zegt niet kaal 'zoals geschreven', Coach noemt het gebied bij hardlopen en kracht")
+    ok("Let wel op je onderbeen" in t2 and "zoals geschreven" not in t2.split("Let wel")[1] and all("Open melding voor onderbeen" in c for c in c2), f"{label}: v4.74.5 gebiedsblokkade: ochtendcheck zegt niet kaal 'zoals geschreven', Coach noemt het gebied bij hardlopen en kracht")
     pg.evaluate("S.veilig = VEILIG.leeg(); VEILIG.meld(S, {plek: 'Kuit L', gebied: 'onderbeen', score: 2, nieuw: true})")
     h1 = pg.evaluate("hmDagHtml(today(), {kop: 'Test', tekst: '', items: [{rt: 'MOB_ENKEL_A', wanneer: 'vanavond'}]})")
-    ok('data-hmrt="MOB_ENKEL_A"' not in h1 and "Niet vandaag" in h1, f"{label}: K1 nieuwe kuitklacht 2/10: Herstel vandaag raadt de enkelroutine niet aan en zegt waarom")
+    ok('data-hmrt="MOB_ENKEL_A"' in h1 and "Liever overslaan" in h1, f"{label}: K1 (v4.74.7) nieuwe kuitklacht 2/10: Herstel vandaag houdt de enkelroutine, met het advies om over te slaan")
+    pg.evaluate("vlgDicht(); rpClose(); S.veilig.toch = []; rpStart('MOB_ENKEL_A', 'MOB_ENKEL_A', today())"); pg.wait_for_timeout(150)
+    ok(pg.locator('#vlg [data-vlg="toch"]').count() == 1 and not pg.locator("#rp.show").count(), f"{label}: v4.74.7 bij een klacht advies met de knop 'Voelt goed, toch doen'")
+    pg.click('#vlg [data-vlg="toch"]'); pg.wait_for_timeout(200)
+    ok(pg.locator("#rp.show").count() == 1 and not pg.locator("#vlg").count() and pg.evaluate("S.veilig.toch.length") == 1, f"{label}: v4.74.7 toch doen: de routine start meteen en de keuze is bewaard")
+    pg.evaluate("rpClose()"); ok(pg.evaluate("veiligPoort(rtDef('MOB_ENKEL_A', today()), 'test')") is True, f"{label}: v4.74.7 toch doen geldt de rest van de dag voor die routine")
+    pg.evaluate("VEILIG.meld(S, {signalen: ['borst']}); veiligPoort(rtDef('MOB_ENKEL_A', today()), 'test')"); pg.wait_for_timeout(100)
+    ok(pg.locator("#vlg").count() == 1 and pg.locator('#vlg [data-vlg="toch"]').count() == 0 and "Bel 112" in pg.inner_text("#vlg"), f"{label}: v4.74.7 bij een alarmsignaal geen toch-knop, ook niet na een eerdere toch")
+    pg.evaluate("vlgDicht(); S.veilig = VEILIG.leeg(); VEILIG.meld(S, {plek: 'Kuit L', gebied: 'onderbeen', score: 2, nieuw: true})")
     pg.evaluate("S.settings.veilig2 = false"); h0 = pg.evaluate("hmDagHtml(today(), {kop: 'Test', tekst: '', items: [{rt: 'MOB_ENKEL_A', wanneer: 'vanavond'}]})")
     ok('data-hmrt="MOB_ENKEL_A"' in h0, f"{label}: K1 vlag uit: kaart ongewijzigd")
     pg.evaluate("S.settings.veilig2 = true; S.veilig = VEILIG.leeg(); setPains(today(), {'Onderrug': 5}); VEILIG.meld(S, {plek: 'Onderrug', gebied: 'romp', score: 5, nieuw: true})")
     r1 = pg.evaluate("v6RugCard(today())")
-    ok("data-rtstart" not in r1 and "Open meldingen" in r1 and "5/10" in r1, f"{label}: K4 nieuwe rugklacht 5/10: rugkaart zonder startknop, met reden; schaal /10")
+    ok("data-rtstart" in r1 and "Open meldingen" in r1 and "5/10" in r1, f"{label}: K4 (v4.74.7) nieuwe rugklacht 5/10: rugkaart met advies en reden, starten mag; schaal /10")
     pg.evaluate("S.settings.veilig2 = false"); ok("data-rtstart" in pg.evaluate("v6RugCard(today())"), f"{label}: K4 vlag uit: rugkaart met startknop")
     pg.evaluate("S.veilig = VEILIG.leeg(); setPains(today(), {}); save()")
     # v4.74.4 (externe review, punten 7 en 10): niets overrulet een alarm; hervatten pas na een zorgverlener
     pg.evaluate("rpClose(); S.settings.veilig2 = true; S.veilig = VEILIG.leeg(); setPains(today(), {}); S.daily[today()] = Object.assign(S.daily[today()] || {}, {rd: 99, sl: 99, legs: 5, pain: 0}); VEILIG.meld(S, {signalen: ['trombose']}); save()")
     a3 = pg.evaluate("advice(today())"); g3 = pg.evaluate("veiligPoort(rtDef('AVOND', today()), 'test')"); pg.evaluate("vlgDicht()")
-    ok(a3["lvl"] == "rood" and a3["txt"].startswith("Niet trainen") and g3 is False, f"{label}: review 7: readiness 99, slaap 99, benen 5: alarm blijft leidend in ochtendcheck en poort")
+    ok(a3["lvl"] == "rood" and a3["txt"].startswith("Vandaag niet trainen") and g3 is False, f"{label}: review 7: readiness 99, slaap 99, benen 5: alarm blijft leidend in ochtendcheck en poort")
     r3 = pg.evaluate("VEILIG.herbeoordeel(S, S.veilig.blok[0].id, {door: 'zelf', tekst: 'gaat beter'})")
     ok(r3["ok"] is False and pg.evaluate("advice(today()).lvl") == "rood", f"{label}: review 10: zelf sluiten kan niet; dag blijft rood")
     r4 = pg.evaluate("(() => { const r = VEILIG.herbeoordeel(S, S.veilig.blok[0].id, {door: 'zorgverlener', tekst: 'huisarts: geen trombose'}); save(); return r })()")
@@ -1285,6 +1383,8 @@ def mob_checks(b, srv, cur, prev, FIXED, label):
     new = pg.evaluate(f"(() => {{ const ds = [today(), addDays(today(), -10), addDays(today(), -25)]; return {ids}.map(id => ds.map(d => mobLevel(id, d))); }})()")
     ok(old == new and old[0][0] == 2 and old[1][0] == 1, f"{label}: na de upgrade blijven je houdtijden precies gelijk, ook in eerdere weken {new}")
     ok(pg.evaluate("S.mobLvl.ENKEL.l === 2 && S.mobLvl.HEUP.l === 1 && S.mobLvl.THOR.l === 0 && !mobVraag('HEUP')"), f"{label}: het niveau ligt vast; geen vraag direct na de upgrade")
+    ok(pg.evaluate("S.settings.veilig2 === true && S.settings.veilig2v === 1"), f"{label}: v4.76.0 na de upgrade staan de veiligheidsregels één keer aan")
+    pg.evaluate("S.settings.veilig2 = false; save()")   # hieronder de vraag zonder veiligheidsregels (B4b); met de regels: zie veilig_checks (F1)
     pg.evaluate("(() => { for(let i = 0; i < 6; i++){ const d = addDays(today(), -(40 + i)); (S.rt[d] = S.rt[d] || {}).MOB_HEUP_B = 1; } save(); })()")
     ok(pg.evaluate("mobLevel('MOB_HEUP_A') === 1 && mobVraag('HEUP')"), f"{label}: na 6 sessies gaat het niet vanzelf omhoog; de app gaat het vragen")
     pg.evaluate("setPains(today(), {'Kuit L': 5})")
@@ -1303,6 +1403,58 @@ def mob_checks(b, srv, cur, prev, FIXED, label):
     ctx.close()
 
 # ---------- v4.67: Herstel en mobiliteit (sinds v4.70 zonder schakelaar) ----------
+def reserve_checks(b, srv, cur, prev, FIXED, label):
+    """R3b punt 9: voorwaarden om de openbare plan.json-reserve te mogen weghalen.
+    Simuleert een site zonder plan.json (en zonder plan.json in de precache van sw.js), met een schema verzegeld met een testsleutel.
+    Echte service worker, geen geblokkeerde SW. Controleert: PWA-upgrade, oude caches weg, data intact, versleutelde route,
+    offline werken, nieuw toestel met back-up en sleutelherstel, en een verkeerde sleutel."""
+    sys.path.insert(0, str(ROOT/"tools")); import plan_seal as pseal, strava_seal as sseal
+    from cryptography.hazmat.primitives.asymmetric import ec
+    k = ec.generate_private_key(ec.SECP256R1()); nm = k.private_numbers(); t32 = lambda i: i.to_bytes(32, "big")
+    key = "YK1:" + sseal.b64(t32(nm.private_value) + t32(nm.public_numbers.x) + t32(nm.public_numbers.y))
+    wrong = ec.generate_private_key(ec.SECP256R1()); wn = wrong.private_numbers()
+    wkey = "YK1:" + sseal.b64(t32(wn.private_value) + t32(wn.public_numbers.x) + t32(wn.public_numbers.y))
+    td = pathlib.Path(tempfile.mkdtemp()); nr = td/"site"
+    shutil.copytree(cur, nr, ignore=shutil.ignore_patterns(".git", "tests", "node_modules", "*.md"))
+    pseal.build(cur/"plan.json", k.public_key(), nr/"plan.sealed.json"); (nr/"plan.json").unlink()
+    sw = (nr/"sw.js").read_text(); ok("'plan.json', " in sw, f"{label}: sw.js precachet plan.json nu nog (bij het weghalen van de reserve ook uit CORE halen)")
+    (nr/"sw.js").write_text(sw.replace("'plan.json', ", ""))
+    cache = lambda d: re.search(r"const CACHE = '([^']+)'", (d/"sw.js").read_text()).group(1)
+    c_old, c_new = cache(prev), cache(cur)
+    ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    srv.dir = prev; pg.goto(srv.url); pg.wait_for_selector("#tabs"); pg.evaluate("navigator.serviceWorker.ready.then(() => 1)"); pg.reload(); pg.wait_for_selector("#tabs")
+    pg.evaluate("""k => { S.settings.hrKey = k; S.sets.push({id:'rsv1', date:'2026-11-16', code:'BSQ', kg:60, reps:8, rir:2, ts:Date.now()}); save(); }""", key)
+    n_before = pg.evaluate("JSON.parse(localStorage['yorick-coach']).sets.length")
+    srv.dir = nr; pg.reload(); pg.wait_for_selector("#tabs")
+    ks = []
+    for _ in range(60):
+        pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => 0)")
+        ks = pg.evaluate("caches.keys()")
+        if ks == [c_new] and pg.evaluate("!!navigator.serviceWorker.controller"): break
+        pg.wait_for_timeout(250)
+    # vorige en huidige commit kunnen hetzelfde cachenummer hebben (bijv. alleen documentatie gewijzigd); dan is er geen oude cache om op te ruimen
+    ok(ks == [c_new], f"{label}: PWA-upgrade zonder reserve: nieuwe service worker actief, {'oude cache weg' if c_old != c_new else 'één cache (zelfde nummer als de vorige commit)'} ({c_old} → {ks})")
+    pg.reload(); pg.wait_for_selector("#tabs")
+    r = pg.evaluate("[APP_VERSION, PLANSRC.st, PLAN ? PLAN.weeks.length : 0, JSON.parse(localStorage['yorick-coach']).sets.length, S.settings.hrKey === arguments[0]]".replace("arguments[0]", repr(key)))
+    ok(r[1] == "versleuteld" and r[2] > 0 and r[3] == n_before and r[4], f"{label}: na de upgrade schema versleuteld open, gegevens en sleutel intact ({r[:4]})")
+    ctx.set_offline(True); pg.reload(); pg.wait_for_selector("#tabs", timeout=8000); pg.wait_for_timeout(300)
+    r = pg.evaluate("[PLANSRC.st, PLAN ? PLAN.weeks.length : 0]")
+    ok(r[0] == "versleuteld" and r[1] > 0 and "Plan kon niet" not in pg.inner_text("#view"), f"{label}: offline opent het versleutelde schema uit de cache, zonder reserve ({r})")
+    code = pg.evaluate("backupCode()"); ctx.set_offline(False)
+    ok(key not in code and "rsv1" in pg.evaluate("c => JSON.stringify(parseBackup(c).sets)", code), f"{label}: back-upcode bevat je gegevens maar niet je sleutel")
+    ctx.close()
+    # nieuw toestel: geen sleutel, back-up terugzetten, sleutel opnieuw invullen
+    c2 = b.new_context(viewport={"width": 390, "height": 844}); p2 = c2.new_page(); p2.on("pageerror", lambda e: errs.append(str(e)))
+    p2.goto(srv.url); p2.wait_for_selector("#tabs"); p2.wait_for_timeout(300)
+    r = [p2.evaluate("[PLANSRC.st, PLANSRC.why]"), p2.inner_text("#view")]
+    ok(r[0] == ["geen", "geen sleutel"] and "Vul je sleutel" in r[1], f"{label}: nieuw toestel zonder sleutel: duidelijke melding, geen leeg of verzonnen schema ({r[0]})")
+    r = p2.evaluate("""async ([c, w, k]) => { S = parseBackup(c); save(); const a = [S.settings.hrKey, S.sets.some(x => x.id === 'rsv1')];
+      S.settings.hrKey = hrKeyClean(w); save(); await loadPlan(); a.push(PLANSRC.st, PLANSRC.why);
+      S.settings.hrKey = hrKeyClean(k); save(); await loadPlan(); render(); a.push(PLANSRC.st, PLAN ? PLAN.weeks.length > 0 : false); return a; }""", [code, wkey, key])
+    ok(r == ["", True, "geen", "sleutel past niet", "versleuteld", True], f"{label}: back-up terugzetten, verkeerde sleutel gemeld, juiste sleutel opent het schema ({r})")
+    c2.close(); srv.dir = cur; shutil.rmtree(td, ignore_errors=True)
+    ok(not errs, f"{label}: geen JS-fouten {errs[:3]}")
+
 def hm_checks(b, srv, cur, prev, FIXED, label, shots=False, offline=False):
     """v4.67 (I1) en v4.68 (I3a): Herstel en mobiliteit achter de schakelaar S.settings.hm, binnen de app (js/hm-host.js)."""
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block")
@@ -1431,6 +1583,8 @@ def browser_tests(cur, prev):
         ctx2.set_offline(True); pg2.reload(); pg2.wait_for_selector(".card", timeout=5000)
         ok("Plan kon niet" not in pg2.inner_text("#view"), "app + plan laden offline uit cache")
         ctx2.close()
+        print("Zonder openbare reserve (R3b punt 9, Chromium)")
+        reserve_checks(b, srv, cur, prev, FIXED, "Zonder reserve")
         print("Visuele check: lichte en donkere modus (screenshots in tests/out/)")
         for scheme in ("light", "dark"):
             c3 = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block", color_scheme=scheme); p3 = c3.new_page(); p3.clock.set_fixed_time(FIXED)
@@ -1460,7 +1614,7 @@ def browser_tests(cur, prev):
         ok(p4.locator("#dailysum").count() == 0 and p4.locator("#v6status [data-mcheck]").count() == 1, "nieuw ontwerp: check samengevat in het statusblok, wijzigen blijft mogelijk")
         ok(p4.locator(".day.today .v6spec").count() == 1 and p4.locator(".strip, [data-strip]").count() >= 1, "nieuw ontwerp: sessie als specificatie, weekstrip blijft")
         ok(p4.evaluate("document.querySelector('#view').firstElementChild.classList.contains('strip')"), "vandaag: deze week helemaal bovenaan")
-        ok(p4.evaluate("(() => { const k = [...document.querySelectorAll('#view > *')].map(e => e.id || e.className); const st = k.indexOf('v6status'), d = k.indexOf('day today'); return st >= 0 && d === st + 1; })()"), "vandaag: training direct onder de status")
+        ok(p4.evaluate("(() => { const k = [...document.querySelectorAll('#view > *')].map(e => e.id || e.className); const st = k.indexOf('v6status'), d = k.indexOf('day today'), lg = k.indexOf('legsask'); return st >= 0 && (d === st + 1 || (lg === st + 1 && d === st + 2)); })()"), "vandaag: training direct onder de status (alleen de benenkaart mag ertussen tot je hem invult, v4.74.2)")
         sid0 = p4.evaluate("(() => { const b = document.querySelector('.v6spec .v6cta [data-open]'); return b ? b.dataset.open : null; })()")
         if sid0:
             ok(p4.locator(f'.v6spec .v6chk[data-done="{sid0}"]').count() == 1 and p4.locator('.v6spec .v6cta [data-done]').count() == 0, "trainingskaart: vinkje op de kaart, geen losse knop Gedaan")
@@ -1499,9 +1653,9 @@ def browser_tests(cur, prev):
             p4.evaluate(f"setDone('{sp0}', {{skip:null}}); ui.open = {{}}; rerender()"); p4.wait_for_timeout(100)
         ok(p4.locator("#dnote_t, [data-noteopen]").count() == 0, "nieuw ontwerp: dagboek niet op Vandaag (staat in de ochtendcheck)")
         p4.evaluate("{ const y = S.daily[today()] || (S.daily[today()] = {}); delete y.legs; save(); rerender(); }"); p4.wait_for_timeout(100)
-        ok(p4.locator("#v6todo #legsask [data-dlyc='legs']").count() == 5, "benen: als to-do onder Nog te doen, zonder uitklappen")
+        ok(p4.locator("#v6todo #legsask").count() == 0 and p4.locator("#v6status + #legsask [data-dlyc='legs']").count() == 5, "benen: direct onder de ochtendstatus, niet onderaan bij Nog te doen (v4.74.2)")
         p4.click("#legsask [data-v='4']"); p4.wait_for_timeout(120)
-        ok(p4.evaluate("dailyOf(today()).legs") == 4 and p4.locator("#legsask").count() == 0, "benen: na invullen bewaard en weg uit Nog te doen")
+        ok(p4.evaluate("dailyOf(today()).legs") == 4 and p4.locator("#legsask").count() == 0, "benen: na invullen bewaard en weg van Vandaag")
         p4.evaluate("setDaily(today(), 'rd', 50); render()"); p4.wait_for_timeout(120)
         ok(p4.locator("#v6decide [data-adapt]").count() == 1 and p4.locator(".v6spec.dim").count() == 1 and "geen oordeel van je coach" in p4.inner_text("#v6decide"), "beslis-kaart: voorstel bovenaan, plan gedimd, als regel gemarkeerd")
         p4.click("#v6decide [data-v6keep]"); p4.wait_for_timeout(120)

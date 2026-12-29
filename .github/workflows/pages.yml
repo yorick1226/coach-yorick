@@ -67,7 +67,7 @@ jobs:
         run: |
           BASE=https://yorick1226.github.io/coach-yorick
           fail=0
-          for f in strava.json ics/all.ics sync/Code.gs ONDERHOUD.md CLAUDE.md tests/run_tests.py tools/strava_build.py; do
+          for f in strava.json ics/W53.ics sync/Code.gs ONDERHOUD.md CLAUDE.md tests/run_tests.py tools/strava_build.py; do
             code=000
             for i in 1 2 3 4 5 6; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/$f?c=$GITHUB_RUN_ID-$i")
@@ -76,4 +76,5 @@ jobs:
             echo "$f -> $code"; [ "$code" = 404 ] || fail=1
           done
           code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/?c=$GITHUB_RUN_ID"); echo "app -> $code"; [ "$code" = 200 ] || fail=1
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/ics/all.ics?c=$GITHUB_RUN_ID"); echo "ics/all.ics -> $code"; [ "$code" = 200 ] || fail=1
           exit $fail

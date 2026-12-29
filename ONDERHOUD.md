@@ -60,6 +60,10 @@ De repo en site zijn openbaar, dus `hr`, `dec` en `laps[].hr` staan niet leesbaa
 
 ## Plan-velden die de app gebruikt (v2.3)
 
+- **Sinds R3b (27 december 2026), voor de coach:**
+  - `t: "walk"` voor wandelen als actief herstel (rust, actief herstel, mobiliteit en training zijn vier soorten). Een rust- of wandeldag zet je niet meer als `mobility`. In de voorwaarden van Herstel en mobiliteit telt een wandeling als rustig, behalve vanaf 3 uur (lang) of met 600 hm of meer (berg).
+  - `tgt.hr = {"doel": [165, 171], "waarschuw": 171, "max": 173, "per": "eind blok"}` (alle velden optioneel, minstens één van doel, waarschuw of max). Dit is de enige bron voor de hartslaggrens van een sessie: voorbereiding, geslaagd als, als-dan en beoordeling lezen hetzelfde (`sessHr` in core). Zonder `tgt.hr` leest de app de plantekst (`HF ≤ 145`, `HF < 140`, `HF eind blok 165–171`, `HF eind blok max 171`, `HF mag oplopen tot 165–172`); zonder beide rekent hij uit je bevestigde drempels en toont "afgeleid". **Vul de waarden zelf in met Yorick; de app verzint ze niet.**
+  - `tests/plan_schema.py` controleert de vorm (types, weken, dagen, `tgt.hr`, `tgt.pace`). Een lege conceptweek is alleen een waarschuwing; een definitieve week zonder dagen is een fout. Snel zelf draaien: `python3 tests/plan_schema.py`.
 - `setTargets`: harde sets per spiergroep per week (doel), getoond in de weekcijfers. Basis: dosis-respons tot ≥ 10 sets/spiergroep/week (Schoenfeld e.a. 2017, meta-analyse); benen bewust lager vanwege loopbelasting. Per blok bijsturen.
 - `races`: de eerstvolgende wedstrijd wordt bovenaan Vandaag afgeteld.
 - `updated` + `version`: wijzigen = banner "Plan bijgewerkt".
@@ -69,12 +73,27 @@ De repo en site zijn openbaar, dus `hr`, `dec` en `laps[].hr` staan niet leesbaa
 
 Er is (nov 2026) geen Oura-connector. Scores worden handmatig ingevuld in de ochtendcheck. Advieslogica (vuistregel, geen diagnose): tot 21 ochtendchecks vaste grenzen (pijn ≥ 4 of readiness < 60 → rood; readiness < 70, slaap < 60, benen ≤ 2 of ≥ 10 onder 7-daags gemiddelde → oranje). Daarna persoonlijke baseline over 60 dagen: < gemiddelde − 2 sd → rood, < gemiddelde − 1 sd → oranje (slaap: − 1,5 sd). Pijn per plek staat in `daily[d].pains` ({plek: 1–8}); `daily[d].pain` = maximum, voor compatibiliteit.
 
-## Releasechecklist (verplicht vóór elke push)
+## Releaseprocedure (sinds 27 december 2026, R3b punt 8)
 
-```
-python3 tools/build_ics.py
-python3 tests/run_tests.py --prev <vorige-commit-of-tag>
-```
+Meer Claude-sessies werken tegelijk aan deze app (ontwikkeling, herstel en mobiliteit, het coachproject). Om te voorkomen dat ze elkaars werk overschrijven:
+
+1. **Code alleen op een eigen branch** (`claude/<naam>`). Nooit rechtstreeks op `main` ontwikkelen. Het coachproject wijzigt alleen `plan.json` en `plan.sealed.json` (plus `CACHE`) en mag dat direct op `main` doen, na `git pull`.
+2. **Versienummer pas bij de integratie.** Op de branch staat `APP_VERSION` gelijk aan `main` of een voorlopig nummer; bij de integratie kies je het eerstvolgende nummer boven dat van `main`.
+3. **Integratie in één vaste volgorde:**
+   ```
+   git fetch origin main && git merge origin/main
+   (APP_VERSION, ?v= in index.html, CACHE in sw.js en de ONDERHOUD-regel bijwerken)
+   python3 tests/run_tests.py --prev origin/main
+   python3 tools/release_check.py
+   git push origin HEAD:main
+   ```
+   `tools/release_check.py` faalt als de branch commits van `main` mist, als versie of cache niet hoger is dan op `main`, als `?v=` niet klopt, als de ONDERHOUD-regel ontbreekt of als het verzegelde plan niet bij `plan.json` hoort.
+4. **Productie-uitrol alleen met akkoord van Yorick** (besluit 27 december 2026), los van het akkoord voor de bouw.
+5. Botst een push toch (iemand was net eerder), dan opnieuw vanaf stap 3; nooit force-pushen naar `main`.
+
+`tools/build_ics.py` wordt niet meer gebruikt (zie CLAUDE.md).
+
+## Releasetest
 
 De test doet het volgende:
 1. Syntaxcheck (`node --check`) van alle JS die `index.html` laadt (inline en `js/*.js`), `sw.js`, en JSON-validatie van `plan.json` en `strava.json`.
@@ -316,6 +335,14 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - Nieuw signaal `hart` (direct de huisarts): hartklachten tijdens of vlak na het sporten. Bron: Thuisarts Hartkloppingen en Hartkramp.
     - `beroerte` en `hoofd` aangevuld met de Thuisarts-criteria die ontbraken.
     - V1 en V2 aangescherpt als voorstel; trombose met "of", compartimentsyndroom en hyponatriëmie als vraag voor de arts. Niet gebouwd.
+  - v4.76.0 (cache `coach-v154`), uitgerold op 29 december 2026 met akkoord van Yorick ("Bouw en zet live"). **Yorick heeft op 29 december 2026 afgezien van een medische beoordeling** ("neem het niet te serieus, ik ben ook maar een normale sporter"; "gevoel is leidend"). Het versienummer ligt boven main (4.74.2 en 4.75), omdat main zelf 4.74.x al gebruikte.
+    - **Vlag standaard aan.** `migrate` zet `veilig2` één keer aan, met de marker `settings.veilig2v`. Daarna blijft jouw keuze in Meer staan.
+    - **Klacht adviseert, alarm stopt.** Pijn en lokale klachten (P1–P8, achilles, botpijn, nieuw of erger) blokkeren niet meer. De poort geeft advies met de knop "Voelt goed, toch doen". Die geldt de rest van de dag voor die routine en wordt bewaard in `S.veilig.toch` (datum, tijd, routine). Alleen URGENT (alarmsignalen) heeft geen toch-knop. `evalueer` is ongewijzigd en blijft puur; de keuze zit in de schermlaag (`veiligPoort` met `opt.door`, `veiligToch`).
+    - **Kaarten.** De rugkaart en Herstel vandaag houden bij een klacht hun startknop, met het advies erbij. Alleen bij een alarm valt hij weg.
+    - **Toon.** Geen "BLOCK", "insertie" of "functieverlies" in beeld. Titels zijn nu "Vandaag even niet trainen", "Even checken" en "Mijn advies: rustig aan". Zorgteksten en ochtendcheck zijn vriendelijker ("Dit wil je niet wegwuiven. Bel nu even je huisarts…"). De inhoud van de alarmsignalen is gelijk.
+    - **Sluiten met één tik.** Bij een acuut signaal tik je "Is bekeken, gaat goed", anders "Gaat weer goed". "Klacht is over" vraagt geen tekst meer. Zelf een acuut signaal sluiten zonder "is bekeken" kan nog steeds niet.
+    - **Waarom zo:** jouw gevoel is leidend. De app adviseert bij klachten en houdt alleen bij echte alarmsignalen vast.
+    - **Zelf testen:** meld in Meer een kuitklacht van 2/10 (nieuw) en start de enkelroutine. Je krijgt advies met "Voelt goed, toch doen"; die start de routine. Meld daarna borstpijn: dan is er geen toch-knop en zie je "Bel 112". Sluit het via Open meldingen met "Is bekeken, gaat goed".
   - Nog open: O1 (nu V1 in het reviewdocument): past een nieuwe klacht van 1–3 in het onderbeen ook de training aan? Mee in de professionele review.
 - v4.73.0 (P0a uit de opdracht "Herstel & Mobiliteit 2.0", 27 december; cache `coach-v146`). Alleen tijd en dosering; geen beslisregel gewijzigd.
   - **Oorzaak.** De omzetting van plan-routines naar de speler (`js/hm/data3.js`) pakte het eerste getal uit elke tekst. "HF onder 140" werd 140 herhalingen, "2–3 sets oplopend" werd 2 herhalingen, en "6× elk" bij Y-T-W telde één letter.
@@ -433,3 +460,29 @@ Let op: iedereen met de URL kan naar je sheet schrijven. Deel de URL niet.
     - **Alleen omhoog.** Een gewone training is geen maximale inspanning, dus een lagere waarde bewijst niets. Omlaag gaat alleen via een test die je zelf bevestigt.
   - **Niet gebouwd:** de vergelijking met de FTP en zones in Strava. Daarvoor is de toestemming `profile:read_all` nodig, en de app vraagt nu `read,activity:read_all`. Extra toestemming vragen is een aparte keuze. CACHE v143.
 - v4.71.1 (fix R8b): de zonebalk ontbrak zonder uitleg; dat was een stille fout. `zonesHtml` zegt nu bij elke run en rit waarom er geen balk staat: nog niet opgehaald, hartslag per seconde nog niet opgehaald, of geen hartslag per seconde bij deze activiteit. De balk staat nu ook op de kaart 'Uitgevoerd' (`coach.js`). CACHE v144.
+- v4.74.0 (R3b betrouwbaarheid, delen 1 tot en met 3; gebouwd op branch `claude/funny-johnson-vbqn4d`, op 27 december 2026 naar main met akkoord van Yorick; cache `coach-v147`; eerder op de branch 4.73.0 genoemd, maar main gebruikte dat nummer al voor P0a):
+  - **Waarom:** de productaudit van 26 december liet zien dat de app "niet gedaan" en "geen gegevens" niet uit elkaar hield. In een lege browser stonden 8 sessies op gemist met het oordeel "Bijsturen". Besluiten Yorick 27 december: punt 2 en 6, plus de aanvulling over gegevensdekking.
+  - **Uitvoering en meting apart** (`js/judge.js`). `sessStatus` geeft nu `k` (uitvoering: volledig, gedeeltelijk, aangepast, overgeslagen, gemist, onbekend, gepland) en `m`/`ml` (meting: gemeten en bevestigd, gedeeltelijk gemeten, handmatig bevestigd). `sessMeas` bepaalt de meting: een Strava-match met hartslag of ronden is gemeten, zonder hartslag bij lopen en fietsen gedeeltelijk; bij kracht telt de logger (alle oefeningen gelogd = gemeten, een deel = gedeeltelijk), alleen afvinken = handmatig.
+  - **Gemist alleen als jij het bevestigt.** Een sessie in het verleden zonder vinkje en zonder match is *onbekend*, met `sub` = `sync` (niet gesynchroniseerd: Strava dekt die dag niet) of `reg` (niet geregistreerd: Strava dekt de dag wel, of geen bron kan het weten). Een geslaagde sync bewijst niet dat de training is geregistreerd; daarom wordt het nooit vanzelf gemist. Nieuwe knop "Niet gedaan" (`data-miss`, veld `S.done[sid].miss`) zet hem op niet uitgevoerd; afvinken wist `miss`. Bewust overgeslagen (`skip` met reden) heet nu ook zo, met een eigen label.
+  - **Dekking per datum** (`stravaCovers(d)` in core): de recente ophaalronde (10 dagen tot `stravaLast`), en de geschiedenis pas als die compleet is (`stravaBf.done`, vanaf `stravaBf.from` tot `histLast`). `strava.json` (alleen nog in tests) dekt tot `updated`.
+  - **Weekoordeel** (`js/dash.js`): onbekende sessies tellen niet mee in "plan tot nu" en nooit als afwijking (`N.unk`, `N.nosync`); zonder Strava-dekking zijn uren, km en hoogte "onbekend" met de reden; kracht zonder bekende sessie is onbekend. Bewust overgeslagen is een aandachtspunt, alleen een bevestigde gemiste kwaliteitssessie is een afwijking.
+  - **Ook:** "fris (0)" wordt "onvoldoende gegevens" (`coach.js`); "Kracht loopt achter" alleen als geen krachtsessie onbekend is (`coachAdvice`); de export noemt bewust overgeslagen en bevestigd niet gedaan; de beoordeling toont een regel Meting.
+  - **Lege week is geen rustdag** (`dayPlanned(d)`, `UNPLANNED` in core; Vandaag en de statuskop). Een rustdag staat altijd zelf in het plan.
+  - **Logger:** vanuit Meer altijd opnieuw kiezen (vandaag kracht, anders de keuzelijst); `rLog` opent een sessie zonder oefeningen nooit.
+  - **Ontwerp:** onbekend als grijze stippelpil (`.pill.u`), bewust overgeslagen als open oranje rand (`.pill.s`). Rood blijft voor pijn en veiligheid.
+  - **Releasebeheer:** `tools/release_check.py` en de workflow `test-branch.yml` (Chromium en WebKit op `claude/**`, upgrade vanaf `main`, zonder deploy). Zie "Releaseprocedure".
+  - **Tests:** `r3b_tests` (geen sync, sync zonder registratie, dekking per datum, bevestigd niet gedaan, bewust overgeslagen, meting, week zonder gegevens nooit "Bijsturen", lege conceptweek, logger vanuit Meer).
+  - **Zelf testen:** open de app zonder te synchroniseren; trainingen van gisteren staan op "niet gesynchroniseerd". Tik er een open en kies "Niet gedaan": dan pas staat hij op niet uitgevoerd. Misgaan? Kijk in `sessStatus` (judge.js) en `stravaCovers` (core.js).
+  - **Deel 2 (zelfde voorlopige versie, `HM_V` 4.74.0):**
+    - **Eén hartslaggrens per sessie** (besluit 4): `hrPlan`, `sessHr`, `hrWarn`, `hrText` in core. Bronnen in vaste volgorde: `tgt.hr` (coach), de plantekst, afgeleid van je bevestigde drempels (zelfde rekenregel als voorheen, nu zichtbaar als "afgeleid"). Voorbereiding (`briefLims`), "geslaagd als" (`fill`), als-dan (`briefRules`, waarschuwt op `waarschuw`, anders `max`), de vergelijking plan en gedaan, de beoordeling van rustige runs en de korte doelregels lezen nu allemaal dezelfde functie. **Gevolg voor de 4 × 8 van 24 december:** de plantekst zegt "HF eind blok max 171", dus geslaagd als en als-dan zeggen nu 171 in plaats van 173. Dat is geen nieuwe regel, maar wel een andere waarde in een bestaande regel: Yorick heeft dit op 27 december 2026 goedgekeurd (171).
+    - **Krachtvolume in vier soorten** (besluit 7): `setKinds(ws)` geeft per spiergroep `reg` (geregistreerd), `bev` (bevestigd zonder registratie: afgevinkt of Strava, de sets van het plan), `sch` (geschat bij een alternatief) en `plan`. Naar het weekdoel (`weekGroupSets`) tellen alleen `reg` en `bev`; `sch` telt niet meer mee (voorheen wel). Progressie komt alleen uit gelogde sets. Zichtbaar onder de spiergroepen (Logger, Voortgang), in het weekrapport en in de export (`setKindsLine`).
+    - **Wandelen** (besluit 5): type `walk` (Wandelen, Strava Walk en Hike), in `CALM` met rust en mobiliteit: geen sessiestatus, geen belasting, geen voorbereiding, geen warming-up. Statuskop "Actief herstel". In `js/hm/voorwaarden421.js` (`kenmerk`) telt een wandeling als rustig, behalve lang (≥ 3 uur) of berg (≥ 600 hm). Verder is aan de voorwaarden niets veranderd.
+    - **Planschema** (punt 7): `tests/plan_schema.py`, ook in de releasetest, met een test op een kapot plan.
+    - **Tests:** uitbreiding van `r3b_tests` (grenzen uit plan, coach en afgeleid; wandelen ook in de voorwaarden; vier soorten krachtvolume; planschema).
+    - **Zelf testen:** open de drempelsessie van 24 december: onder "Binnen deze grenzen" staat "≤ 171, eind blok, uit je plan", en geslaagd als en als-dan noemen ook 171. Krachtsessie afvinken zonder te loggen: onder de spiergroepen staat "bevestigd zonder registratie".
+  - **Deel 3 (zelfde voorlopige versie):** test `reserve_checks` in `tests/run_tests.py` (R3b punt 9). Bouwt een kopie van de site zonder `plan.json`, met een schema verzegeld met een testsleutel, en draait met een echte service worker: upgrade vanaf de vorige versie, oude cache weg, schema versleuteld open, offline open uit de cache, back-upcode zonder sleutel, nieuw toestel met melding, terugzetten, verkeerde sleutel gemeld, juiste sleutel opent. **Vondst:** `sw.js` precachet `plan.json`; `cache.addAll` faalt als één bestand ontbreekt. Wie de reserve weghaalt, haalt `plan.json` ook uit `CORE` en uit de reservecode in `loadPlan`. De test bewaakt dat zolang de reserve er nog is.
+
+- v4.75 (27 dec 2026, op verzoek van Yorick, tooling, geen appcode): het agenda-abonnement `ics/all.ics` staat weer online voor Apple Agenda (zelfde URL als vóór v4.63). `tools/build_site.py` bouwt het tijdens de uitrol uit `plan.json` met `tools/build_ics.py <doelmap>` (dan alleen `all.ics`); de repo bevat nog steeds geen `ics/`. `FORBID` laat alleen `ics/all.ics` door, losse week-ics blijven verboden. De controle-job verwacht 200 op `ics/all.ics`. Afweging: het bestand is openbaar voor wie de URL kent en toont trainingsdagen en -teksten (geen gezondheidsdata, zie regel 7); Yorick koos hier bewust voor. Het scherm Meer zegt nog "agenda-abonnement uit" (`#ics_off`); bijwerken bij de volgende appwijziging.
+- v4.74.1 (agendakaart in Meer; cache `coach-v151`; uitgerold 29 december 2026 met akkoord van Yorick): de kaart zei nog "het agenda-abonnement staat uit", maar sinds v4.75 staat `ics/all.ics` weer online (besluit Yorick 27 december 2026). De kaart heeft weer de knop "Abonneer op trainingsagenda" (webcal-link naar `ics/all.ics`, zelfde adres als vóór v4.63) en zegt dat de agenda openbaar is. Bestand: `js/checkin.js`; test aangepast in `tests/run_tests.py`. Zelf testen: Meer → Agenda → knop; op de iPhone vraagt Agenda om het abonnement te bevestigen.
+- v4.74.2 (benen op Vandaag; cache `coach-v152`; uitgerold 29 december 2026 met akkoord van Yorick): op verzoek van Yorick (29 december 2026) staat "Hoe voelen je benen?" in het nieuwe ontwerp direct onder de ochtendstatus, in plaats van onderaan bij "Nog te doen". Na een tik op 1–5 verdwijnt de kaart, net als voorheen. Zelfde opslag (`daily.legs`), zelfde knoppen (`data-dlyc`), zelfde vormgeving. Het oude ontwerp is ongewijzigd. Bestand: `js/views.js` (`rToday`); test in `tests/run_tests.py`. Zelf testen: 's ochtends Vandaag openen; de benenkaart staat onder de readiness, en is weg na invullen.
+- v4.76.0 (P0b live; cache `coach-v154`; uitgerold 29 december 2026 met akkoord van Yorick): veiligheidspoort standaard aan, met "Voelt goed, toch doen" bij klachten; alleen alarmsignalen stoppen. Yorick heeft op 29 december 2026 afgezien van een medische beoordeling. Details bij P0b hierboven (v4.74.0 tot en met v4.76.0).

@@ -34,13 +34,15 @@ function v6Vital(d, k, lbl, unit, invert){
 /* het oordeel in één regel, afgeleid uit wat de app al weet: ochtendcheck, advies, sessies */
 function v6Verdict(d, items, m){
   const x = dailyOf(d), filled = x.rd!=null || x.sl!=null, ad = advice(d);
-  const work = items.filter(i => !['rest'].includes(i.s.t) && !(S.done[i.s.id]||{}).skip);
+  const work = items.filter(i => !['rest','walk'].includes(i.s.t) && !(S.done[i.s.id]||{}).skip);
   const isDone = i => { const st = S.done[i.s.id]||{}; return !st.skip && (st.d || !!m.by[i.s.id]); };
   const open = work.filter(i => !isDone(i));
   const b = baseline(d, 'rd'); const norm = b ? 'Herstel ligt binnen je normaal.' : 'Readiness '+(x.rd ?? '–')+'. Jouw normaal is bekend na 21 ochtendchecks.';
   const adapted = Object.entries(S.done).some(([sid, v]) => v.auto && sid.startsWith(d));
   if(!filled) return ['Eerst je ochtendcheck', 'Twintig seconden. Daarna staat het advies klaar.'];
   if(work.length && work.every(isDone)) return [work.length > 1 ? 'Alles gedaan vandaag' : 'Training gedaan', 'Rustig aan de rest van de dag.'];
+  if(!items.length && !dayPlanned(d)) return UNPLANNED;
+  if(!work.length && items.some(i => i.s.t === 'walk')) return ['Actief herstel', 'Rustig wandelen: doorbloeding zonder trainingsbelasting. Telt als rustdag.'];
   if(!work.length) return ['Rustdag', 'Herstel is training: hiervan word je sterker.'];
   if(adapted) return ['Aangepast: rustiger vandaag', 'Je koos het voorstel van de app. Terug naar plan kan hieronder.'];
   if(ad && ad.lvl === 'rood') return ['Herstel gaat voor', ad.why.length ? 'Vanwege '+ad.why.join(', ')+'.' : 'Advies van de app op basis van je check.'];
@@ -116,7 +118,7 @@ function v6Targets(s, a){ const t = [], d = s.detail || '';
   if(s.hm) t.push([s.hm, 'hoogtemeters']);
   if(s.tgt && s.tgt.pace) t.push([fmtPace(s.tgt.pace[0])+'–'+fmtPace(s.tgt.pace[1]), 'per km']);
   else { const m = d.match(/(\d:\d\d)\s*[–-]\s*(\d:\d\d)\s*\/km/); if(m) t.push([m[1]+'–'+m[2], 'per km']); }
-  const hr = d.match(/HF\s*([≤<])\s*(\d{3})/); if(hr) t.push([(hr[1]==='<' ? '<' : '≤')+' '+hr[2], 'hartslag']);
+  const hr = hrPlan(s); if(hr) t.push([hrText(hr), hr.per === 'eind blok' ? 'hartslag eind blok' : 'hartslag']);   /* R3b */
   const w = d.match(/(\d{2,3})\s*[–-]\s*(\d{2,3})\s*W\b/); if(w) t.push([w[1]+'–'+w[2], 'watt']);
   const L = (s.ex||[]).concat(s.bl||[]); if(L.length){ t.push([L.length, s.bl ? 'blokken' : 'oefeningen']); const r = L.map(e => e.rir).filter(x => x > 0); if(r.length) t.push([Math.min(...r)+(Math.max(...r)!==Math.min(...r) ? '–'+Math.max(...r) : ''), 'RIR']); }
   return t.slice(0, 4); }
@@ -128,8 +130,8 @@ function v6Spec(it, m, o){ o = o || {}; const s = it.s, st = S.done[s.id] || {},
   if(!o.dim && !st.skip){
     if(hasEx(s)) cta.push('<button class="btn pri" data-logger="'+s.id+'">'+(done ? 'Logger' : 'Start logger')+'</button>');
     else if(s.rt) cta.push('<button class="btn pri" data-rtstart="'+s.rt+'" data-rtkey="'+s.rt+'" data-rtdate="'+it.date+'">Start routine</button>');
-    else if(!['rest','mobility'].includes(s.t) && !done && !alt) cta.push('<button class="btn pri" data-brief="'+s.id+'">Voorbereiding</button>');
-    if(done && !['rest','mobility'].includes(s.t)) cta.push('<button class="btn" data-brief="'+s.id+'">Evaluatie</button>');
+    else if(!CALM.includes(s.t) && !done && !alt) cta.push('<button class="btn pri" data-brief="'+s.id+'">Voorbereiding</button>');
+    if(done && !CALM.includes(s.t)) cta.push('<button class="btn" data-brief="'+s.id+'">Evaluatie</button>');
     if(st.auto) cta.push('<button class="btn" data-unadapt="'+it.date+'">Terug naar plan</button>'); }
   if(!o.dim){   /* v4.66.1: ook bij een vervallen sessie in- en uitklappen (daar staat 'Terug naar origineel') */
     const open = !!ui.open[s.id]; cta.push('<button class="btn link" data-open="'+s.id+'" data-isopen="'+(open?1:0)+'" aria-expanded="'+open+'">'+(open ? 'Minder' : 'Details en opties')+'</button>'); }
@@ -176,7 +178,7 @@ function v6Short(x){ const [v, l] = x;
 function v6Row(it, m){ const s = it.s, st = S.done[s.id] || {}, a = m.by[s.id], skip = st.skip, done = !skip && (st.d || !!a);
   if(ui.open[s.id]) return sessCard(it, m, {compact:true, open:true});
   const tg = v6Targets(s, done ? a : null).map(v6Short).slice(0, 3).join(' · ');
-  const sst = sessStatus(it, a), flag = skip ? '<span class="pill r" data-st="gemist">gemist</span>' : sst && ['gemist','gedeeltelijk'].includes(sst.k) ? statusPill(sst) : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : st.inst ? '<span class="pill b">anders gedaan</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '';
+  const sst = sessStatus(it, a), flag = sst && ['overgeslagen','gemist','gedeeltelijk','onbekend'].includes(sst.k) ? statusPill(sst) : st.auto ? '<span class="pill o">aangepast</span>' : st.alt ? '<span class="pill o">alternatief</span>' : st.inst ? '<span class="pill b">anders gedaan</span>' : it.date!==it.orig ? '<span class="pill o">verplaatst</span>' : '';
   return '<div class="v6row'+(done?' done':'')+(skip?' skip':'')+'" id="s_'+s.id+'" style="--tc:'+(TYPE_COLOR[s.t]||'#6b7280')+'">'
     + (s.t==='rest' ? '<span class="v6rchk none"></span>' : '<button class="v6rchk'+(done?' on':'')+'" data-done="'+s.id+'" aria-label="'+(done?'Gedaan, tik om terug te zetten':'Afvinken')+': '+esc(s.title)+'">'+(done?'✓':'')+'</button>')
     + '<button class="v6rb" data-open="'+s.id+'" data-isopen="0" aria-expanded="false"><span class="v6rt">'+(TYPE_ICON[s.t]||'')+'<b>'+esc(st.alt && !done ? st.alt : s.title)+'</b></span>'

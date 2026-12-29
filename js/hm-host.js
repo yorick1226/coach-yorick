@@ -11,7 +11,7 @@
      (afbreken, deels, overslaan of oefenen registreert niets); pijn uit de lichaamskaart gaat via setPains naar je ochtendcheck.
    De modulescripts worden pas geladen als je hem opent; met de schakelaar uit laadt en verandert er niets. */
 
-const HM_V = '4.74.6';
+const HM_V = '4.76.0';
 const HM_JS = ['rig','render2d','oefeningen','bibliotheek','render2c','kaart2','feiten','video4','video43','routines42','voorwaarden421',
   'voortgang421','inhoud42','fiches42','progressie42','beeld4','speler3','besluiten43','data3','hm-app'];
 let hmLaden = null;
@@ -80,7 +80,7 @@ function hmDagHtml(d, a){
   const it = (a.items || []).filter(x => x.rt && PLAN.routines && PLAN.routines[x.rt] && !wu.has(x.rt));
   /* v4.74.2 K1: met de vlag aan raadt de kaart geen routine aan die de poort daarna tegenhoudt; V1 (pijn ≥ 4) blijft gewoon gelden */
   const vt = typeof veiligOordeel === 'function' ? it.map(x => [x, veiligOordeel(x.rt, d)]).filter(([, o]) => o && o.stop) : [];
-  for(const [x] of vt) it.splice(it.indexOf(x), 1);
+  for(const [x, o] of vt) if(o.status === 'URGENT') it.splice(it.indexOf(x), 1);   /* v4.74.7: bij een klacht blijft hij staan, met het advies erbij */
   let h = '<p class="v6hmk"><b>'+esc(a.kop)+'</b></p><p class="small">'+esc(String(a.tekst || '').replace(/^Optioneel, optioneel /, 'Optioneel '))+'</p>';
   if(it.length) h += '<div class="v6menu v6hmit">'+it.map(x => { const r = PLAN.routines[x.rt], on = rtDone(d, x.rt), kijk = x.modus === 'bekijken';
       return v6Li('data-hmrt="'+x.rt+'"', on ? '✓' : kijk ? '◎' : '▷', r.n.replace('Mobiliteit · ', 'Mobiliteit '), (r.min ? r.min+' min, ' : '')+(on ? 'vandaag gedaan' : esc(x.wanneer || '')+(x.opt && !/als je wilt/.test(x.wanneer || '') ? ', als je wilt' : '')), kijk ? 'Bekijk' : '▶'); }).join('')+'</div>';

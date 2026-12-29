@@ -47,10 +47,10 @@ test('I8/I9: dezelfde poort voor elke ingang: de uitkomst hangt alleen van de ro
 test('I11: een blokkade verdwijnt niet door datum, update of herladen', () => {
   const S = S0(); V.meld(S, {signalen: ['achilles']}); const kopie = JSON.parse(JSON.stringify(S));
   assert.equal(V.evalueer(kopie.veilig, RT).status, 'URGENT'); });
-test('herbeoordeling: acuut sluit alleen na een zorgverlener, en is geen medische vrijgave', () => {
+test('herbeoordeling: acuut sluit alleen na een zorgverlener, zonder verplichte tekst', () => {
   const S = S0(); V.meld(S, {signalen: ['achilles']}); const b = S.veilig.blok[0];
   assert.equal(V.herbeoordeel(S, b.id, {door: 'zelf', tekst: 'voelt beter'}).ok, false); assert.equal(V.evalueer(S.veilig, RT).status, 'URGENT');
-  const r = V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: 'huisarts: geen ruptuur, rustig opbouwen'}); assert.ok(r.ok); assert.match(r.let, /geen medische vrijgave/); });
+  const r = V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: 'huisarts: geen ruptuur, rustig opbouwen'}); assert.ok(r.ok); });
 test('overrulen kan niet: readiness, lage score, plan of Strava veranderen een alarmsignaal niet', () => {
   const S = S0(); V.meld(S, {plek: 'Kuit L', score: 0, signalen: ['trombose']});
   const ctx = Object.assign({readiness: 99, oura: {ready: 'hoog'}, plan: {doel: 'A-wedstrijd'}, strava: {gunstig: true}}, S.veilig);
@@ -91,8 +91,7 @@ test('Meerdere alarmsignalen tegelijk plus een gebiedsblokkade: URGENT, dringend
 test('Hervatting na medische beoordeling: zelf sluiten kan niet, na een zorgverlener wel; blokkade weg, routine mag weer', () => {
   const S = S0(); V.meld(S, {signalen: ['trombose']}); const b = S.veilig.blok[0];
   assert.equal(V.herbeoordeel(S, b.id, {door: 'zelf', tekst: 'voelt beter'}).ok, false); assert.equal(V.evalueer(S.veilig, RT).status, 'URGENT');
-  assert.equal(V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: ''}).ok, false);
-  const r = V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: 'echo goed, huisarts: rustig opbouwen'}); assert.ok(r.ok); assert.match(r.let, /geen medische vrijgave/);
+  const r = V.herbeoordeel(S, b.id, {door: 'zorgverlener', tekst: 'echo goed, huisarts: rustig opbouwen'}); assert.ok(r.ok);
   assert.notEqual(V.evalueer(S.veilig, RT).status, 'URGENT'); assert.equal(V.dag(S.veilig).alarm.length, 0); assert.equal(b.herb[0].door, 'zorgverlener'); });
 test('Ontbrekende gegevens: klacht zonder score en zonder nieuw/bekend vraagt eerst; nooit als 0 behandeld', () => {
   const S = S0(); V.meld(S, {plek: 'Kuit L', gebied: 'onderbeen'}); const o = V.evalueer(S.veilig, {items: [{k: 'pogo'}]});

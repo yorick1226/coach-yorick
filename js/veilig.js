@@ -1,4 +1,4 @@
-/* v4.74 (P0b): één veiligheidspoort voor herstel en mobiliteit. ACHTER EEN VLAG: S.settings.veilig2, standaard uit.
+/* v4.74 (P0b): één veiligheidspoort voor herstel en mobiliteit. Vlag S.settings.veilig2, sinds v4.74.7 standaard aan (uit te zetten in Meer).
    Staat de vlag uit, dan verandert er niets: de bestaande productieregels (VW.mag, V1, de rug- en pijnregels van de app) blijven actief.
 
    Opbouw (zie proto/hm2/VEILIGHEID-P0B.md, per regel: bron, soort, test en status):
@@ -11,10 +11,10 @@
    Readiness, Oura, Strava, het plan en progressie zijn GEEN invoer van deze functie: ze kunnen een alarmsignaal dus niet overrulen. */
 const VEILIG = (() => {
   const ZORG = {
-    '112': {n: 'Bel 112', t: 'Dit kan levensbedreigend zijn. Bel 112.', r: 0},
-    hap: {n: 'Bel direct je huisarts', t: 'Bel nu je huisarts. Buiten kantoortijd: de huisartsenpost. Bij levensgevaar: 112.', r: 1},
-    dag: {n: 'Vandaag nog beoordelen', t: 'Laat dit vandaag nog beoordelen: bel je huisarts, buiten kantoortijd de huisartsenpost.', r: 2},
-    regulier: {n: 'Laat het beoordelen', t: 'Maak een afspraak bij je huisarts, sportarts of fysiotherapeut. Tot dan geen belasting voor dit gebied.', r: 3}};
+    '112': {n: 'Bel 112', t: 'Dit kan ernstig zijn. Bel nu 112, of laat iemand bellen.', r: 0},
+    hap: {n: 'Bel direct je huisarts', t: 'Dit wil je niet wegwuiven. Bel nu even je huisarts, buiten kantoortijd de huisartsenpost. Bij levensgevaar: 112.', r: 1},
+    dag: {n: 'Vandaag nog laten bekijken', t: 'Laat dit vandaag nog even bekijken: bel je huisarts, buiten kantoortijd de huisartsenpost.', r: 2},
+    regulier: {n: 'Laat het eens bekijken', t: 'Maak een afspraak bij je huisarts, sportarts of fysio. Tot dan zou ik dit gebied rustig houden.', r: 3}};
   const SIG = {
     /* v4.74.4: getoetst aan Thuisarts (NHG), gelezen op 29 december 2026. bron = pagina en "aangepast op"-datum; zonder bron = appregel.
        soort: 'alarm' = medisch alarmsignaal volgens die bron; 'appregel' = conservatieve keuze van de app; 'voorstel' = geen Nederlandse bron gevonden. */
@@ -64,7 +64,7 @@ const VEILIG = (() => {
   /* ---------- de beslissing (pure functie) ----------
      ctx = {meld: [...], blok: [...]} (uit S.veilig). Andere velden worden bewust genegeerd. */
   function evalueer(ctx, rt){
-    const items = (rt && rt.items) || [], out = {status: 'OPTIONAL', zorg: null, stappen: [], redenen: [], vraag: [], disclaimer: 'Geen gemeld alarmsignaal is geen medische vrijgave.'};
+    const items = (rt && rt.items) || [], out = {status: 'OPTIONAL', zorg: null, stappen: [], redenen: [], vraag: [], disclaimer: 'Ik kijk alleen naar wat je meldt. Jij voelt het beste hoe het gaat.'};
     const open = (ctx && ctx.blok || []).filter(b => b.open);
     const zet = s => { const R = {URGENT: 5, BLOCK_LOCAL: 4, NEED_INFO: 3, MODIFY: 2, OPTIONAL: 1}; if(R[s] > R[out.status]) out.status = s; };
     /* 1. alarmsignalen: globaal = alles stopt */
@@ -75,19 +75,19 @@ const VEILIG = (() => {
     items.forEach((it, i) => { const p = profiel(it), r = []; let s = 'OPTIONAL';
       const raakt = g => g === '*' || p.g.includes(g);
       if(out.status === 'URGENT') { s = 'BLOCK'; r.push('alarmsignaal'); }
-      if(p.b.includes('t')){ s = 'BLOCK'; r.push('alleen op advies van een behandelaar'); }
-      for(const b of lok) if(raakt(b.gebied)){ if(b.sig === 'bot' && /[ib]/.test(p.b)) { s = 'BLOCK'; r.push('mogelijke botpijn: geen impact of belasting'); }
+      if(p.b.includes('t')){ s = 'BLOCK'; r.push('deze oefening doe je alleen als je fysio dat zegt'); }
+      for(const b of lok) if(raakt(b.gebied)){ if(b.sig === 'bot' && /[ib]/.test(p.b)) { s = 'BLOCK'; r.push('mogelijke botpijn: springen en zwaar belasten liever niet'); }
         else if(b.sig !== 'bot'){ s = 'BLOCK'; r.push(SIG[b.sig].t.toLowerCase()); } }
       for(const m of meld){ if(!raakt(m.gebied)) continue; const belast = /[bi]/.test(p.b), sc = m.score;
-        if(p.b.includes('c') && (m.zwelling || m.nieuw)){ s = 'BLOCK'; r.push('niet rollen of masseren op een nieuwe of gezwollen plek'); continue; }
-        if(m.achilles && p.b.includes('a') && !(m.grenzen && m.achilles === 'midden')){ s = 'BLOCK'; r.push('achillesklacht'+(m.achilles === 'insertie' ? ' bij de hiel' : m.achilles === 'onbekend' ? ' (plek onbekend)' : '')+': geen rek, diepe enkelbuiging, heel-drop of sprongen'); continue; }
+        if(p.b.includes('c') && (m.zwelling || m.nieuw)){ s = 'BLOCK'; r.push('niet rollen of masseren op een nieuwe of dikke plek'); continue; }
+        if(m.achilles && p.b.includes('a') && !(m.grenzen && m.achilles === 'midden')){ s = 'BLOCK'; r.push('je achilles'+(m.achilles === 'insertie' ? ' bij de hiel' : '')+' speelt op: rekken, diep door de enkel en springen liever niet'); continue; }
         if(m.aard === 'scherp' || m.aard === 'bot' || m.functie){ s = 'BLOCK'; r.push(m.functie ? 'je kunt minder dan normaal' : m.aard === 'bot' ? 'pijn op het bot' : 'scherpe pijn'); continue; }
         if(m.soort === 'spierpijn'){ if(belast && m.functie) { s = 'BLOCK'; r.push('spierpijn met minder functie'); } continue; }
-        if(sc == null){ if(belast){ s = s === 'BLOCK' ? s : 'NEED_INFO'; r.push('pijnscore ontbreekt'); out.vraag.push('score'); } continue; }
-        if(m.nieuw === undefined && !m.verloop){ if(belast){ s = s === 'BLOCK' ? s : 'NEED_INFO'; r.push('nieuw of bekend?'); out.vraag.push('nieuw'); } continue; }
-        if(m.nieuw || m.verloop === 'slechter'){ if(belast){ s = 'BLOCK'; r.push(m.nieuw ? 'nieuwe klacht ('+sc+'/10)' : 'klacht wordt erger'); } else if(s !== 'BLOCK'){ s = 'MODIFY'; r.push('alleen als het niets oproept; stop bij toename'); } continue; }
-        if(sc >= 5 || (sc >= 3 && !m.grenzen)){ if(belast){ s = 'BLOCK'; r.push('bekende klacht '+sc+'/10'+(sc < 5 ? ', geen vastgelegde grenzen van een behandelaar' : '')); } continue; }
-        if(s === 'OPTIONAL'){ s = 'MODIFY'; r.push('bekende klacht '+sc+'/10: let op hoe het reageert'); } }
+        if(sc == null){ if(belast){ s = s === 'BLOCK' ? s : 'NEED_INFO'; r.push('ik weet nog niet hoeveel pijn het doet'); out.vraag.push('score'); } continue; }
+        if(m.nieuw === undefined && !m.verloop){ if(belast){ s = s === 'BLOCK' ? s : 'NEED_INFO'; r.push('ik weet nog niet of het nieuw is'); out.vraag.push('nieuw'); } continue; }
+        if(m.nieuw || m.verloop === 'slechter'){ if(belast){ s = 'BLOCK'; r.push(m.nieuw ? 'nieuwe klacht ('+sc+'/10), eerst even aankijken' : 'het wordt erger'); } else if(s !== 'BLOCK'){ s = 'MODIFY'; r.push('alleen als het goed voelt; stop als het erger wordt'); } continue; }
+        if(sc >= 5 || (sc >= 3 && !m.grenzen)){ if(belast){ s = 'BLOCK'; r.push('je klacht zit op '+sc+'/10'); } continue; }
+        if(s === 'OPTIONAL'){ s = 'MODIFY'; r.push('je klacht zit op '+sc+'/10: let op hoe het voelt'); } }
       out.stappen.push({i, k: p.k, n: it.n || p.k, s, r});
       if(s === 'BLOCK' && out.status !== 'URGENT') zet('BLOCK_LOCAL'); else if(s === 'NEED_INFO') zet('NEED_INFO'); else if(s === 'MODIFY') zet('MODIFY'); });
     for(const m of meld) if(m.plek && !m.gebied){ zet('NEED_INFO'); out.vraag.push('gebied'); }
@@ -126,11 +126,10 @@ const VEILIG = (() => {
   /* herbeoordeling: jij legt vast wie het beoordeelde en wat er is afgesproken. Een acuut alarmsignaal sluit alleen na een zorgverlener. */
   function herbeoordeel(S, blokId, h){ const b = st(S).blok.find(x => x.id === blokId); if(!b) return {ok: false, why: 'niet gevonden'};
     const s = SIG[b.sig] || {}, acuut = s.zorg === '112' || s.zorg === 'hap' || s.zorg === 'dag';
-    if(acuut && !(h && h.door === 'zorgverlener')) return {ok: false, why: 'Dit signaal sluit pas als een zorgverlener het heeft beoordeeld.'};
-    if(!h || !h.tekst) return {ok: false, why: 'Schrijf kort op wat er is afgesproken.'};
-    b.herb.push({ts: new Date().toISOString(), door: h.door, tekst: h.tekst}); b.open = false; b.dicht = new Date().toISOString();
-    return {ok: true, let: 'Vastgelegd. Dit is geen medische vrijgave: volg wat je behandelaar zei.'}; }
-  function sluitMelding(S, mid, tekst){ const m = st(S).meld.find(x => x.id === mid); if(!m || !tekst) return false; m.open = false; m.dicht = {ts: new Date().toISOString(), tekst}; return true; }
+    if(acuut && !(h && h.door === 'zorgverlener')) return {ok: false, why: 'Laat dit eerst even bekijken; daarna sluit je het met "Is bekeken".'};
+    b.herb.push({ts: new Date().toISOString(), door: h.door, tekst: (h && h.tekst) || ''}); b.open = false; b.dicht = new Date().toISOString();
+    return {ok: true, let: 'Fijn dat er iemand naar gekeken heeft. Doe wat er is afgesproken.'}; }
+  function sluitMelding(S, mid, tekst){ const m = st(S).meld.find(x => x.id === mid); if(!m) return false; m.open = false; m.dicht = {ts: new Date().toISOString(), tekst: tekst || ''}; return true; }
   const aan = S => !!(S && S.settings && S.settings.veilig2);
   return {ZORG, SIG, EX, PLEK, profiel, evalueer, dag, progressie, meld, herbeoordeel, sluitMelding, aan, leeg};
 })();

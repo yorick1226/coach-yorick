@@ -3,13 +3,16 @@
    ingevulde cardio, de logger, de ochtendcheck en de oordelen uit judge.js. Geen totaalscore: per dimensie een toestand. */
 
 /* stand van een week tot en met 'upto'. Plan tot nu = sessies tot en met upto die niet meer 'nog gepland' zijn. */
-function weekToDate(mon, upto){ const w = weekByStart(mon), o = {sess:[0, 0, 0], km:[0, 0, 0], min:[0, 0, 0], hm:[0], left:[], st:{}, w};
+/* R3b: een sessie met status 'onbekend' (niet gesynchroniseerd of niet geregistreerd) telt niet mee in 'plan tot nu':
+   de app weet niet of hij gedaan is, dus hij drukt het percentage niet omlaag. Ze staan apart in o.unk. */
+function weekToDate(mon, upto){ const w = weekByStart(mon), o = {sess:[0, 0, 0], km:[0, 0, 0], min:[0, 0, 0], hm:[0], left:[], st:{}, unk:[], nosync:[], w};
   if(!w) return o; const m = matchWeek(w), end = upto < addDays(mon, 6) ? upto : addDays(mon, 6);
   for(const it of weekItems(w)){ const s = it.s, a = m.by[s.id], st = sessStatus(it, a); if(!st) continue; o.st[s.id] = st;
     const km = ['run','race'].includes(s.t) ? altKm(s, (S.done[s.id]||{}).alt) : 0;
     o.sess[2]++; o.km[2] += km; o.min[2] += s.min||0;
     if(st.k === 'gepland'){ o.left.push(it); continue; }
     if(it.date > end) continue;
+    if(st.k === 'onbekend'){ o.unk.push(it); if(st.sub === 'sync' && !o.nosync.includes(it.date)) o.nosync.push(it.date); continue; }
     o.sess[1]++; o.km[1] += km; o.min[1] += s.min||0;
     if(['volledig','gedeeltelijk','aangepast'].includes(st.k)) o.sess[0]++; }
   for(const x of actsIn(mon, end)){ o.min[0] += (x.sec||0)/60; if(RUNS.includes(x.sport)){ o.km[0] += x.km||0; o.hm[0] += x.hm||0; } }
@@ -28,21 +31,26 @@ function weekEval(mon, upto){ const N = weekToDate(mon, upto), w = N.w, out = []
   const m = matchWeek(w), its = weekItems(w).filter(it => N.st[it.s.id] && N.st[it.s.id].k !== 'gepland' && it.date <= upto);
   const cnt = k => Object.values(N.st).filter(x => x.k === k).length;
   /* sessies */
-  { const gm = its.filter(it => N.st[it.s.id].k === 'gemist'), gd = its.filter(it => N.st[it.s.id].k === 'gedeeltelijk'), q = gm.filter(it => isQuality(it.s));
-    const state = !its.length ? 'onbekend' : q.length ? 'afwijking' : gm.length || gd.length ? 'let op' : 'goed';
-    d('sessies', state, true, [cnt('volledig')+' volledig, '+cnt('gedeeltelijk')+' gedeeltelijk, '+cnt('aangepast')+' bewust aangepast, '+cnt('gemist')+' gemist, '+cnt('gepland')+' nog gepland',
-      'Een bewuste aanpassing telt als uitgevoerd'].concat(gm.map(it => 'Gemist: '+it.s.title+(N.st[it.s.id].why ? ' ('+N.st[it.s.id].why+')' : ''))),
-      gm.length ? gm.length+' gemist: '+gm.map(it => it.s.title).join(', ') : gd.length ? gd.length+' gedeeltelijk' : N.sess[0]+' van '+N.sess[1]+' uitgevoerd'); }
+  /* R3b: alleen een door jou bevestigde 'niet gedaan' is gemist; onbekend telt niet als afwijking, bewust overgeslagen is een aandachtspunt */
+  { const of = k => its.filter(it => N.st[it.s.id].k === k), gm = of('gemist'), ov = of('overgeslagen'), gd = of('gedeeltelijk'), uk = of('onbekend'), q = gm.filter(it => isQuality(it.s));
+    const known = its.length - uk.length;
+    const state = !known ? 'onbekend' : q.length ? 'afwijking' : gm.length || gd.length || ov.length ? 'let op' : 'goed';
+    d('sessies', state, true, [cnt('volledig')+' volledig, '+cnt('gedeeltelijk')+' gedeeltelijk, '+cnt('aangepast')+' bewust aangepast, '+cnt('overgeslagen')+' bewust overgeslagen, '+cnt('gemist')+' niet uitgevoerd, '+cnt('onbekend')+' onbekend, '+cnt('gepland')+' nog gepland',
+      'Een bewuste aanpassing telt als uitgevoerd; onbekend telt niet mee'].concat(gm.map(it => 'Niet uitgevoerd: '+it.s.title), ov.map(it => 'Bewust overgeslagen: '+it.s.title+(N.st[it.s.id].why ? ' ('+N.st[it.s.id].why+')' : '')),
+      uk.map(it => N.st[it.s.id].l.replace(/^./, c => c.toUpperCase())+': '+it.s.title)),
+      gm.length ? gm.length+' niet uitgevoerd: '+gm.map(it => it.s.title).join(', ') : ov.length ? ov.length+' bewust overgeslagen' : gd.length ? gd.length+' gedeeltelijk' : !known ? uk.length+' onbekend: nog geen gegevens' : N.sess[0]+' van '+N.sess[1]+' uitgevoerd'+(uk.length ? ', '+uk.length+' onbekend' : '')); }
+  /* R3b: zonder Strava-dekking zijn tijd, km en hoogte niet te beoordelen */
+  const nosync = N.nosync.length ? 'Strava nog niet opgehaald voor '+N.nosync.map(fmtDay).join(', ') : '';
   /* uren en km: gedaan tegen gepland tot nu */
   { const f = N.min[1] ? N.min[0]/N.min[1] : null;
-    d('uren', f == null ? 'onbekend' : ratioState(f), false, [f == null ? 'Nog geen geplande tijd tot nu' : fmtH(N.min[0]*60)+' van '+fmtH(N.min[1]*60)+' gepland tot nu ('+Math.round(f*100)+'%)', 'Tijd uit Strava, je Sheet en zelf ingevulde duur']); }
+    d('uren', f == null || nosync ? 'onbekend' : ratioState(f), false, nosync ? [nosync, 'Onvoldoende gegevens voor een oordeel'] : [f == null ? 'Nog geen geplande tijd tot nu' : fmtH(N.min[0]*60)+' van '+fmtH(N.min[1]*60)+' gepland tot nu ('+Math.round(f*100)+'%)', 'Tijd uit Strava, je Sheet en zelf ingevulde duur']); }
   { const f = N.km[1] ? N.km[0]/N.km[1] : null;
-    d('km', f == null ? 'n.v.t.' : f > 1.15 ? 'let op' : ratioState(f), false, [f == null ? 'Geen looptraining gepland tot nu' : fmtN(N.km[0])+' van '+fmtN(N.km[1])+' km gepland tot nu ('+Math.round(f*100)+'%)', 'Meer dan 15% boven plan is ook een aandachtspunt']); }
+    d('km', nosync ? 'onbekend' : f == null ? 'n.v.t.' : f > 1.15 ? 'let op' : ratioState(f), false, nosync ? [nosync, 'Onvoldoende gegevens voor een oordeel'] : [f == null ? 'Geen looptraining gepland tot nu' : fmtN(N.km[0])+' van '+fmtN(N.km[1])+' km gepland tot nu ('+Math.round(f*100)+'%)', 'Meer dan 15% boven plan is ook een aandachtspunt']); }
   /* hoogtemeters: alleen als het plan een doel heeft */
-  { const vp = w.vert || 0; d('hm', !vp ? 'n.v.t.' : !N.sess[1] ? 'onbekend' : ratioState(N.hm[0]/(vp*N.sess[1]/Math.max(1, N.sess[2]))), false,
+  { const vp = w.vert || 0; d('hm', !vp ? 'n.v.t.' : !N.sess[1] || nosync ? 'onbekend' : ratioState(N.hm[0]/(vp*N.sess[1]/Math.max(1, N.sess[2]))), false,
       [!vp ? Math.round(N.hm[0])+' m tot nu; deze week geen doel voor hoogtemeters' : Math.round(N.hm[0])+' m tot nu, weekdoel '+vp+' m', vp ? 'Doel naar rato van de sessies tot nu' : 'Telt niet mee']); }
   /* kwaliteit: het oordeel uit het sessierapport, zodat kompas en rapport elkaar niet tegenspreken */
-  { const q = its.filter(it => isQuality(it.s) && !['gemist'].includes(N.st[it.s.id].k)).map(it => ({it, J:judgeSess(it, m.by[it.s.id])})).filter(x => x.J && x.J.orig && x.J.orig !== 'info');
+  { const q = its.filter(it => isQuality(it.s) && !['gemist','overgeslagen','onbekend'].includes(N.st[it.s.id].k)).map(it => ({it, J:judgeSess(it, m.by[it.s.id])})).filter(x => x.J && x.J.orig && x.J.orig !== 'info');
     const map = {ja:'goed', deels:'let op', nee:'afwijking', onbekend:'onbekend'}, all = q.map(x => x.J.orig);
     const state = !q.length ? (its.some(it => isQuality(it.s)) ? 'onbekend' : 'n.v.t.') : map[combine(all.map(s => crit('', '', '', s)))];
     d('kwaliteit', state, true, q.length ? q.map(x => x.it.s.title+': doel '+JL[x.J.orig]+(x.J.adj ? ' (bewust aangepast)' : '')).concat(['Zelfde oordeel als in het sessierapport']) : ['Nog geen kwaliteitssessie met een oordeel']); }
@@ -51,8 +59,8 @@ function weekEval(mon, upto){ const N = weekToDate(mon, upto), w = N.w, out = []
     d('intensiteit', !sp.tot || sp.tot < 3600 ? 'onbekend' : r >= 0.75 ? 'goed' : r >= 0.65 ? 'let op' : 'afwijking', true,
       sp.tot ? [Math.round(r*100)+'% van de looptijd rustig, '+Math.round(sp.t.matig/sp.tot*100)+'% matig, '+Math.round(sp.t.hard/sp.tot*100)+'% hard', 'Richtlijn: minstens 75% rustig', 'Schatting op tempo en ronden; onder 1 uur looptijd geen oordeel'] : ['Nog geen looptijd deze week']); }
   /* kracht */
-  { const st = its.filter(it => hasEx(it.s)), done = st.filter(it => ['volledig','gedeeltelijk','aangepast'].includes(N.st[it.s.id].k));
-    d('kracht', !st.length ? 'n.v.t.' : done.length === st.length ? 'goed' : done.length ? 'let op' : 'afwijking', true,
+  { const all = its.filter(it => hasEx(it.s)), st = all.filter(it => N.st[it.s.id].k !== 'onbekend'), done = st.filter(it => ['volledig','gedeeltelijk','aangepast'].includes(N.st[it.s.id].k));
+    d('kracht', !all.length ? 'n.v.t.' : !st.length ? 'onbekend' : done.length === st.length ? 'goed' : done.length ? 'let op' : 'afwijking', true,
       st.length ? [done.length+' van '+st.length+' krachtsessies tot nu uitgevoerd'].concat(done.map(it => { const c = strCrits(it.s)[0]; return !c ? '' : c.s === 'onbekend' ? it.s.title+': afgevinkt, sets niet gelogd' : it.s.title+': '+c.is+' van '+c.doel+' werksets'; }).filter(Boolean)) : ['Geen krachtsessie tot nu']); }
   /* herstel: alleen gemeten of door jou ingevuld */
   { const rd = [], pains = {}; for(let i = 0; mon <= addDays(upto, -i) && i < 7; i++){ const y = dailyOf(addDays(upto, -i)); if(y.rd != null) rd.push(y.rd); for(const [k, v] of Object.entries(y.pains||{})) pains[k] = Math.max(pains[k]||0, v); }

@@ -4,7 +4,7 @@
 |---|---|
 | **Versie van de regels** | 4.74.6 (codetabel `SIG` in `js/veilig.js`) |
 | **Datum van dit document** | 29 december 2026 |
-| **Status in de app** | uitgeschakeld; gaat pas aan na uw oordeel en mijn eigen akkoord |
+| **Status in de app** | sinds v4.76.0 (29 december 2026) aan. Yorick heeft op 29 december 2026 afgezien van een medische beoordeling. Bij een klacht adviseert de app en beslist hij zelf; alleen alarmsignalen stoppen. Dit document blijft bruikbaar als hij later toch een oordeel wil. |
 | **Geldigheid van uw oordeel** | **alleen voor deze versie.** Verandert er later een regel, dan vraag ik opnieuw om een oordeel voor die regel. |
 
 ## Waarom ik u dit voorleg

@@ -1,0 +1,44 @@
+name: Test ontwikkelbranch
+# R3b punt 8 (besluit Yorick 27 december 2026): elke Claude-sessie werkt op een eigen branch.
+# Deze workflow draait dezelfde releasetest (Chromium en WebKit) op die branches, met de upgrade vanaf main.
+# Hij zet niets online: geen Pages-rechten, geen deploy. Gratis, want de repo is openbaar.
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Playwright installeren
+        run: |
+          pip install playwright==1.63.0 cryptography
+          python -m playwright install --with-deps chromium webkit
+      - name: Releasetest (Chromium + WebKit, upgrade vanaf main)
+        run: |
+          PREV=$(git merge-base origin/main HEAD)
+          python tests/run_tests.py --prev "$PREV"
+      - name: Integratiecontrole (informatief)
+        run: python3 tools/release_check.py || echo "nog niet klaar voor main; zie de meldingen hierboven"
+      - name: Screenshots bewaren
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-branch
+          path: tests/out/
+          retention-days: 7

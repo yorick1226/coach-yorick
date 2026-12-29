@@ -23,6 +23,9 @@
     if(x.t === 'brick') k.add('brick');
     if((x.rpe||0) >= D.rpe) k.add('zwaar');
     if(x.t === 'run' && !k.has('kwaliteit') && !k.has('lang') && !k.has('zwaar') && !(x.hm >= D.hm)) k.add('rustig');
+    /* R3b (besluit Yorick 27 december 2026): wandelen is actief herstel en telt als rustig, behalve een lange tocht of veel hoogtemeters
+       (dan gelden dezelfde grenzen als een bergtocht). De overige voorwaarden blijven ongewijzigd. */
+    if(x.t === 'walk'){ if((x.min||0) >= D.tochtMin) k.add('lang'); if(!k.has('lang') && !k.has('berg') && !k.has('zwaar')) k.add('rustig'); }
     return k; }
   /* een dag kan meer sessies hebben (in je plan 23 dagen met twee sessies) */
   const lijst = d => [].concat(d || []).filter(x => x && x.t);
