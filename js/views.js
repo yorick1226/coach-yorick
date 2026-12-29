@@ -298,6 +298,8 @@ function rToday(){
   const items = weekItems(w).filter(i => i.date===d);
   const wide = v6 && v6Wide(); const dx = dailyOf(d); const chk = '';   /* v4.61: dagboek alleen in de ochtendcheck, benen als to-do onder Nog te doen */
   if(v6){ h += v6Status(d, items, m); }   /* v4.49: training direct onder de status, dagboek eronder */
+  /* v4.74.2 (wens Yorick 29 december 2026): benen direct onder de ochtendstatus, niet onderaan bij Nog te doen; na invullen weg */
+  if(v6 && isT && dx.legs == null) h += '<div class="card" id="legsask"><b>Hoe voelen je benen?</b> <span class="small">1 zwaar, 5 fris</span><div class="chips v6legs">'+[1,2,3,4,5].map(v => '<button class="chip" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div><button class="btn link" data-mcheck="'+d+'">Pijn of dagboek?</button></div>';
   h += '<div class="day today"><h2>Training '+(isT?'vandaag':fmtDay(d))+'</h2>';
   if(!w) h += '<div class="card mut">Geen plan voor deze week.</div>';
   else if(!items.length && !dayPlanned(d)) h += '<div class="card" id="unplanned" data-plan="open"><b>'+UNPLANNED[0]+'</b><div class="small">'+UNPLANNED[1]+'</div><div class="row"><button class="btn" data-tab="check">Weekcheck-in</button></div></div>';
@@ -310,7 +312,6 @@ function rToday(){
   if(v6 && !wide) h += chk;
   if(v6 && nr) h += '<div class="hchips">'+nr+'</div>';
   const cut = h.length; const td0 = h.length;   /* v4.48: in het nieuwe ontwerp gebundeld onder Nog te doen */
-  if(v6 && isT && dx.legs == null) h += '<div class="card" id="legsask"><b>Hoe voelen je benen?</b> <span class="small">1 zwaar, 5 fris</span><div class="chips v6legs">'+[1,2,3,4,5].map(v => '<button class="chip" data-dlyc="legs" data-v="'+v+'">'+v+'</button>').join('')+'</div><button class="btn link" data-mcheck="'+d+'">Pijn of dagboek?</button></div>';
   if(isT){ for(const it of rpeTodo(d)){ const a = matchWeek(weekByStart(mondayOf(it.date))).by[it.s.id];
       h += '<div class="card" id="rpeask_'+it.s.id+'"><div class="small">'+(it.date===d?'Vandaag':'Gisteren')+' · uit Strava: '+(a.km?fmtN(a.km)+' km · ':'')+fmtSec(a.el||a.sec)+'</div><b>Hoe zwaar was '+esc(it.s.title)+'?</b> <span class="small">RPE 1–10</span>'+infoBtn('rpe')+infoBox('rpe')+'<div class="chips xs" style="margin-top:6px">'+[1,2,3,4,5,6,7,8,9,10].map(r => '<button class="chip" data-srpe="'+it.s.id+'" data-v="'+r+'">'+r+'</button>').join('')+'</div><button class="btn link" data-norpe="'+it.s.id+'">Overslaan</button></div>'; }
   }   /* v4.60: voedingsherinnering weg */
